@@ -12,7 +12,8 @@ import ViewerTabs from "./ViewerTabs";
 import FontSizeControls from "./FontSizeControls";
 import ViewerEditor from "./ViewerEditor";
 import PromptEditor from "./PromptEditor";
-import QuestionBar from "./QuestionBar";
+import Composer from "./Composer";
+import { useExport } from "./useExport";
 import { findModelPreset } from "./ViewerChips";
 import WorkspaceEmptyState from "./WorkspaceEmptyState";
 import { formatTokenCount } from "@/lib/token-utils";
@@ -20,10 +21,9 @@ import { countTokensBatch } from "@/lib/token-count";
 import { SHOW_LARGEST_EVENT } from "@/components/repo/RepoTree";
 
 import {
-    buildText,
-    buildJSON,
-    buildXML,
-    buildMarkdown,
+    ViewerFormat,
+    assemblePrompt,
+    buildDocument,
     buildProjectTree
 } from "@/lib/viewer-formatters";
 
@@ -75,29 +75,32 @@ export default function OneFileViewer() {
         [files, includeTree]
     );
 
-    const document = useMemo(() => {
-        switch (format) {
-            case "json":
-                return buildJSON(selectedFiles, { tree });
-            case "xml":
-                return buildXML(selectedFiles, { tree });
-            case "markdown":
-                return buildMarkdown(selectedFiles, { tree });
-            default:
-                return buildText(selectedFiles, { tree });
-        }
-    }, [selectedFiles, format, tree]);
+    const document = useMemo(
+        () => buildDocument(format, selectedFiles, { tree }),
+        [selectedFiles, format, tree]
+    );
 
     const prefix = promptPrefix.trim();
     const suffix = promptSuffix.trim();
 
-    const finalContent = useMemo(() => {
-        const parts: string[] = [];
-        if (prefix) parts.push(prefix);
-        parts.push(document.content);
-        if (suffix) parts.push(suffix);
-        return parts.join("\n\n");
-    }, [document.content, prefix, suffix]);
+    const finalContent = useMemo(
+        () => assemblePrompt(document.content, promptPrefix, promptSuffix),
+        [document.content, promptPrefix, promptSuffix]
+    );
+
+    const { copy, download, copyState } = useExport({
+        content: finalContent,
+        contentFor: (other: ViewerFormat) =>
+            other === format
+                ? finalContent
+                : assemblePrompt(
+                      buildDocument(other, selectedFiles, { tree }).content,
+                      promptPrefix,
+                      promptSuffix
+                  ),
+        repoName,
+        onExported: () => setExportedContent(finalContent)
+    });
 
     // Re-rendering Monaco on every keystroke in the instructions is costly, so it gets a
     // deferred copy of the prompt.
@@ -138,8 +141,6 @@ export default function OneFileViewer() {
                 repoName={repoName}
                 files={selectedFiles.length}
                 tokens={tokens}
-                content={finalContent}
-                format={format}
                 selectedFiles={selectedFiles}
                 selectedPaths={Array.from(selected)}
                 modelName={modelName}
@@ -147,7 +148,6 @@ export default function OneFileViewer() {
                 systemPromptLabel={systemPromptLabel}
                 hasQuestion={!!suffix}
                 exported={exported}
-                onExported={() => setExportedContent(finalContent)}
                 onTogglePromptEditor={() => setShowPromptEditor((v) => !v)}
             />
 
@@ -184,15 +184,6 @@ export default function OneFileViewer() {
                     onClose={() => setShowPromptEditor(false)}
                 />
             )}
-
-            <QuestionBar
-                value={promptSuffix}
-                presetLabel={taskLabel}
-                onChange={(value) =>
-                    setPrompt(value.trim() ? { task: value } : { task: value, taskLabel: null })
-                }
-                onOpenInstructions={() => setShowPromptEditor(true)}
-            />
 
             <ViewerTabs
                 value={format}
@@ -274,6 +265,19 @@ export default function OneFileViewer() {
                     />
                 )}
             </div>
+
+            <Composer
+                question={promptSuffix}
+                presetLabel={taskLabel}
+                onQuestionChange={(value) =>
+                    setPrompt(value.trim() ? { task: value } : { task: value, taskLabel: null })
+                }
+                onOpenPresets={() => setShowPromptEditor(true)}
+                disabled={selectedFiles.length === 0}
+                copyState={copyState}
+                onCopy={() => void copy()}
+                onDownload={download}
+            />
         </div>
     );
 }

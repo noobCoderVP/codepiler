@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+    assemblePrompt,
     buildJSON,
     buildMarkdown,
     buildProjectTree,
@@ -87,5 +88,14 @@ describe("buildProjectTree", () => {
                 "└── README.md"
             ].join("\n")
         );
+    });
+});
+
+describe("assemblePrompt", () => {
+    it("joins the parts that are present with blank lines", () => {
+        expect(assemblePrompt("CODE", "  You are a reviewer. ", "Find bugs.")).toBe(
+            "You are a reviewer.\n\nCODE\n\nFind bugs."
+        );
+        expect(assemblePrompt("CODE", " ", "")).toBe("CODE");
     });
 });

@@ -171,3 +171,32 @@ export function buildMarkdown(files: RepoFile[], { tree }: BuildOptions = {}): V
         lineMap
     };
 }
+
+export function buildDocument(
+    format: ViewerFormat,
+    files: RepoFile[],
+    options: BuildOptions = {}
+): ViewerDocument {
+    switch (format) {
+        case "json":
+            return buildJSON(files, options);
+        case "xml":
+            return buildXML(files, options);
+        case "markdown":
+            return buildMarkdown(files, options);
+        default:
+            return buildText(files, options);
+    }
+}
+
+/** The system prompt goes before the code and the task after it, separated by blank lines. */
+export function assemblePrompt(code: string, systemPrompt: string, task: string) {
+    return [systemPrompt.trim(), code, task.trim()].filter(Boolean).join("\n\n");
+}
+
+export const FORMAT_EXTENSIONS: Record<ViewerFormat, string> = {
+    text: "txt",
+    json: "json",
+    xml: "xml",
+    markdown: "md"
+};

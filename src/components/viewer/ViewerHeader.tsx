@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { BookOpen, ChevronDown, UserCog } from "lucide-react";
 import ViewerChips from "./ViewerChips";
-import ViewerActions from "./ViewerActions";
 import WorkflowSteps from "./WorkflowSteps";
-import { focusQuestion } from "./QuestionBar";
+import { focusQuestion } from "./Composer";
 import SavedSessionsModal from "@/components/repo/SavedSessionsModal";
 import {
     DropdownMenu,
@@ -13,15 +12,12 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
-import { ViewerFormat } from "@/lib/viewer-formatters";
 import { RepoFile } from "@/types/repo";
 
 type Props = {
     repoName: string | null;
     files: number;
     tokens: number;
-    content: string;
-    format: ViewerFormat;
     selectedFiles: RepoFile[];
     selectedPaths: string[];
     modelName: string;
@@ -30,7 +26,6 @@ type Props = {
     systemPromptLabel: string | null;
     hasQuestion: boolean;
     exported: boolean;
-    onExported: () => void;
     onTogglePromptEditor: () => void;
 };
 
@@ -39,8 +34,6 @@ export default function ViewerHeader({
     repoName,
     files,
     tokens,
-    content,
-    format,
     selectedFiles,
     selectedPaths,
     modelName,
@@ -48,7 +41,6 @@ export default function ViewerHeader({
     systemPromptLabel,
     hasQuestion,
     exported,
-    onExported,
     onTogglePromptEditor
 }: Props) {
     const [modal, setModal] = useState<"sessions" | "save" | null>(null);
@@ -114,14 +106,6 @@ export default function ViewerHeader({
                                     : "System prompt"}
                             </span>
                         </button>
-
-                        <ViewerActions
-                            content={content}
-                            format={format}
-                            repoName={repoName}
-                            disabled={files === 0}
-                            onExported={onExported}
-                        />
                     </div>
                 </div>
             </div>
