@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildMarkdown, buildXML } from "./viewer-formatters";
+import {
+    buildJSON,
+    buildMarkdown,
+    buildProjectTree,
+    buildText,
+    buildXML
+} from "./viewer-formatters";
 
 const file = (path: string, content: string) => ({ path, content, size: content.length });
 
@@ -33,5 +39,53 @@ describe("buildXML", () => {
     it("escapes the path attribute", () => {
         const { content } = buildXML([file('repo/a"b.ts', "")]);
         expect(content).toContain('path="repo/a&quot;b.ts"');
+    });
+});
+
+describe("buildJSON", () => {
+    it("produces valid JSON with the tree and files", () => {
+        const { content } = buildJSON([file("repo/a.ts", 'const s = "x";')], {
+            tree: "repo/\n└── a.ts"
+        });
+
+        expect(JSON.parse(content)).toEqual({
+            tree: "repo/\n└── a.ts",
+            repository: [{ path: "repo/a.ts", content: 'const s = "x";' }]
+        });
+    });
+});
+
+describe("line map", () => {
+    it("points at each file's header, after the tree", () => {
+        const doc = buildText([file("repo/a.ts", "one\ntwo"), file("repo/b.ts", "three")], {
+            tree: "repo/\n├── a.ts\n└── b.ts"
+        });
+        const lines = doc.content.split("\n");
+
+        expect(lines[doc.lineMap["repo/a.ts"] - 1]).toBe("===== FILE: repo/a.ts =====");
+        expect(lines[doc.lineMap["repo/b.ts"] - 1]).toBe("===== FILE: repo/b.ts =====");
+    });
+});
+
+describe("buildProjectTree", () => {
+    it("draws folders before files, alphabetically", () => {
+        const tree = buildProjectTree([
+            "repo/package.json",
+            "repo/src/z.ts",
+            "repo/src/lib/a.ts",
+            "repo/README.md"
+        ]);
+
+        expect(tree).toBe(
+            [
+                "repo/",
+                "├── src/",
+                "│   ├── lib/",
+                "│   │   └── a.ts",
+                "│   └── z.ts",
+                "├── package.json",
+                "└── README.md"
+            ].join("\n")
+        );
     });
 });

@@ -2,11 +2,14 @@
 
 import { Braces, FileCode2, FileJson2, FileText } from "lucide-react";
 import { ViewerFormat } from "@/lib/viewer-formatters";
+import Checkbox from "@/components/ui/checkbox";
 import FontSizeControls from "./FontSizeControls";
 
 type Props = {
     value: ViewerFormat;
     onChange: (f: ViewerFormat) => void;
+    includeTree: boolean;
+    onIncludeTreeChange: (include: boolean) => void;
     fontSize: number;
     setFontSize: (n: number) => void;
 };
@@ -18,7 +21,14 @@ const tabs: { value: ViewerFormat; label: string; icon: typeof FileText }[] = [
     { value: "markdown", label: "Markdown", icon: FileCode2 }
 ];
 
-export default function ViewerTabs({ value, onChange, fontSize, setFontSize }: Props) {
+export default function ViewerTabs({
+    value,
+    onChange,
+    includeTree,
+    onIncludeTreeChange,
+    fontSize,
+    setFontSize
+}: Props) {
     return (
         <div
             data-tour="viewer-tabs"
@@ -45,7 +55,25 @@ export default function ViewerTabs({ value, onChange, fontSize, setFontSize }: P
                 })}
             </div>
 
-            <FontSizeControls fontSize={fontSize} setFontSize={setFontSize} />
+            <div className="flex items-center gap-4">
+                <div
+                    className="flex items-center gap-2 text-xs text-[var(--text-secondary)]"
+                    title="Add an outline of every imported file, so the AI knows the project's layout"
+                >
+                    <Checkbox
+                        checked={includeTree}
+                        onChange={() => onIncludeTreeChange(!includeTree)}
+                        label="Include project tree"
+                    />
+                    <span
+                        className="cursor-pointer select-none"
+                        onClick={() => onIncludeTreeChange(!includeTree)}
+                    >
+                        Project tree
+                    </span>
+                </div>
+                <FontSizeControls fontSize={fontSize} setFontSize={setFontSize} />
+            </div>
         </div>
     );
 }

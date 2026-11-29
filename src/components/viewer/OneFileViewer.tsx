@@ -20,7 +20,8 @@ import {
     buildText,
     buildJSON,
     buildXML,
-    buildMarkdown
+    buildMarkdown,
+    buildProjectTree
 } from "@/lib/viewer-formatters";
 
 export default function OneFileViewer() {
@@ -39,6 +40,7 @@ export default function OneFileViewer() {
     const [promptSuffix, setPromptSuffix] = useState("");
     const [systemLabel, setSystemLabel] = useState<string | null>(null);
     const [taskLabel, setTaskLabel] = useState<string | null>(null);
+    const [includeTree, setIncludeTree] = useState(false);
     const [tokens, setTokens] = useState(0);
     const [showPromptEditor, setShowPromptEditor] = useState(false);
     const [exportedContent, setExportedContent] = useState<string | null>(null);
@@ -60,18 +62,24 @@ export default function OneFileViewer() {
               ? activePath
               : (selectedFiles[0]?.path ?? null);
 
+    // the outline covers every imported file, not just the selected ones
+    const tree = useMemo(
+        () => (includeTree ? buildProjectTree(files.map((file) => file.path)) : undefined),
+        [files, includeTree]
+    );
+
     const document = useMemo(() => {
         switch (format) {
             case "json":
-                return buildJSON(selectedFiles);
+                return buildJSON(selectedFiles, { tree });
             case "xml":
-                return buildXML(selectedFiles);
+                return buildXML(selectedFiles, { tree });
             case "markdown":
-                return buildMarkdown(selectedFiles);
+                return buildMarkdown(selectedFiles, { tree });
             default:
-                return buildText(selectedFiles);
+                return buildText(selectedFiles, { tree });
         }
-    }, [selectedFiles, format]);
+    }, [selectedFiles, format, tree]);
 
     const prefix = promptPrefix.trim();
     const suffix = promptSuffix.trim();
@@ -175,6 +183,8 @@ export default function OneFileViewer() {
             <ViewerTabs
                 value={format}
                 onChange={setFormat}
+                includeTree={includeTree}
+                onIncludeTreeChange={setIncludeTree}
                 fontSize={fontSize}
                 setFontSize={setFontSize}
             />
