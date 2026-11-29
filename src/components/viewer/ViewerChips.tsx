@@ -51,7 +51,8 @@ export function findModelPreset(name: string) {
 
 type Props = {
     files: number;
-    tokens: number;
+    /** null while the first count is still running */
+    tokens: number | null;
     // Many models share a context size, so the selection is tracked by model name, not by limit.
     modelName: string;
     onModelChange: (name: string) => void;
@@ -61,7 +62,7 @@ export default function ViewerChips({ files, tokens, modelName, onModelChange }:
     const selected = findModelPreset(modelName);
     const modelLimit = selected.limit;
 
-    const pct = modelLimit ? Math.min((tokens / modelLimit) * 100, 100) : null;
+    const pct = modelLimit && tokens !== null ? Math.min((tokens / modelLimit) * 100, 100) : null;
     const barColor =
         pct === null
             ? ""
@@ -82,7 +83,7 @@ export default function ViewerChips({ files, tokens, modelName, onModelChange }:
                 title="Estimated with OpenAI's o200k_base tokenizer. Claude, Gemini and other models count tokens differently, so their totals will vary."
                 className="relative overflow-hidden whitespace-nowrap rounded-full border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--text-primary)]"
             >
-                ≈ {tokens.toLocaleString()}
+                ≈ {tokens === null ? "…" : tokens.toLocaleString()}
                 {modelLimit && selected.size ? ` / ${selected.size}` : ""} tokens
                 {pct !== null && (
                     <span

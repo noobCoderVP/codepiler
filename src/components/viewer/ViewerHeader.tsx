@@ -18,7 +18,8 @@ import { RepoFile } from "@/types/repo";
 type Props = {
     repoName: string | null;
     files: number;
-    tokens: number;
+    /** null while the first count is still running */
+    tokens: number | null;
     selectedFiles: RepoFile[];
     selectedPaths: string[];
     modelName: string;
@@ -125,7 +126,7 @@ export default function ViewerHeader({
                                   repoName: repoName!,
                                   files: selectedFiles,
                                   selected: selectedPaths,
-                                  totalTokens: tokens
+                                  totalTokens: tokens ?? 0
                               }
                             : null
                     }

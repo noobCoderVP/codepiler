@@ -49,7 +49,8 @@ export default function OneFileViewer() {
     const modelLimit = findModelPreset(modelName).limit;
 
     const [fontSize, setFontSize] = useState(13);
-    const [tokens, setTokens] = useState(0);
+    // null until the first count arrives; later recounts keep showing the previous total
+    const [tokens, setTokens] = useState<number | null>(null);
     const [showPromptEditor, setShowPromptEditor] = useState(false);
     const [exportedContent, setExportedContent] = useState<string | null>(null);
 
@@ -133,7 +134,7 @@ export default function OneFileViewer() {
     const systemPromptLabel = prefix ? (systemLabel ?? "Custom") : null;
 
     const exported = exportedContent !== null && exportedContent === finalContent;
-    const overBudget = modelLimit !== null && tokens > modelLimit;
+    const overBudget = modelLimit !== null && tokens !== null && tokens > modelLimit;
 
     if (files.length === 0) {
         return <WorkspaceEmptyState />;
@@ -163,7 +164,7 @@ export default function OneFileViewer() {
                     <AlertTriangle size={14} className="shrink-0 text-[var(--danger)]" />
                     <span>
                         This prompt is{" "}
-                        <strong>{formatTokenCount(tokens - modelLimit!)} tokens over</strong> the
+                        <strong>{formatTokenCount(tokens! - modelLimit!)} tokens over</strong> the
                         selected model&apos;s context window. Untick some files to make it fit.
                     </span>
                     <button
