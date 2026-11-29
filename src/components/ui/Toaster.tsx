@@ -1,0 +1,70 @@
+"use client";
+
+import { AlertCircle, CheckCircle2, ExternalLink, X } from "lucide-react";
+import { useToastStore } from "@/store/toast-store";
+
+export default function Toaster() {
+    const toasts = useToastStore((s) => s.toasts);
+    const dismiss = useToastStore((s) => s.dismiss);
+
+    return (
+        // on phones the toasts sit above the workspace's bottom tab bar
+        <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-none fixed inset-x-4 bottom-20 z-[70] flex flex-col items-end gap-2 md:inset-x-auto md:bottom-4 md:right-4"
+        >
+            {toasts.map((t) => {
+                const Icon = t.tone === "error" ? AlertCircle : CheckCircle2;
+
+                return (
+                    <div
+                        key={t.id}
+                        className="pointer-events-auto w-full max-w-sm rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-3 shadow-[var(--shadow-lg)]"
+                    >
+                        <div className="flex items-start gap-2.5">
+                            <Icon
+                                size={16}
+                                className={`mt-0.5 shrink-0 ${t.tone === "error" ? "text-[var(--danger)]" : "text-[var(--success)]"}`}
+                            />
+                            <div className="min-w-0 flex-1">
+                                <p className="text-sm font-semibold text-[var(--text-primary)]">
+                                    {t.title}
+                                </p>
+                                {t.description && (
+                                    <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                                        {t.description}
+                                    </p>
+                                )}
+                            </div>
+                            <button
+                                onClick={() => dismiss(t.id)}
+                                aria-label="Dismiss"
+                                className="shrink-0 rounded p-0.5 text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
+                            >
+                                <X size={14} />
+                            </button>
+                        </div>
+
+                        {t.actions && t.actions.length > 0 && (
+                            <div className="mt-2.5 flex flex-wrap gap-1.5 pl-[26px]">
+                                {t.actions.map((action) => (
+                                    <a
+                                        key={action.href}
+                                        href={action.href}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="btn btn-secondary btn-sm"
+                                    >
+                                        {action.label}
+                                        <ExternalLink size={11} className="opacity-60" />
+                                    </a>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
