@@ -39,16 +39,19 @@ export function DropdownMenuLabel({ children }: { children: React.ReactNode }) {
 export function DropdownMenuItem({
     children,
     onSelect,
-    checked
+    checked,
+    disabled
 }: {
     children: React.ReactNode;
     onSelect?: () => void;
     checked?: boolean;
+    disabled?: boolean;
 }) {
     return (
         <DropdownMenuPrimitive.Item
             onSelect={onSelect}
-            className="relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-2 py-2 text-xs text-[var(--text-primary)] outline-none data-[disabled]:pointer-events-none data-[highlighted]:bg-[var(--surface-muted)]"
+            disabled={disabled}
+            className="relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-2 py-2 text-xs text-[var(--text-primary)] outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-45 data-[highlighted]:bg-[var(--surface-muted)]"
         >
             <span className="flex h-4 w-4 shrink-0 items-center justify-center">
                 {checked && <Check size={11} className="text-[var(--accent)]" />}

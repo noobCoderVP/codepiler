@@ -1,12 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Save, BookOpen, MessageSquarePlus } from "lucide-react";
+import { BookOpen, ChevronDown, UserCog } from "lucide-react";
 import ViewerChips from "./ViewerChips";
 import ViewerActions from "./ViewerActions";
 import WorkflowSteps from "./WorkflowSteps";
 import { focusQuestion } from "./QuestionBar";
 import SavedSessionsModal from "@/components/repo/SavedSessionsModal";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu";
 import { ViewerFormat } from "@/lib/viewer-formatters";
 import { RepoFile } from "@/types/repo";
 
@@ -28,8 +34,7 @@ type Props = {
     onTogglePromptEditor: () => void;
 };
 
-const secondaryButton = "btn btn-secondary";
-
+/** One row: what the prompt costs on the left, prompt settings on the right. */
 export default function ViewerHeader({
     repoName,
     files,
@@ -52,8 +57,8 @@ export default function ViewerHeader({
 
     return (
         <>
-            <div className="border-b border-[var(--border)] bg-[var(--surface)] px-6 py-3">
-                <div className="mb-3">
+            <div className="border-b border-[var(--border)] bg-[var(--surface)]">
+                <div className="px-4 pt-2.5">
                     <WorkflowSteps
                         selectedCount={files}
                         hasQuestion={hasQuestion}
@@ -62,8 +67,10 @@ export default function ViewerHeader({
                     />
                 </div>
 
-                <div data-tour="viewer-actions" className="flex flex-wrap items-center gap-2">
-                    {/* Size of the prompt and the model budget */}
+                <div
+                    data-tour="viewer-actions"
+                    className="flex min-h-11 flex-wrap items-center gap-2 px-4 py-1.5"
+                >
                     <ViewerChips
                         files={files}
                         tokens={tokens}
@@ -71,44 +78,43 @@ export default function ViewerHeader({
                         onModelChange={onModelChange}
                     />
 
-                    <div className="h-5 w-px bg-[var(--border)]" />
+                    <div className="ml-auto flex items-center gap-2">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <button className="btn btn-secondary">
+                                    <BookOpen size={13} />
+                                    Sessions
+                                    <ChevronDown size={12} className="opacity-60" />
+                                </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem onSelect={() => setModal("sessions")}>
+                                    Open a saved session…
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    onSelect={() => setModal("save")}
+                                    disabled={!canSave}
+                                >
+                                    Save this selection…
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
 
-                    <button
-                        data-tour="instructions"
-                        onClick={onTogglePromptEditor}
-                        title="Set who the AI should be (a system prompt), or pick a task preset"
-                        data-active={!!systemPromptLabel}
-                        className={
-                            systemPromptLabel ? "btn btn-secondary max-w-[16rem]" : secondaryButton
-                        }
-                    >
-                        <MessageSquarePlus size={13} className="shrink-0" />
-                        <span className="truncate">
-                            {systemPromptLabel ? `System: ${systemPromptLabel}` : "System prompt"}
-                        </span>
-                    </button>
+                        <button
+                            data-tour="instructions"
+                            onClick={onTogglePromptEditor}
+                            title="Set who the AI should be (a system prompt), or pick a task preset"
+                            data-active={!!systemPromptLabel}
+                            className="btn btn-secondary max-w-[14rem]"
+                        >
+                            <UserCog size={13} className="shrink-0" />
+                            <span className="truncate">
+                                {systemPromptLabel
+                                    ? `System: ${systemPromptLabel}`
+                                    : "System prompt"}
+                            </span>
+                        </button>
 
-                    <button
-                        onClick={() => setModal("sessions")}
-                        title="Open a saved session"
-                        className={secondaryButton}
-                    >
-                        <BookOpen size={13} />
-                        Sessions
-                    </button>
-                    <button
-                        onClick={() => setModal("save")}
-                        disabled={!canSave}
-                        title={
-                            canSave ? "Save this file selection for later" : "Select files first"
-                        }
-                        className={secondaryButton}
-                    >
-                        <Save size={13} />
-                        Save
-                    </button>
-
-                    <div className="ml-auto">
                         <ViewerActions
                             content={content}
                             format={format}

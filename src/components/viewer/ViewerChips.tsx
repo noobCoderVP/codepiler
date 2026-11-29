@@ -66,40 +66,43 @@ export default function ViewerChips({ files, tokens, modelName, onModelChange }:
         pct === null
             ? ""
             : pct >= 90
-              ? "bg-red-500"
+              ? "bg-[var(--danger)]"
               : pct >= 70
-                ? "bg-amber-400"
-                : "bg-emerald-500";
+                ? "bg-[var(--warning)]"
+                : "bg-[var(--success)]";
 
     return (
-        <div className="flex flex-wrap items-center gap-2">
-            {/* Files chip */}
-            <div className="rounded-full border border-[rgba(15,23,42,0.08)] bg-[var(--surface-subtle)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] dark:border-[var(--border)] dark:bg-[var(--surface-muted)]">
-                {files} {files === 1 ? "File" : "Files"}
+        <div className="flex items-center gap-2">
+            <div className="rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--text-primary)]">
+                {files} {files === 1 ? "file" : "files"}
             </div>
 
-            {/* Token chip + progress bar */}
-            <div className="flex flex-col gap-0.5">
-                <div
-                    title="Estimated with OpenAI's o200k_base tokenizer. Claude, Gemini and other models count tokens differently, so their totals will vary."
-                    className="rounded-full border border-[rgba(37,99,235,0.16)] bg-[rgba(37,99,235,0.12)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] dark:border-[rgba(59,130,246,0.3)] dark:bg-[rgba(59,130,246,0.18)]"
-                >
-                    ≈ {tokens.toLocaleString()}
-                    {modelLimit && selected.size ? ` / ${selected.size}` : ""} Tokens
-                </div>
+            {/* token total, with the share of the model's context window as a bar along the bottom */}
+            <div
+                title="Estimated with OpenAI's o200k_base tokenizer. Claude, Gemini and other models count tokens differently, so their totals will vary."
+                className="relative overflow-hidden whitespace-nowrap rounded-full border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--text-primary)]"
+            >
+                ≈ {tokens.toLocaleString()}
+                {modelLimit && selected.size ? ` / ${selected.size}` : ""} tokens
                 {pct !== null && (
-                    <div className="mx-3 h-1 overflow-hidden rounded-full bg-[var(--border)]">
-                        <div
-                            className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+                    <span
+                        aria-hidden
+                        className="absolute inset-x-0 bottom-0 h-[3px] bg-[var(--border)]"
+                    >
+                        <span
+                            className={`block h-full transition-all duration-300 ${barColor}`}
                             style={{ width: `${pct}%` }}
                         />
-                    </div>
+                    </span>
                 )}
             </div>
 
             {/* Model selector */}
             <Select value={selected.name} onValueChange={onModelChange}>
-                <SelectTrigger className="h-auto min-w-[11rem]" title="Set token budget">
+                <SelectTrigger
+                    className="min-w-[10rem]"
+                    title="Model whose context window is your token budget"
+                >
                     <SelectValue>{presetLabel(selected)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
