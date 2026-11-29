@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { CircleHelp, PanelLeft } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
+import KeyboardShortcutsDialog from "@/components/app/KeyboardShortcutsDialog";
+import { useShortcut } from "@/lib/use-shortcut";
 import { GITHUB_URL } from "@/lib/seo";
 import { useRepoStore } from "@/store/repo-store";
 import {
@@ -21,6 +24,9 @@ export const START_TUTORIAL_EVENT = "codepiler:start-tutorial";
 /** The workspace's own slim bar: the marketing header is too tall for a full-screen tool. */
 export default function AppHeader() {
     const repoName = useRepoStore((s) => s.repoName);
+    const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
+    useShortcut("?", () => setShortcutsOpen(true));
 
     return (
         <header className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-3">
@@ -64,6 +70,9 @@ export default function AppHeader() {
                         >
                             Take the tour
                         </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setShortcutsOpen(true)}>
+                            Keyboard shortcuts
+                        </DropdownMenuItem>
                         <DropdownMenuItem
                             onSelect={() => window.open(GITHUB_URL, "_blank", "noopener")}
                         >
@@ -74,6 +83,8 @@ export default function AppHeader() {
 
                 <ThemeToggle className="btn btn-ghost btn-icon" />
             </nav>
+
+            <KeyboardShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
         </header>
     );
 }

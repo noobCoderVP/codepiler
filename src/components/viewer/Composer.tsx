@@ -83,12 +83,6 @@ export default function Composer({
                     rows={2}
                     value={question}
                     onChange={(e) => onQuestionChange(e.target.value)}
-                    onKeyDown={(e) => {
-                        if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !disabled) {
-                            e.preventDefault();
-                            onCopy();
-                        }
-                    }}
                     placeholder="What do you want to ask about these files? It goes after the code."
                     // grows with the text up to about six lines where the browser supports it
                     className="input max-h-40 min-h-[3.25rem] w-full flex-1 resize-none px-3 py-2 text-sm leading-relaxed [field-sizing:content]"

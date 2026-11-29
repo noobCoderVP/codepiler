@@ -15,6 +15,7 @@ import ViewerEditor from "./ViewerEditor";
 import PromptEditor from "./PromptEditor";
 import Composer from "./Composer";
 import { useExport } from "./useExport";
+import { useShortcut } from "@/lib/use-shortcut";
 import { findModelPreset } from "./ViewerChips";
 import WorkspaceEmptyState from "./WorkspaceEmptyState";
 import { formatTokenCount } from "@/lib/token-utils";
@@ -132,6 +133,13 @@ export default function OneFileViewer() {
     const activeLine = focusPath ? (document.lineMap[focusPath] ?? 1) + prefixLines : 1;
 
     const systemPromptLabel = prefix ? (systemLabel ?? "Custom") : null;
+
+    // works from anywhere, including while typing the question; off while the presets dialog
+    // is open, since Ctrl+Enter there would copy a prompt the user can't see
+    useShortcut("mod+enter", () => void copy(), {
+        allowInInputs: true,
+        enabled: selectedFiles.length > 0 && !showPromptEditor
+    });
 
     const exported = exportedContent !== null && exportedContent === finalContent;
     const overBudget = modelLimit !== null && tokens !== null && tokens > modelLimit;

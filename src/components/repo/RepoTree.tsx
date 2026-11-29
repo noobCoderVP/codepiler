@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
     FolderTree,
     Search,
@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
+import { useShortcut } from "@/lib/use-shortcut";
 import { filterTreeByQuery, filterTreeByFile, getExtension } from "@/lib/filter-tree";
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
 import TreeNode, { ExpandSignal } from "./TreeNode";
@@ -54,6 +55,9 @@ export default function RepoTree() {
     const [expandSignal, setExpandSignal] = useState<ExpandSignal>(null);
     // selection before the last bulk action, offered back as "Undo" for a few seconds
     const [undoSelection, setUndoSelection] = useState<string[] | null>(null);
+    const searchRef = useRef<HTMLInputElement>(null);
+
+    useShortcut("/", () => searchRef.current?.focus());
 
     const setView = (next: View) => {
         setViewState(next);
@@ -227,8 +231,11 @@ export default function RepoTree() {
                     <label className="input flex items-center gap-2 px-3 py-2">
                         <Search size={15} className="shrink-0 text-[var(--text-secondary)]" />
                         <input
+                            ref={searchRef}
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
+                            aria-keyshortcuts="/"
+                            title="Search files or folders (/)"
                             placeholder="Search files or folders"
                             className="w-full bg-transparent text-sm text-[var(--text-primary)] outline-none"
                         />
