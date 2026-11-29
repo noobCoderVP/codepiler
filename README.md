@@ -37,7 +37,8 @@ CodePiler sits in between. You see the whole project with a token count on every
 - **Type chips**: show only `.ts`, `.py`, `.md`… with a file count on each chip
 - **Token range** (By size view): type a min and/or max to show only files in that range
 - **Select shown / Deselect shown**: act on exactly the files you can see, e.g. "all `.ts` files" or "everything over 5,000 tokens"
-- **Automatic exclusions**: `node_modules`, `.git`, `dist`, `build` and similar folders, binaries, files over 200 KB, and anything in the root `.gitignore`
+- **Automatic exclusions**: `node_modules`, `.git`, `dist`, `build` and similar folders, binaries, lockfiles, files over 200 KB, and anything matched by a `.gitignore` (root or nested)
+- **Secrets stay out**: `.env` files (except templates like `.env.example`), private keys and certificates, `.npmrc`, `.netrc` and `credentials.json` are never imported
 
 ### Prompt Wrapper
 
@@ -90,13 +91,16 @@ CodePiler sits in between. You see the whole project with a token count on every
 
 - **4 export formats** — Text (optimized for direct prompting), JSON (structured tooling), XML, Markdown
 - **Copy to clipboard** or **download** as a file with a timestamped filename
-- **Saved sessions** — save your selected files to localStorage and restore them in one click in any future session. No re-uploading, no re-filtering
+- **Project tree** — optionally add an outline of every imported file so the AI sees the project's layout
+- **Saved sessions** — save your selected files to IndexedDB and restore them in one click in any future session. No re-uploading, no re-filtering
+- **Remembered settings** — your question, system prompt, format and model budget survive a reload
 
 ### Privacy and Performance
 
 - **100% local-first** — repository files are processed entirely in your browser using standard file input and drag-and-drop APIs. No files are sent to any server
 - **No account required** — open the app and start working immediately
-- **Fast tokenization**: uses `gpt-tokenizer` (o200k_base) in the browser. Other model families tokenize differently, so treat counts as a close estimate
+- **GitHub import** — paste a public repository link; files are downloaded by your browser straight from GitHub
+- **Fast tokenization**: uses `gpt-tokenizer` (o200k_base) in a Web Worker, so large projects don't freeze the page. Other model families tokenize differently, so treat counts as a close estimate
 
 ---
 
@@ -157,7 +161,7 @@ npm start
 | Split layout     | react-resizable-panels                           |
 | Tokenization     | gpt-tokenizer (o200k_base)                       |
 | ZIP extraction   | JSZip                                            |
-| Persistence      | localStorage                                     |
+| Persistence      | IndexedDB (sessions), localStorage (settings)    |
 
 ---
 

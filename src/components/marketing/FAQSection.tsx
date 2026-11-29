@@ -5,7 +5,7 @@ export const faqs = [
     },
     {
         q: "What gets skipped when I import a project?",
-        a: "Dependency and build folders (node_modules, dist, .next, target…), anything in your .gitignore, binaries such as images and archives, and files over 200 KB."
+        a: "Dependency and build folders (node_modules, dist, .next, target…), anything in your .gitignore files, binaries such as images and archives, lockfiles, files that usually hold secrets such as .env and private keys, and files over 200 KB."
     },
     {
         q: "Which AI tools does it work with?",

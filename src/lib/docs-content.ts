@@ -81,6 +81,7 @@ export const docsPages: DocPage[] = [
                 list: [
                     "Choose folder: best for a project already on your machine. Nothing needs to be extracted.",
                     "Choose .zip: best for an archive, for example one downloaded from GitHub with Code → Download ZIP. It is unpacked in your browser.",
+                    "GitHub link: paste a public repository as owner/repo or a github.com link (add /tree/<branch> for a branch other than the default). Your browser downloads the files straight from GitHub. Private repositories aren't supported this way; download them as a ZIP instead.",
                     "Try a sample project: loads a small Express + TypeScript todo API so you can try the full workflow without your own code."
                 ]
             },
@@ -91,9 +92,11 @@ export const docsPages: DocPage[] = [
                     "To keep the tree focused on source code, CodePiler leaves these out while importing. After an import, a summary shows how many files were loaded and how many were skipped."
                 ],
                 list: [
-                    "Dependency, build and cache folders: node_modules, .git, .next, dist, build, out, target, coverage, vendor, venv / .venv, __pycache__, .gradle, .idea, .vscode and similar.",
-                    "Binary and media files: images, video, audio, fonts, archives, PDFs, compiled files (.class, .pyc, .dll, .so, .exe, .jar) and databases.",
-                    "Anything matched by the .gitignore file at the project root.",
+                    "Dependency, build and cache folders anywhere in the project: node_modules, .git, .next, dist, build, target, coverage, vendor, venv / .venv, __pycache__, .gradle, .idea, .vscode and similar. bin, out, env, tmp, temp and logs are skipped only at the top of the project, so folders such as src/bin are kept.",
+                    "Binary and media files: images, video, audio, fonts, archives, PDFs, compiled files (.class, .pyc, .dll, .so, .exe, .jar) and databases, plus any other file that turns out to be binary when read.",
+                    "Files that usually hold secrets: .env and .env.* (except templates such as .env.example), private keys and certificates (.pem, .key, .p12, .pfx, id_rsa…), .npmrc, .pypirc, .netrc and credentials.json. This keeps API keys out of prompts you paste into a chatbot.",
+                    "Lockfiles such as package-lock.json, yarn.lock, pnpm-lock.yaml, Cargo.lock and poetry.lock.",
+                    "Anything matched by a .gitignore file, at the project root or in any subfolder.",
                     "Any single file larger than 200 KB.",
                     "OS clutter such as .DS_Store and Thumbs.db."
                 ]
@@ -110,11 +113,11 @@ export const docsPages: DocPage[] = [
         faq: [
             {
                 question: "A file I need is missing from the tree. Why?",
-                answer: "It was probably skipped by one of the rules above: it's in a build or dependency folder, matched by your .gitignore, a binary type, or over 200 KB. Very large source files are usually generated or minified, so they rarely help in a prompt anyway."
+                answer: "It was probably skipped by one of the rules above: it's in a build or dependency folder, matched by a .gitignore, a binary, a lockfile, a file that usually holds secrets, or over 200 KB. Very large source files are usually generated or minified, so they rarely help in a prompt anyway."
             },
             {
                 question: "Are .gitignore files in subfolders respected?",
-                answer: "No. Only the .gitignore at the root of the imported folder or ZIP is applied. Files ignored only by a nested .gitignore will show up in the tree, where you can leave them unticked."
+                answer: "Yes. Each .gitignore applies to its own folder and everything below it, and a deeper one can re-include a file with a ! rule, as in git."
             },
             {
                 question: "Can I work with two projects at once?",
@@ -207,7 +210,8 @@ export const docsPages: DocPage[] = [
                 heading: "Saved sessions",
                 body: [
                     "Click Save to store the imported files and your current selection under a name. Open Sessions to restore one later without importing again, or to delete old ones.",
-                    "Sessions are kept in your browser's local storage, which has a limited size (often around 5 MB). If a project is too large to save, CodePiler tells you instead of failing silently. Instructions are not saved with a session, so keep custom prompts you want to reuse somewhere else."
+                    "Sessions are kept in your browser's IndexedDB storage, which can hold far more than a typical project. If saving fails because storage is full or blocked, CodePiler tells you instead of failing silently.",
+                    "Your question, system prompt, export format, model budget and project-tree setting are remembered in this browser separately from sessions, so they are still there after a reload or a new import."
                 ]
             },
             {
