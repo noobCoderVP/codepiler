@@ -8,11 +8,11 @@ export default function Toaster() {
     const dismiss = useToastStore((s) => s.dismiss);
 
     return (
-        // on phones the toasts sit above the workspace's bottom tab bar
+        // top right, under the header: at the bottom they would cover the Copy button
         <div
             role="status"
             aria-live="polite"
-            className="pointer-events-none fixed inset-x-4 bottom-20 z-[70] flex flex-col items-end gap-2 md:inset-x-auto md:bottom-4 md:right-4"
+            className="pointer-events-none fixed inset-x-4 top-[4.5rem] z-[70] flex flex-col items-end gap-2 md:left-auto md:right-4"
         >
             {toasts.map((t) => {
                 const Icon = t.tone === "error" ? AlertCircle : CheckCircle2;

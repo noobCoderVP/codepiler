@@ -7,6 +7,8 @@ export type Toast = {
     title: string;
     description?: string;
     tone?: "default" | "error";
+    /** A new toast with the same key replaces the old one instead of stacking. */
+    key?: string;
     /** Links shown as buttons, opened in a new tab. */
     actions?: ToastAction[];
 };
@@ -31,7 +33,10 @@ export function toast(input: Omit<Toast, "id">) {
     const id = nextId++;
 
     useToastStore.setState((state) => ({
-        toasts: [...state.toasts, { ...input, id }].slice(-MAX_TOASTS)
+        toasts: [
+            ...state.toasts.filter((t) => !input.key || t.key !== input.key),
+            { ...input, id }
+        ].slice(-MAX_TOASTS)
     }));
     window.setTimeout(() => useToastStore.getState().dismiss(id), DURATION_MS);
 

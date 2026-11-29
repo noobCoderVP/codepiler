@@ -147,9 +147,7 @@ export default function Composer({
             </div>
 
             <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
-                {copyState === "failed"
-                    ? "Your browser blocked the clipboard. Use the arrow to download the prompt instead."
-                    : "Ctrl+Enter copies the prompt."}
+                Ctrl+Enter copies the prompt.
             </p>
         </div>
     );
