@@ -26,6 +26,14 @@ export function parseGitHubUrl(input: string) {
     return { owner: match[1], repo: match[2], ref: match[3] ?? null };
 }
 
+/**
+ * A full github.com repository link. Pasted or dropped text must name github.com, so that
+ * text which merely looks like "a/b" never starts an import.
+ */
+export function isGitHubLink(text: string) {
+    return /github\.com\//i.test(text) && parseGitHubUrl(text) !== null;
+}
+
 const encodePath = (path: string) => path.split("/").map(encodeURIComponent).join("/");
 
 async function getJson(url: string) {

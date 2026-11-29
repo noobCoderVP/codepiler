@@ -1,10 +1,30 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { loadEntries, loadZip } from "@/lib/repo-loader";
+import { useEffect, useRef, useState } from "react";
+import { loadEntries, loadGitHub, loadZip } from "@/lib/repo-loader";
+import { isGitHubLink } from "@/lib/read-github";
+import { isTypingTarget } from "@/lib/use-shortcut";
 import { entriesFromFileList } from "@/lib/read-files";
 import { getDroppedEntries, readDroppedEntries } from "@/lib/read-drop";
 import { useRepoStore } from "@/store/repo-store";
+
+/** Pasting a github.com link anywhere outside a text field imports that repository. */
+export function usePasteGitHubLink() {
+    useEffect(() => {
+        const onPaste = (event: ClipboardEvent) => {
+            if (isTypingTarget(event.target) || useRepoStore.getState().loading) return;
+
+            const text = event.clipboardData?.getData("text").trim() ?? "";
+            if (!isGitHubLink(text)) return;
+
+            event.preventDefault();
+            void loadGitHub(text);
+        };
+
+        window.addEventListener("paste", onPaste);
+        return () => window.removeEventListener("paste", onPaste);
+    }, []);
+}
 
 /** Folder / ZIP pickers and drag-and-drop handlers shared by every import surface. */
 export function useRepoImport() {
@@ -17,6 +37,15 @@ export function useRepoImport() {
         event.preventDefault();
         setDragActive(false);
         if (loading) return;
+
+        // a link dragged from the address bar or another page carries no files
+        if (event.dataTransfer.files.length === 0) {
+            const link =
+                event.dataTransfer.getData("text/uri-list") ||
+                event.dataTransfer.getData("text/plain");
+            if (isGitHubLink(link.trim())) void loadGitHub(link.trim());
+            return;
+        }
 
         const dropped = Array.from(event.dataTransfer.files);
         const zipFile = dropped.length === 1 && dropped[0].name.toLowerCase().endsWith(".zip");

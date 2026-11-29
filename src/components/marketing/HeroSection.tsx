@@ -6,12 +6,13 @@ import { motion } from "framer-motion";
 import { FolderUp, Loader2, ShieldCheck, Sparkles, UploadCloud } from "lucide-react";
 import { loadSample } from "@/lib/repo-loader";
 import { useRepoStore } from "@/store/repo-store";
-import { useRepoImport } from "@/components/repo/useRepoImport";
+import { usePasteGitHubLink, useRepoImport } from "@/components/repo/useRepoImport";
 import GitHubImport from "@/components/repo/GitHubImport";
 
 export default function HeroSection() {
     const router = useRouter();
     const { loading, dragActive, dropHandlers, inputs, openFolder, openZip } = useRepoImport();
+    usePasteGitHubLink();
 
     // the repo store outlives client navigation, so open the workspace as soon as an import starts
     useEffect(

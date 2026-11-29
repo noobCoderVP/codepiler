@@ -16,7 +16,7 @@ import {
 import { loadSample } from "@/lib/repo-loader";
 import { useRepoStore } from "@/store/repo-store";
 import { useSessionsStore } from "@/store/sessions-store";
-import { useRepoImport } from "@/components/repo/useRepoImport";
+import { usePasteGitHubLink, useRepoImport } from "@/components/repo/useRepoImport";
 import SavedSessionsModal from "@/components/repo/SavedSessionsModal";
 import GitHubImport from "@/components/repo/GitHubImport";
 import ImportProgress from "@/components/repo/ImportProgress";
@@ -50,6 +50,7 @@ export default function WorkspaceEmptyState() {
     const loadSessions = useSessionsStore((s) => s.loadFromStorage);
     const { loading, dragActive, dropHandlers, inputs, openFolder, openZip } = useRepoImport();
     const [showSessions, setShowSessions] = useState(false);
+    usePasteGitHubLink();
 
     useEffect(() => {
         void loadSessions();
@@ -130,6 +131,9 @@ export default function WorkspaceEmptyState() {
                             or import a public GitHub repository
                         </p>
                         <GitHubImport size="lg" />
+                        <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">
+                            Tip: you can also paste or drop a github.com link anywhere here.
+                        </p>
                     </div>
 
                     {error && (
