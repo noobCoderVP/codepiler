@@ -142,7 +142,7 @@ export default function FileListView({
                     return (
                         <div
                             key={row.path}
-                            className={`flex items-center gap-3 rounded-lg border px-2 py-1.5 transition-colors ${
+                            className={`flex items-center gap-3 rounded-lg border px-2 py-2.5 transition-colors md:py-1.5 ${
                                 isActive
                                     ? "border-[var(--accent)] bg-[var(--accent-soft)]"
                                     : isSelected

@@ -71,7 +71,7 @@ export default function TreeNode({
     return (
         <div>
             <div
-                className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-[14px] font-medium transition-colors ${
+                className={`flex items-center gap-2 rounded-md px-2 py-2.5 text-[14px] font-medium transition-colors md:py-1.5 ${
                     isActiveFile ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--surface-subtle)]"
                 }`}
                 style={{ paddingLeft: depth * 16 }}

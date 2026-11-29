@@ -20,8 +20,10 @@ export default function Checkbox({ checked, indeterminate, onChange, label }: Pr
                 e.stopPropagation();
                 onChange();
             }}
+            // on touch screens the tap area extends 8px past the 16px box
             className={`
-                flex items-center justify-center
+                relative flex items-center justify-center
+                max-md:before:absolute max-md:before:-inset-2 max-md:before:content-['']
                 w-[16px] h-[16px]
                 rounded-[4px]
                 border
