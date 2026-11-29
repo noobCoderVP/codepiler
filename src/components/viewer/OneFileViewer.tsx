@@ -9,6 +9,7 @@ import { usePromptStore } from "@/store/prompt-store";
 
 import ViewerHeader from "./ViewerHeader";
 import ViewerTabs from "./ViewerTabs";
+import FontSizeControls from "./FontSizeControls";
 import ViewerEditor from "./ViewerEditor";
 import PromptEditor from "./PromptEditor";
 import QuestionBar from "./QuestionBar";
@@ -198,8 +199,6 @@ export default function OneFileViewer() {
                 onChange={(value) => setPrompt({ format: value })}
                 includeTree={includeTree}
                 onIncludeTreeChange={(value) => setPrompt({ includeTree: value })}
-                fontSize={fontSize}
-                setFontSize={setFontSize}
             />
 
             {previewFile && (
@@ -231,7 +230,12 @@ export default function OneFileViewer() {
                 </div>
             )}
 
-            <div className="flex-1 overflow-hidden">
+            <div className="relative min-h-0 flex-1 overflow-hidden">
+                {(previewFile || selectedFiles.length > 0) && (
+                    <div className="absolute right-5 top-2 z-10">
+                        <FontSizeControls fontSize={fontSize} setFontSize={setFontSize} />
+                    </div>
+                )}
                 {previewFile ? (
                     <ViewerEditor
                         value={previewFile.content}
