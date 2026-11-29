@@ -139,9 +139,9 @@ export default function SavedSessionsModal({ onClose, pendingSave }: Props) {
         }, 900);
     };
 
-    const handleLoad = (session: SavedSession) => {
+    const handleLoad = async (session: SavedSession) => {
         setLoadingId(session.id);
-        applyRepo(session.files, session.selected);
+        await applyRepo(session.files, session.selected);
         useRepoStore.getState().setLoadState({ error: null, summary: null });
         setTimeout(() => {
             setLoadingId(null);

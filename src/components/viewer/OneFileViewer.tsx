@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Eye, ListChecks } from "lucide-react";
 import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
@@ -12,6 +12,7 @@ import ViewerEditor from "./ViewerEditor";
 import PromptEditor from "./PromptEditor";
 import WorkspaceEmptyState from "./WorkspaceEmptyState";
 import { formatTokenCount } from "@/lib/token-utils";
+import { countTokensBatch } from "@/lib/token-count";
 import { SHOW_LARGEST_EVENT } from "@/components/repo/RepoTree";
 
 import {
@@ -19,8 +20,7 @@ import {
     buildText,
     buildJSON,
     buildXML,
-    buildMarkdown,
-    countTokens
+    buildMarkdown
 } from "@/lib/viewer-formatters";
 
 export default function OneFileViewer() {
@@ -39,6 +39,7 @@ export default function OneFileViewer() {
     const [promptSuffix, setPromptSuffix] = useState("");
     const [systemLabel, setSystemLabel] = useState<string | null>(null);
     const [taskLabel, setTaskLabel] = useState<string | null>(null);
+    const [tokens, setTokens] = useState(0);
     const [showPromptEditor, setShowPromptEditor] = useState(false);
     const [exportedContent, setExportedContent] = useState<string | null>(null);
 
@@ -83,10 +84,25 @@ export default function OneFileViewer() {
         return parts.join("\n\n");
     }, [document.content, prefix, suffix]);
 
-    // Tokenizing and re-rendering Monaco on every keystroke in the instructions is costly,
-    // so both run on a deferred copy of the prompt.
+    // Re-rendering Monaco on every keystroke in the instructions is costly, so it gets a
+    // deferred copy of the prompt.
     const deferredContent = useDeferredValue(finalContent);
-    const tokens = useMemo(() => countTokens(deferredContent), [deferredContent]);
+
+    // Counting runs in a worker; a short pause after the last change avoids recounting
+    // a large prompt on every keystroke.
+    useEffect(() => {
+        let cancelled = false;
+        const timer = window.setTimeout(() => {
+            void countTokensBatch([finalContent]).then(([count]) => {
+                if (!cancelled) setTokens(count);
+            });
+        }, 150);
+
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timer);
+        };
+    }, [finalContent]);
 
     // the line map is relative to the code block, which starts after the system prompt
     const prefixLines = prefix ? prefix.split("\n").length + 1 : 0;

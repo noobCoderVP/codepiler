@@ -8,14 +8,13 @@ import { preFilterFiles, FileEntry } from "./pre-filter";
 import { readFiles } from "./read-files";
 import { readZipFile } from "./read-zip";
 import { getSampleProject } from "./sample-project";
-import { countTokens } from "./viewer-formatters";
-
-const nextTick = () => new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+import { countTokensBatch } from "./token-count";
 
 /** Replace the workspace with already-filtered `files` and select `selected`. */
-export function applyRepo(files: RepoFile[], selected: string[]) {
+export async function applyRepo(files: RepoFile[], selected: string[]) {
+    const counts = await countTokensBatch(files.map((file) => file.content));
     const tokenMap: Record<string, number> = {};
-    for (const file of files) tokenMap[file.path] = countTokens(file.content);
+    files.forEach((file, index) => (tokenMap[file.path] = counts[index]));
 
     useRepoStore.getState().setRepo(files, tokenMap);
     useSelectionStore.getState().setInitialSelection(selected);
@@ -38,11 +37,8 @@ async function load(read: () => Promise<{ files: RepoFile[]; total: number }>) {
             return;
         }
 
-        // let the loading state paint before the synchronous tokenization pass
-        await nextTick();
-
         const selected = getInitialSelection(finalFiles);
-        applyRepo(finalFiles, selected);
+        await applyRepo(finalFiles, selected);
 
         setLoadState({
             loading: false,

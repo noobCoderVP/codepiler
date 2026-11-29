@@ -1,5 +1,4 @@
 import { RepoFile } from "@/types/repo";
-import { encode } from "gpt-tokenizer";
 
 export type ViewerFormat = "text" | "json" | "xml" | "markdown";
 
@@ -10,10 +9,6 @@ export type ViewerDocument = {
 
 function escapeXmlAttribute(value: string) {
     return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-}
-
-export function countTokens(text: string) {
-    return encode(text).length;
 }
 
 /** CDATA can't contain "]]>", so it is split across two sections. */
