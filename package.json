@@ -10,6 +10,7 @@
         "lint": "eslint .",
         "typecheck": "tsc --noEmit",
         "test": "vitest run",
+        "screens": "node scripts/screens.mjs",
         "format": "prettier --write .",
         "check-format": "prettier --check ."
     },
@@ -59,6 +60,7 @@
         "husky": "^8.0.0",
         "lint-staged": "^16.4.0",
         "prettier": "^3.8.1",
+        "puppeteer-core": "^24.43.1",
         "tailwindcss": "^4",
         "typescript": "^5",
         "vitest": "^3.2.7"
