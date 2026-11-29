@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
     Select,
     SelectContent,
@@ -45,19 +44,22 @@ const GROUPS = ["General", "Anthropic", "OpenAI", "Google", "Open weights"];
 
 const presetLabel = (m: ModelPreset) => (m.size ? `${m.name} · ${m.size}` : m.name);
 
+/** The preset with this name, or "No limit" for an unknown name (e.g. a model since removed). */
+export function findModelPreset(name: string) {
+    return MODEL_PRESETS.find((m) => m.name === name) ?? MODEL_PRESETS[0];
+}
+
 type Props = {
     files: number;
     tokens: number;
-    modelLimit: number | null;
-    onModelLimitChange: (limit: number | null) => void;
+    // Many models share a context size, so the selection is tracked by model name, not by limit.
+    modelName: string;
+    onModelChange: (name: string) => void;
 };
 
-export default function ViewerChips({ files, tokens, modelLimit, onModelLimitChange }: Props) {
-    // Many models share a context size, so the selection is tracked by model name, not by limit.
-    const [selectedName, setSelectedName] = useState(MODEL_PRESETS[0].name);
-    const selected =
-        MODEL_PRESETS.find((m) => m.name === selectedName && m.limit === modelLimit) ??
-        MODEL_PRESETS[0];
+export default function ViewerChips({ files, tokens, modelName, onModelChange }: Props) {
+    const selected = findModelPreset(modelName);
+    const modelLimit = selected.limit;
 
     const pct = modelLimit ? Math.min((tokens / modelLimit) * 100, 100) : null;
     const barColor =
@@ -78,8 +80,11 @@ export default function ViewerChips({ files, tokens, modelLimit, onModelLimitCha
 
             {/* Token chip + progress bar */}
             <div className="flex flex-col gap-0.5">
-                <div className="rounded-full border border-[rgba(37,99,235,0.16)] bg-[rgba(37,99,235,0.12)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] dark:border-[rgba(59,130,246,0.3)] dark:bg-[rgba(59,130,246,0.18)]">
-                    {tokens.toLocaleString()}
+                <div
+                    title="Estimated with OpenAI's o200k_base tokenizer. Claude, Gemini and other models count tokens differently, so their totals will vary."
+                    className="rounded-full border border-[rgba(37,99,235,0.16)] bg-[rgba(37,99,235,0.12)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] dark:border-[rgba(59,130,246,0.3)] dark:bg-[rgba(59,130,246,0.18)]"
+                >
+                    ≈ {tokens.toLocaleString()}
                     {modelLimit && selected.size ? ` / ${selected.size}` : ""} Tokens
                 </div>
                 {pct !== null && (
@@ -93,14 +98,7 @@ export default function ViewerChips({ files, tokens, modelLimit, onModelLimitCha
             </div>
 
             {/* Model selector */}
-            <Select
-                value={selected.name}
-                onValueChange={(name) => {
-                    const preset = MODEL_PRESETS.find((m) => m.name === name) ?? MODEL_PRESETS[0];
-                    setSelectedName(preset.name);
-                    onModelLimitChange(preset.limit);
-                }}
-            >
+            <Select value={selected.name} onValueChange={onModelChange}>
                 <SelectTrigger className="h-auto min-w-[11rem]" title="Set token budget">
                     <SelectValue>{presetLabel(selected)}</SelectValue>
                 </SelectTrigger>

@@ -17,8 +17,8 @@ type Props = {
     format: ViewerFormat;
     selectedFiles: RepoFile[];
     selectedPaths: string[];
-    modelLimit: number | null;
-    onModelLimitChange: (limit: number | null) => void;
+    modelName: string;
+    onModelChange: (name: string) => void;
     instructionsLabel: string | null;
     exported: boolean;
     onExported: () => void;
@@ -35,8 +35,8 @@ export default function ViewerHeader({
     format,
     selectedFiles,
     selectedPaths,
-    modelLimit,
-    onModelLimitChange,
+    modelName,
+    onModelChange,
     instructionsLabel,
     exported,
     onExported,
@@ -63,8 +63,8 @@ export default function ViewerHeader({
                     <ViewerChips
                         files={files}
                         tokens={tokens}
-                        modelLimit={modelLimit}
-                        onModelLimitChange={onModelLimitChange}
+                        modelName={modelName}
+                        onModelChange={onModelChange}
                     />
 
                     <div className="h-5 w-px bg-[var(--border)]" />

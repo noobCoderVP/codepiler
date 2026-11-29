@@ -5,24 +5,28 @@ import { AlertTriangle, Eye, ListChecks } from "lucide-react";
 import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
 import { useViewerStore } from "@/store/viewer-store";
+import { usePromptStore } from "@/store/prompt-store";
 
 import ViewerHeader from "./ViewerHeader";
 import ViewerTabs from "./ViewerTabs";
 import ViewerEditor from "./ViewerEditor";
 import PromptEditor from "./PromptEditor";
+import QuestionBar from "./QuestionBar";
+import { findModelPreset } from "./ViewerChips";
 import WorkspaceEmptyState from "./WorkspaceEmptyState";
 import { formatTokenCount } from "@/lib/token-utils";
 import { countTokensBatch } from "@/lib/token-count";
 import { SHOW_LARGEST_EVENT } from "@/components/repo/RepoTree";
 
 import {
-    ViewerFormat,
     buildText,
     buildJSON,
     buildXML,
     buildMarkdown,
     buildProjectTree
 } from "@/lib/viewer-formatters";
+
+const setPrompt = usePromptStore.setState;
 
 export default function OneFileViewer() {
     const files = useRepoStore((s) => s.files);
@@ -33,14 +37,16 @@ export default function OneFileViewer() {
     const activePath = useViewerStore((s) => s.activePath);
     const previewPath = useViewerStore((s) => s.previewPath);
 
-    const [format, setFormat] = useState<ViewerFormat>("text");
+    const format = usePromptStore((s) => s.format);
+    const modelName = usePromptStore((s) => s.modelName);
+    const promptPrefix = usePromptStore((s) => s.systemPrompt);
+    const promptSuffix = usePromptStore((s) => s.task);
+    const systemLabel = usePromptStore((s) => s.systemLabel);
+    const taskLabel = usePromptStore((s) => s.taskLabel);
+    const includeTree = usePromptStore((s) => s.includeTree);
+    const modelLimit = findModelPreset(modelName).limit;
+
     const [fontSize, setFontSize] = useState(13);
-    const [modelLimit, setModelLimit] = useState<number | null>(null);
-    const [promptPrefix, setPromptPrefix] = useState("");
-    const [promptSuffix, setPromptSuffix] = useState("");
-    const [systemLabel, setSystemLabel] = useState<string | null>(null);
-    const [taskLabel, setTaskLabel] = useState<string | null>(null);
-    const [includeTree, setIncludeTree] = useState(false);
     const [tokens, setTokens] = useState(0);
     const [showPromptEditor, setShowPromptEditor] = useState(false);
     const [exportedContent, setExportedContent] = useState<string | null>(null);
@@ -138,8 +144,8 @@ export default function OneFileViewer() {
                 format={format}
                 selectedFiles={selectedFiles}
                 selectedPaths={Array.from(selected)}
-                modelLimit={modelLimit}
-                onModelLimitChange={setModelLimit}
+                modelName={modelName}
+                onModelChange={(name) => setPrompt({ modelName: name })}
                 instructionsLabel={instructionsLabel}
                 exported={exported}
                 onExported={() => setExportedContent(finalContent)}
@@ -170,21 +176,30 @@ export default function OneFileViewer() {
                 <PromptEditor
                     prefix={promptPrefix}
                     suffix={promptSuffix}
-                    onPrefixChange={setPromptPrefix}
-                    onSuffixChange={setPromptSuffix}
+                    onPrefixChange={(value) => setPrompt({ systemPrompt: value })}
+                    onSuffixChange={(value) => setPrompt({ task: value })}
                     selectedSystem={systemLabel}
                     selectedTask={taskLabel}
-                    onSelectedSystemChange={setSystemLabel}
-                    onSelectedTaskChange={setTaskLabel}
+                    onSelectedSystemChange={(label) => setPrompt({ systemLabel: label })}
+                    onSelectedTaskChange={(label) => setPrompt({ taskLabel: label })}
                     onClose={() => setShowPromptEditor(false)}
                 />
             )}
 
+            <QuestionBar
+                value={promptSuffix}
+                presetLabel={taskLabel}
+                onChange={(value) =>
+                    setPrompt(value.trim() ? { task: value } : { task: value, taskLabel: null })
+                }
+                onOpenInstructions={() => setShowPromptEditor(true)}
+            />
+
             <ViewerTabs
                 value={format}
-                onChange={setFormat}
+                onChange={(value) => setPrompt({ format: value })}
                 includeTree={includeTree}
-                onIncludeTreeChange={setIncludeTree}
+                onIncludeTreeChange={(value) => setPrompt({ includeTree: value })}
                 fontSize={fontSize}
                 setFontSize={setFontSize}
             />
