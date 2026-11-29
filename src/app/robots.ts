@@ -5,11 +5,9 @@ export default function robots(): MetadataRoute.Robots {
         rules: [
             {
                 userAgent: "*",
-                allow: "/",
-                disallow: ["/api/", "/private/"]
+                allow: "/"
             }
         ],
-        sitemap: "https://codepiler.in/sitemap.xml",
-        host: "https://codepiler.in"
+        sitemap: "https://codepiler.in/sitemap.xml"
     };
 }
