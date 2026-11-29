@@ -31,6 +31,15 @@ CodePiler sits in between. You see the whole project with a token count on every
 - **Preview without selecting**: click a name to read the file; tick the box to include it
 - **Selected files bar**: a collapsible bar at the bottom showing your selection and its total tokens
 
+### Workspace
+
+- **Two resizable panels** — files on the left, prompt on the right. Sizes are remembered, double-click the divider to reset, and `Ctrl/⌘+B` collapses the file panel to a slim bar
+- **Question next to Copy** — type your question under the prompt preview and copy with the button beside it or `Ctrl/⌘+Enter`
+- **Phone layout** — Files and Prompt tabs at the bottom, with a full-width Copy button
+- **Import progress** — "Reading 120 of 840 files…", "Downloading…", "Counting tokens…" with a progress bar
+- **Keyboard shortcuts** — `Ctrl/⌘+Enter` copy, `Ctrl/⌘+B` file panel, `/` search, `?` list of shortcuts
+- **Light, dark or system theme**, with the editor matching the site's colors
+
 ### Search and filters
 
 - **Search** by file or folder name
@@ -90,7 +99,7 @@ CodePiler sits in between. You see the whole project with a token count on every
 ### Export and Sessions
 
 - **4 export formats** — Text (optimized for direct prompting), JSON (structured tooling), XML, Markdown
-- **Copy to clipboard** or **download** as a file with a timestamped filename
+- **Copy to clipboard**, confirmed with the token count and links to open ChatGPT, Claude or Gemini, or **download** in any of the four formats with a timestamped filename
 - **Project tree** — optionally add an outline of every imported file so the AI sees the project's layout
 - **Saved sessions** — save your selected files to IndexedDB and restore them in one click in any future session. No re-uploading, no re-filtering
 - **Remembered settings** — your question, system prompt, format and model budget survive a reload
@@ -99,7 +108,7 @@ CodePiler sits in between. You see the whole project with a token count on every
 
 - **100% local-first** — repository files are processed entirely in your browser using standard file input and drag-and-drop APIs. No files are sent to any server
 - **No account required** — open the app and start working immediately
-- **GitHub import** — paste a public repository link; files are downloaded by your browser straight from GitHub
+- **GitHub import** — type, paste or drop a public repository link; files are downloaded by your browser straight from GitHub
 - **Fast tokenization**: uses `gpt-tokenizer` (o200k_base) in a Web Worker, so large projects don't freeze the page. Other model families tokenize differently, so treat counts as a close estimate
 
 ---

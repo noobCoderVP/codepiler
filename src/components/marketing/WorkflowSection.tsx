@@ -8,7 +8,7 @@ const workflow = [
         step: "01",
         title: "Drop in your project",
         description:
-            "A folder or a ZIP. Everything is read in your browser. Dependencies, build output, binaries and files over 200 KB are skipped, and your .gitignore is respected."
+            "A folder, a ZIP or a public GitHub link. Everything is read in your browser. Dependencies, build output, binaries, lockfiles, secrets such as .env and files over 200 KB are skipped, and your .gitignore files are respected."
     },
     {
         step: "02",

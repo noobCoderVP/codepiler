@@ -14,7 +14,7 @@ const steps: Step[] = [
     {
         title: "Import your project",
         description:
-            "Drop a folder or ZIP here, or use the buttons. Dependencies, binaries and build output are skipped automatically.",
+            "Drop a folder or ZIP here, use the buttons, or import a public GitHub link. Dependencies, binaries, build output and secrets are skipped automatically.",
         selector: '[data-tour="upload"]'
     },
     {
@@ -38,13 +38,13 @@ const steps: Step[] = [
     {
         title: "Choose an output format",
         description:
-            "Plain text works for most chats. JSON, XML and Markdown suit tools and pipelines.",
+            "Plain text works for most chats. JSON, XML and Markdown suit tools and pipelines. Tick Project tree to add an outline of the whole project.",
         selector: '[data-tour="viewer-tabs"]'
     },
     {
         title: "Copy and paste",
         description:
-            "Copy the full prompt and paste it into ChatGPT, Claude or Gemini, or download it as a file.",
+            "Copy the full prompt (or press Ctrl/⌘+Enter) and paste it into ChatGPT, Claude or Gemini. The arrow next to Copy downloads it as a file.",
         selector: '[data-tour="export"]'
     }
 ];

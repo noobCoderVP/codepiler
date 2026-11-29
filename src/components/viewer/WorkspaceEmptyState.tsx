@@ -25,7 +25,7 @@ const STEPS = [
     {
         icon: FolderUp,
         title: "Import your project",
-        text: "Drop a folder or ZIP. Dependencies, binaries and build output are skipped automatically."
+        text: "Drop a folder or ZIP, or paste a GitHub link. Dependencies, binaries, build output and secrets are skipped automatically."
     },
     {
         icon: ListChecks,
@@ -34,8 +34,8 @@ const STEPS = [
     },
     {
         icon: MessageSquarePlus,
-        title: "Add instructions",
-        text: "Optional: choose an expert system prompt and a task such as code review or writing tests."
+        title: "Ask your question",
+        text: "Type what you want to know in the box under the prompt, or start from a task preset such as code review."
     },
     {
         icon: ClipboardCopy,

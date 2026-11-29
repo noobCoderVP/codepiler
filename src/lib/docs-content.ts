@@ -45,7 +45,7 @@ export const docsPages: DocPage[] = [
                     "Open the app and drop a project folder or .zip onto the import area. No project handy? Click “Try a sample project”.",
                     "CodePiler skips dependencies, build output and binaries, and pre-selects key files so you start from a sensible selection.",
                     "In the file tree, untick what isn't relevant and tick what is. Click a file name to read it before deciding. The token count updates as you go.",
-                    "Click “Add instructions” and write your question in the Task box, or pick a task preset such as “Find and fix bugs”.",
+                    "Type your question in the box under the prompt, or click Task presets and pick one such as “Find and fix bugs”.",
                     "Click “Copy prompt” and paste it into ChatGPT, Claude, Gemini or any other AI chat."
                 ]
             },
@@ -81,7 +81,7 @@ export const docsPages: DocPage[] = [
                 list: [
                     "Choose folder: best for a project already on your machine. Nothing needs to be extracted.",
                     "Choose .zip: best for an archive, for example one downloaded from GitHub with Code → Download ZIP. It is unpacked in your browser.",
-                    "GitHub link: paste a public repository as owner/repo or a github.com link (add /tree/<branch> for a branch other than the default). Your browser downloads the files straight from GitHub. Private repositories aren't supported this way; download them as a ZIP instead.",
+                    "GitHub link: paste a public repository as owner/repo or a github.com link (add /tree/<branch> for a branch other than the default). Your browser downloads the files straight from GitHub. Private repositories aren't supported this way; download them as a ZIP instead. On the home page or the empty workspace you can also just paste a github.com link, or drag one in from your browser's address bar.",
                     "Try a sample project: loads a small Express + TypeScript todo API so you can try the full workflow without your own code."
                 ]
             },
@@ -133,8 +133,17 @@ export const docsPages: DocPage[] = [
         slug: "viewer",
         title: "Workspace guide",
         description:
-            "Every control in the CodePiler workspace: the file tree on the left, the combined prompt on the right, instructions, token budget, export and saved sessions.",
+            "Every control in the CodePiler workspace: the layout, the file tree, your question, system prompt, token budget, export, saved sessions and keyboard shortcuts.",
         sections: [
+            {
+                id: "layout",
+                heading: "Layout",
+                body: [
+                    "On a computer the workspace has two panels: your files on the left, the prompt on the right. The prompt panel has a toolbar (files, tokens, model budget, Sessions and System prompt), the format switch, the prompt preview, and at the bottom your question with the Copy button next to it.",
+                    "Drag the line between the panels to resize them, or double-click it to go back to the default. Collapse the file panel to a slim bar with Ctrl/⌘+B or the panel button at the left of the app bar; the bar still shows how many files are selected. Panel sizes are remembered in this browser.",
+                    "On a phone the panels become two tabs at the bottom of the screen, Files and Prompt. The Files tab shows how many files are selected, and opening a file switches to the Prompt tab."
+                ]
+            },
             {
                 id: "file-tree",
                 heading: "Choosing files",
@@ -170,18 +179,19 @@ export const docsPages: DocPage[] = [
             },
             {
                 id: "instructions",
-                heading: "Instructions: system prompt and task",
+                heading: "Your question, task presets and system prompt",
                 body: [
-                    "Click “Add instructions” in the viewer header. The System prompt box is placed before your code and sets the AI's role. The Task box is placed after your code and is where your question goes. Both are optional and both count toward the token total.",
+                    "Type your question in the box at the bottom of the prompt panel. It is placed after your code, where models expect it. Click Task presets above the box to start from a ready-made task instead.",
+                    "The System prompt button in the toolbar opens a dialog for text placed before your code, which sets the AI's role, alongside the task presets. Both are optional and both count toward the token total.",
                     "Each box has presets you can use as-is or edit. The 12 system prompt presets cover JavaScript / TypeScript, Python, Java / Spring, Go, Rust, C++, PHP / Laravel, Ruby / Rails, Swift / iOS, Kotlin / Android, React / Next.js and a general option. The 18 task presets include Find and fix bugs, Code review, Write unit tests, Security review, Performance audit, Refactor for readability, Document the code, Generate API documentation and more.",
-                    "Once instructions are set, the button shows which presets are in use."
+                    "When a preset is in use, its name shows next to the question or on the System prompt button."
                 ]
             },
             {
                 id: "formats",
                 heading: "Output formats",
                 body: [
-                    "Switch the format with the tabs above the prompt. Changing format keeps your selection and instructions."
+                    "Switch the format with the tabs above the prompt. Changing format keeps your selection, question and system prompt. Tick Project tree next to the tabs to add an outline of every imported file before the code, so the AI knows the project's layout."
                 ],
                 list: [
                     "Text: each file starts with a “===== FILE: path =====” header. The best default for pasting into a chat.",
@@ -194,7 +204,7 @@ export const docsPages: DocPage[] = [
                 id: "token-budget",
                 heading: "Token count and model budget",
                 body: [
-                    "The token chip in the viewer header shows the size of the whole prompt: system prompt, code and task. Pick a model from the dropdown next to it and a bar shows how much of that model's context window you're using, moving from green to amber to red as you approach the limit.",
+                    "The token count in the toolbar shows the size of the whole prompt: system prompt, code and question. It shows “≈ …” for a moment while counting. Pick a model from the dropdown next to it and a bar shows how much of that model's context window you're using, moving from green to amber to red as you approach the limit.",
                     "Counts come from the o200k_base tokenizer used by recent OpenAI models. Other providers tokenize differently, so for Claude, Gemini and open-weight models treat the number as a close estimate."
                 ]
             },
@@ -202,14 +212,15 @@ export const docsPages: DocPage[] = [
                 id: "export",
                 heading: "Copy and download",
                 body: [
-                    "Copy prompt puts the full prompt on your clipboard. If your browser blocks clipboard access, the button says so. Use Download instead, which saves the prompt as a file in the current format."
+                    "Copy prompt, or Ctrl/⌘+Enter, puts the full prompt on your clipboard. A message confirms it with the token count and buttons that open ChatGPT, Claude or Gemini in a new tab.",
+                    "The arrow next to Copy downloads the prompt as a file in any of the four formats (Text, Markdown, XML or JSON), even one different from the preview. Use it if your browser blocks clipboard access."
                 ]
             },
             {
                 id: "sessions",
                 heading: "Saved sessions",
                 body: [
-                    "Click Save to store the imported files and your current selection under a name. Open Sessions to restore one later without importing again, or to delete old ones.",
+                    "In the Sessions menu, choose “Save this selection…” to store the imported files and your current selection under a name. Choose “Open a saved session…” to restore one later without importing again, or to delete old ones.",
                     "Sessions are kept in your browser's IndexedDB storage, which can hold far more than a typical project. If saving fails because storage is full or blocked, CodePiler tells you instead of failing silently.",
                     "Your question, system prompt, export format, model budget and project-tree setting are remembered in this browser separately from sessions, so they are still there after a reload or a new import."
                 ]
@@ -218,14 +229,25 @@ export const docsPages: DocPage[] = [
                 id: "tutorial",
                 heading: "Guided tour",
                 body: [
-                    "Click Tutorial in the header of the app at any time for a short walkthrough of the workspace."
+                    "Open the Help menu (?) in the app bar and choose “Take the tour” for a short walkthrough of the workspace."
+                ]
+            },
+            {
+                id: "shortcuts",
+                heading: "Keyboard shortcuts",
+                body: ["Press ? in the workspace, or use the Help menu, to see these at any time."],
+                list: [
+                    "Ctrl/⌘+Enter: copy the prompt, also while typing your question.",
+                    "Ctrl/⌘+B: show or hide the file panel.",
+                    "/: jump to the file search.",
+                    "Esc: close a dialog."
                 ]
             }
         ],
         faq: [
             {
                 question: "Does the order of files in the prompt matter?",
-                answer: "Files are added in the order they were imported. Most models handle any order well. What matters more is that the files are relevant and that your question comes after the code, which is where the Task box puts it."
+                answer: "Files are added in the order they were imported. Most models handle any order well. What matters more is that the files are relevant and that your question comes after the code, which is where the question box puts it."
             },
             {
                 question: "How much of the context window should I use?",

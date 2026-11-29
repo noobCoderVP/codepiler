@@ -42,7 +42,7 @@ export const guides: Guide[] = [
                     "Open the app and drop your project folder or a .zip onto the import area. A ZIP downloaded from GitHub works too.",
                     "CodePiler skips node_modules, build folders, binaries, anything in your root .gitignore and files over 200 KB, then pre-selects key files as a starting point.",
                     "Click Clear and tick only the files your question is about. Every file and folder shows its token count, so you can see what each one costs.",
-                    "Click “Add instructions” and write your question in the Task box. It is placed after the code, which is where models expect the question.",
+                    "Type your question in the box under the prompt. It is placed after the code, which is where models expect the question.",
                     "Click “Copy prompt” and paste into ChatGPT, Claude, Gemini or any other chat."
                 ]
             },
