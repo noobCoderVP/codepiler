@@ -103,7 +103,7 @@ export default function SavedSessionsModal({ onClose, pendingSave }: Props) {
     const [sortDir, setSortDir] = useState<"desc" | "asc">("desc");
 
     useEffect(() => {
-        loadFromStorage();
+        void loadFromStorage();
     }, [loadFromStorage]);
 
     useEffect(() => {
@@ -114,9 +114,9 @@ export default function SavedSessionsModal({ onClose, pendingSave }: Props) {
         return () => window.removeEventListener("keydown", handler);
     }, [onClose, confirmDeleteId]);
 
-    const handleSave = () => {
+    const handleSave = async () => {
         if (!pendingSave || !sessionName.trim()) return;
-        const ok = saveSession({
+        const ok = await saveSession({
             name: sessionName.trim(),
             repoName: pendingSave.repoName,
             timestamp: Date.now(),
@@ -126,7 +126,7 @@ export default function SavedSessionsModal({ onClose, pendingSave }: Props) {
         });
         if (!ok) {
             setSaveError(
-                "Browser storage is full. Delete an older session or select fewer files, then try again."
+                "Couldn't save: browser storage is full or blocked. Delete an older session or select fewer files, then try again."
             );
             return;
         }
@@ -151,7 +151,7 @@ export default function SavedSessionsModal({ onClose, pendingSave }: Props) {
 
     const handleConfirmDelete = () => {
         if (confirmDeleteId) {
-            deleteSession(confirmDeleteId);
+            void deleteSession(confirmDeleteId);
             setConfirmDeleteId(null);
         }
     };

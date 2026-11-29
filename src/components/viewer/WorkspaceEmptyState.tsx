@@ -50,7 +50,7 @@ export default function WorkspaceEmptyState() {
     const [showSessions, setShowSessions] = useState(false);
 
     useEffect(() => {
-        loadSessions();
+        void loadSessions();
     }, [loadSessions]);
 
     return (
