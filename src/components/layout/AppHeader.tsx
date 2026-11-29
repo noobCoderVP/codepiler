@@ -72,7 +72,7 @@ export default function AppHeader() {
                     </DropdownMenuContent>
                 </DropdownMenu>
 
-                <ThemeToggle />
+                <ThemeToggle className="btn btn-ghost btn-icon" />
             </nav>
         </header>
     );

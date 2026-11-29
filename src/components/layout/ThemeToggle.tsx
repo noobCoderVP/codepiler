@@ -2,30 +2,58 @@
 
 import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
-import { Sun, Moon } from "lucide-react";
+import { Monitor, Moon, Sun } from "lucide-react";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu";
 
 const noopSubscribe = () => () => {};
 
-export default function ThemeToggle() {
-    const { resolvedTheme, setTheme } = useTheme();
+const OPTIONS = [
+    { value: "light", label: "Light", icon: Sun },
+    { value: "dark", label: "Dark", icon: Moon },
+    { value: "system", label: "Match my system", icon: Monitor }
+] as const;
+
+/** Light, Dark or System: a two-way toggle would lose "follow my system" after one click. */
+export default function ThemeToggle({
+    className = "btn btn-secondary btn-icon h-9 w-9"
+}: {
+    className?: string;
+}) {
+    const { theme, resolvedTheme, setTheme } = useTheme();
     // the theme is only known on the client; render the default icon during SSR
     const mounted = useSyncExternalStore(
         noopSubscribe,
         () => true,
         () => false
     );
-
-    const toggle = () => {
-        setTheme(resolvedTheme === "dark" ? "light" : "dark");
-    };
+    const Icon = mounted && resolvedTheme === "dark" ? Moon : Sun;
 
     return (
-        <button
-            onClick={toggle}
-            aria-label="Toggle theme"
-            className="btn btn-secondary btn-icon h-9 w-9"
-        >
-            {mounted && resolvedTheme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <button aria-label="Theme" title="Theme" className={className}>
+                    <Icon size={16} />
+                </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                {OPTIONS.map(({ value, label, icon: OptionIcon }) => (
+                    <DropdownMenuItem
+                        key={value}
+                        checked={mounted && theme === value}
+                        onSelect={() => setTheme(value)}
+                    >
+                        <span className="flex items-center gap-2">
+                            <OptionIcon size={13} className="opacity-70" />
+                            {label}
+                        </span>
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }
