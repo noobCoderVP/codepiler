@@ -1,13 +1,27 @@
 "use client";
 
-import { useState } from "react";
-import { AlertCircle, CheckCircle, FolderUp, Loader2, UploadCloud, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+    AlertCircle,
+    CheckCircle,
+    ChevronDown,
+    FolderUp,
+    Loader2,
+    UploadCloud,
+    X
+} from "lucide-react";
 import { motion } from "framer-motion";
 
 import { useRepoStore } from "@/store/repo-store";
 import { useRepoImport } from "./useRepoImport";
 import GitHubImport from "./GitHubImport";
 import { FaGithub } from "react-icons/fa";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu";
 
 export default function RepoUpload() {
     const files = useRepoStore((s) => s.files);
@@ -20,6 +34,15 @@ export default function RepoUpload() {
     const { loading, dragActive, dropHandlers, inputs, openFolder, openZip } = useRepoImport();
 
     const loaded = files.length > 0;
+
+    // the link form has done its job once an import succeeds
+    useEffect(
+        () =>
+            useRepoStore.subscribe((state, prev) => {
+                if (prev.loading && !state.loading && !state.error) setShowGitHub(false);
+            }),
+        []
+    );
 
     return (
         <motion.div
@@ -45,7 +68,10 @@ export default function RepoUpload() {
                 </div>
 
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                    <p
+                        title={loaded ? (repoName ?? undefined) : undefined}
+                        className="truncate text-xs font-semibold text-[var(--text-primary)]"
+                    >
                         {loading
                             ? "Reading files…"
                             : dragActive
@@ -61,36 +87,58 @@ export default function RepoUpload() {
                     </p>
                 </div>
 
-                <div className="flex shrink-0 gap-1.5">
-                    <button
-                        onClick={openFolder}
-                        disabled={loading}
-                        className="btn btn-primary btn-sm"
-                    >
-                        <FolderUp size={13} />
-                        Folder
-                    </button>
+                {/* once a project is open, the import buttons fold into one menu so the name has room */}
+                {loaded ? (
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <button
+                                disabled={loading}
+                                className="btn btn-secondary btn-sm shrink-0"
+                            >
+                                Replace
+                                <ChevronDown size={12} className="opacity-60" />
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={openFolder}>Folder…</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={openZip}>ZIP file…</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => setShowGitHub(true)}>
+                                GitHub link…
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                ) : (
+                    <div className="flex shrink-0 gap-1.5">
+                        <button
+                            onClick={openFolder}
+                            disabled={loading}
+                            className="btn btn-primary btn-sm"
+                        >
+                            <FolderUp size={13} />
+                            Folder
+                        </button>
 
-                    <button
-                        onClick={openZip}
-                        disabled={loading}
-                        className="btn btn-secondary btn-sm"
-                    >
-                        <UploadCloud size={13} />
-                        ZIP
-                    </button>
+                        <button
+                            onClick={openZip}
+                            disabled={loading}
+                            className="btn btn-secondary btn-sm"
+                        >
+                            <UploadCloud size={13} />
+                            ZIP
+                        </button>
 
-                    <button
-                        onClick={() => setShowGitHub((v) => !v)}
-                        disabled={loading}
-                        aria-expanded={showGitHub}
-                        title="Import a public GitHub repository"
-                        className="btn btn-secondary btn-sm"
-                    >
-                        <FaGithub size={13} />
-                        GitHub
-                    </button>
-                </div>
+                        <button
+                            onClick={() => setShowGitHub((v) => !v)}
+                            disabled={loading}
+                            aria-expanded={showGitHub}
+                            title="Import a public GitHub repository"
+                            className="btn btn-secondary btn-sm"
+                        >
+                            <FaGithub size={13} />
+                            GitHub
+                        </button>
+                    </div>
+                )}
             </div>
 
             {showGitHub && (
