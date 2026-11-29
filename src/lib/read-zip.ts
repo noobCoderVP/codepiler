@@ -1,5 +1,6 @@
 import JSZip from "jszip";
 import { RepoFile } from "@/types/repo";
+import type { OnProgress } from "@/store/repo-store";
 import { decodeText, MAX_FILE_SIZE, shouldIncludeRepoPath } from "./pre-filter";
 import { yieldToBrowser } from "./read-files";
 
@@ -21,7 +22,10 @@ function declaredSize(entry: JSZip.JSZipObject) {
         ?.uncompressedSize;
 }
 
-export async function readZipFile(file: File): Promise<{ files: RepoFile[]; total: number }> {
+export async function readZipFile(
+    file: File,
+    onProgress?: OnProgress
+): Promise<{ files: RepoFile[]; total: number }> {
     const zip = await JSZip.loadAsync(file);
     const zipEntries = Object.values(zip.files).filter((entry) => !entry.dir);
     const normalizedPaths = zipEntries.map((entry) => normalizeZipPath(entry.name));
@@ -47,6 +51,8 @@ export async function readZipFile(file: File): Promise<{ files: RepoFile[]; tota
 
             if (content !== null) files.push({ path, content, size: bytes.length });
         }
+
+        onProgress?.(index + 1, zipEntries.length);
 
         if ((index + 1) % YIELD_EVERY === 0) {
             await yieldToBrowser();

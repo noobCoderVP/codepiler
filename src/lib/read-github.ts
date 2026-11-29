@@ -1,4 +1,5 @@
 import { RepoFile } from "@/types/repo";
+import type { OnProgress } from "@/store/repo-store";
 import { decodeText, shouldIncludeRepoPath } from "./pre-filter";
 
 /** An import failure whose message is written for the user. */
@@ -51,7 +52,10 @@ async function getJson(url: string) {
     return response.json();
 }
 
-export async function readGitHubRepo(input: string): Promise<{ files: RepoFile[]; total: number }> {
+export async function readGitHubRepo(
+    input: string,
+    onProgress?: OnProgress
+): Promise<{ files: RepoFile[]; total: number }> {
     const parsed = parseGitHubUrl(input);
 
     if (!parsed) {
@@ -72,6 +76,7 @@ export async function readGitHubRepo(input: string): Promise<{ files: RepoFile[]
 
     const results: (RepoFile | null)[] = new Array(wanted.length).fill(null);
     let next = 0;
+    let done = 0;
 
     const download = async () => {
         while (next < wanted.length) {
@@ -81,9 +86,9 @@ export async function readGitHubRepo(input: string): Promise<{ files: RepoFile[]
                 `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${encodePath(entry.path)}`
             ).catch(() => null);
 
-            if (!response?.ok) continue;
-
-            const content = decodeText(new Uint8Array(await response.arrayBuffer()));
+            const content = response?.ok
+                ? decodeText(new Uint8Array(await response.arrayBuffer()))
+                : null;
             if (content !== null) {
                 results[index] = {
                     path: `${repo}/${entry.path}`,
@@ -91,6 +96,9 @@ export async function readGitHubRepo(input: string): Promise<{ files: RepoFile[]
                     size: entry.size ?? content.length
                 };
             }
+
+            done += 1;
+            onProgress?.(done, wanted.length);
         }
     };
 

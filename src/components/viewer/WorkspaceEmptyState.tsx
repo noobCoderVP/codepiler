@@ -19,6 +19,7 @@ import { useSessionsStore } from "@/store/sessions-store";
 import { useRepoImport } from "@/components/repo/useRepoImport";
 import SavedSessionsModal from "@/components/repo/SavedSessionsModal";
 import GitHubImport from "@/components/repo/GitHubImport";
+import ImportProgress from "@/components/repo/ImportProgress";
 
 const STEPS = [
     {
@@ -81,14 +82,20 @@ export default function WorkspaceEmptyState() {
                         )}
                     </div>
                     <div>
-                        <p className="text-base font-semibold text-[var(--text-primary)]">
-                            {loading
-                                ? "Reading your files…"
-                                : dragActive
-                                  ? "Drop to import"
-                                  : "Drop a project folder or .zip here"}
-                        </p>
-                        <p className="mt-1 text-xs text-[var(--text-secondary)]">or choose one</p>
+                        {loading ? (
+                            <ImportProgress className="w-72 max-w-full" />
+                        ) : (
+                            <>
+                                <p className="text-base font-semibold text-[var(--text-primary)]">
+                                    {dragActive
+                                        ? "Drop to import"
+                                        : "Drop a project folder or .zip here"}
+                                </p>
+                                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                                    or choose one
+                                </p>
+                            </>
+                        )}
                     </div>
 
                     <div className="flex flex-wrap justify-center gap-2">

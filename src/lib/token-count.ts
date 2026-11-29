@@ -41,8 +41,27 @@ function getWorker() {
     return worker;
 }
 
-/** Token count of each text, in order. */
-export function countTokensBatch(texts: string[]): Promise<number[]> {
+const BATCH_SIZE = 200;
+
+/**
+ * Token count of each text, in order. Large lists are sent to the worker in batches so
+ * progress can be reported between them.
+ */
+export async function countTokensBatch(
+    texts: string[],
+    onProgress?: (done: number, total: number) => void
+): Promise<number[]> {
+    if (texts.length <= BATCH_SIZE) return countOneBatch(texts);
+
+    const counts: number[] = [];
+    for (let start = 0; start < texts.length; start += BATCH_SIZE) {
+        counts.push(...(await countOneBatch(texts.slice(start, start + BATCH_SIZE))));
+        onProgress?.(counts.length, texts.length);
+    }
+    return counts;
+}
+
+function countOneBatch(texts: string[]): Promise<number[]> {
     const target = typeof Worker === "undefined" ? null : getWorker();
     if (!target) return countHere(texts);
 

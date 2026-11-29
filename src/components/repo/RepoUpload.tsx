@@ -15,6 +15,7 @@ import { motion } from "framer-motion";
 import { useRepoStore } from "@/store/repo-store";
 import { useRepoImport } from "./useRepoImport";
 import GitHubImport from "./GitHubImport";
+import ImportProgress from "./ImportProgress";
 import { FaGithub } from "react-icons/fa";
 import {
     DropdownMenu,
@@ -67,28 +68,31 @@ export default function RepoUpload() {
                     )}
                 </div>
 
-                <div className="min-w-0 flex-1">
-                    <p
-                        title={loaded ? (repoName ?? undefined) : undefined}
-                        className="truncate text-xs font-semibold text-[var(--text-primary)]"
-                    >
-                        {loading
-                            ? "Reading files…"
-                            : dragActive
-                              ? "Drop to import"
-                              : loaded
-                                ? `${repoName} · ${files.length} files`
-                                : "Import a project"}
-                    </p>
-                    <p className="truncate text-[11px] text-[var(--text-secondary)]">
-                        {loaded
-                            ? "Drop another folder or ZIP to replace"
-                            : "Drop a folder or ZIP here"}
-                    </p>
-                </div>
+                {loading ? (
+                    <ImportProgress className="min-w-0 flex-1" />
+                ) : (
+                    <div className="min-w-0 flex-1">
+                        <p
+                            title={loaded ? (repoName ?? undefined) : undefined}
+                            className="truncate text-xs font-semibold text-[var(--text-primary)]"
+                        >
+                            {dragActive
+                                ? "Drop to import"
+                                : loaded
+                                  ? `${repoName} · ${files.length} files`
+                                  : "Import a project"}
+                        </p>
+                        <p className="truncate text-[11px] text-[var(--text-secondary)]">
+                            {loaded
+                                ? "Drop another folder or ZIP to replace"
+                                : "Drop a folder or ZIP here"}
+                        </p>
+                    </div>
+                )}
 
-                {/* once a project is open, the import buttons fold into one menu so the name has room */}
-                {loaded ? (
+                {/* hidden during an import so the progress gets the room; once a project is open,
+                    the import buttons fold into one menu so its name has room */}
+                {loading ? null : loaded ? (
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <button
