@@ -1,6 +1,5 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
 import Header from "./Header";
 
@@ -9,22 +8,11 @@ import RepoExplorer from "../repo/RepoExplorer";
 import OneFileViewer from "../viewer/OneFileViewer";
 
 import { Group, Panel, Separator } from "react-resizable-panels";
-
-const NARROW_QUERY = "(max-width: 767px)";
-
-function subscribeNarrow(onChange: () => void) {
-    const query = window.matchMedia(NARROW_QUERY);
-    query.addEventListener("change", onChange);
-    return () => query.removeEventListener("change", onChange);
-}
+import { NARROW, useMediaQuery } from "@/lib/use-media-query";
 
 export default function MainLayout() {
     // stack the explorer above the viewer on phones instead of squeezing them side by side
-    const narrow = useSyncExternalStore(
-        subscribeNarrow,
-        () => window.matchMedia(NARROW_QUERY).matches,
-        () => false
-    );
+    const narrow = useMediaQuery(NARROW);
 
     return (
         <div className="flex h-screen flex-col" style={{ background: "var(--background)" }}>
