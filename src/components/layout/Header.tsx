@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { BookOpenText, Github, Library, Sparkles, Workflow } from "lucide-react";
+import { BookOpenText, Github, Library, Workflow } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import { GITHUB_URL } from "@/lib/seo";
 
@@ -14,11 +14,6 @@ const linkClass = "flex items-center gap-2 transition hover:text-[var(--text-pri
 
 export default function Header() {
     const pathname = usePathname();
-    const isApp = pathname.startsWith("/app");
-
-    const startTutorial = () => {
-        window.dispatchEvent(new Event("codepiler:start-tutorial"));
-    };
 
     return (
         <motion.header
@@ -38,14 +33,12 @@ export default function Header() {
                     </span>
                 </Link>
 
-                {/* Nav: marketing pages explain the product, the workspace only offers help */}
+                {/* Nav */}
                 <nav className="hidden items-center gap-7 text-sm text-[var(--text-secondary)] md:flex">
-                    {!isApp && (
-                        <Link href="/#how-it-works" className={linkClass}>
-                            <Workflow size={15} />
-                            How it works
-                        </Link>
-                    )}
+                    <Link href="/#how-it-works" className={linkClass}>
+                        <Workflow size={15} />
+                        How it works
+                    </Link>
 
                     <Link
                         href="/docs"
@@ -55,22 +48,13 @@ export default function Header() {
                         Docs
                     </Link>
 
-                    {!isApp && (
-                        <Link
-                            href="/prompts"
-                            className={`${linkClass} ${pathname.startsWith("/prompts") ? "font-semibold text-[var(--text-primary)]" : ""}`}
-                        >
-                            <Library size={15} />
-                            Prompts
-                        </Link>
-                    )}
-
-                    {isApp && (
-                        <button onClick={startTutorial} className={linkClass}>
-                            <Sparkles size={15} />
-                            Tutorial
-                        </button>
-                    )}
+                    <Link
+                        href="/prompts"
+                        className={`${linkClass} ${pathname.startsWith("/prompts") ? "font-semibold text-[var(--text-primary)]" : ""}`}
+                    >
+                        <Library size={15} />
+                        Prompts
+                    </Link>
 
                     <a href={GITHUB_URL} target="_blank" rel="noreferrer" className={linkClass}>
                         <Github size={15} />
@@ -80,11 +64,9 @@ export default function Header() {
 
                 {/* Right actions */}
                 <div className="flex items-center gap-3">
-                    {!isApp && (
-                        <Link href="/app" className="btn btn-primary px-4 text-sm">
-                            Open app
-                        </Link>
-                    )}
+                    <Link href="/app" className="btn btn-primary px-4 text-sm">
+                        Open app
+                    </Link>
                     <ThemeToggle />
                 </div>
             </div>

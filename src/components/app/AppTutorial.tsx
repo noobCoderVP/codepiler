@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { START_TUTORIAL_EVENT } from "@/components/layout/AppHeader";
 
 type Step = {
     title: string;
@@ -48,8 +49,6 @@ const steps: Step[] = [
     }
 ];
 
-const EVENT_NAME = "codepiler:start-tutorial";
-
 export default function AppTutorial() {
     const [activeIndex, setActiveIndex] = useState<number | null>(null);
     const [measured, setMeasured] = useState<{ index: number; rect: DOMRect | null } | null>(null);
@@ -57,8 +56,8 @@ export default function AppTutorial() {
     useEffect(() => {
         const handleStart = () => setActiveIndex(0);
 
-        window.addEventListener(EVENT_NAME, handleStart);
-        return () => window.removeEventListener(EVENT_NAME, handleStart);
+        window.addEventListener(START_TUTORIAL_EVENT, handleStart);
+        return () => window.removeEventListener(START_TUTORIAL_EVENT, handleStart);
     }, []);
 
     useEffect(() => {

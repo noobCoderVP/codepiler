@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import Header from "./Header";
+import AppHeader from "./AppHeader";
 
 import AppTutorial from "../app/AppTutorial";
 import RepoExplorer from "../repo/RepoExplorer";
@@ -16,7 +16,7 @@ export default function MainLayout() {
 
     return (
         <div className="flex h-screen flex-col" style={{ background: "var(--background)" }}>
-            <Header />
+            <AppHeader />
             <AppTutorial />
 
             <main className="flex-1 overflow-hidden p-2 md:p-4">
