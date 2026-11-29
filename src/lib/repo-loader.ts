@@ -6,6 +6,7 @@ import { filterGitignore } from "./gitignore-filter";
 import { getInitialSelection } from "./initial-selection";
 import { preFilterFiles, FileEntry } from "./pre-filter";
 import { readFiles } from "./read-files";
+import { ImportError, readGitHubRepo } from "./read-github";
 import { readZipFile } from "./read-zip";
 import { getSampleProject } from "./sample-project";
 import { countTokensBatch } from "./token-count";
@@ -48,10 +49,13 @@ async function load(read: () => Promise<{ files: RepoFile[]; total: number }>) {
                 preselected: selected.length
             }
         });
-    } catch {
+    } catch (error) {
         setLoadState({
             loading: false,
-            error: "Couldn't read those files. If it's a ZIP, check that the archive isn't corrupted."
+            error:
+                error instanceof ImportError
+                    ? error.message
+                    : "Couldn't read those files. If it's a ZIP, check that the archive isn't corrupted."
         });
     }
 }
@@ -65,6 +69,10 @@ export function loadEntries(entries: FileEntry[]) {
 
 export function loadZip(file: File) {
     return load(() => readZipFile(file));
+}
+
+export function loadGitHub(url: string) {
+    return load(() => readGitHubRepo(url));
 }
 
 export function loadSample() {

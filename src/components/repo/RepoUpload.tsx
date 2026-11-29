@@ -6,6 +6,8 @@ import { motion } from "framer-motion";
 
 import { useRepoStore } from "@/store/repo-store";
 import { useRepoImport } from "./useRepoImport";
+import GitHubImport from "./GitHubImport";
+import { FaGithub } from "react-icons/fa";
 
 export default function RepoUpload() {
     const files = useRepoStore((s) => s.files);
@@ -13,6 +15,7 @@ export default function RepoUpload() {
     const summary = useRepoStore((s) => s.summary);
     // each new import produces a new summary object, so it shows again after the next import
     const [dismissedSummary, setDismissedSummary] = useState<typeof summary>(null);
+    const [showGitHub, setShowGitHub] = useState(false);
     const error = useRepoStore((s) => s.error);
     const { loading, dragActive, dropHandlers, inputs, openFolder, openZip } = useRepoImport();
 
@@ -76,8 +79,25 @@ export default function RepoUpload() {
                         <UploadCloud size={13} />
                         ZIP
                     </button>
+
+                    <button
+                        onClick={() => setShowGitHub((v) => !v)}
+                        disabled={loading}
+                        aria-expanded={showGitHub}
+                        title="Import a public GitHub repository"
+                        className="btn btn-secondary btn-sm"
+                    >
+                        <FaGithub size={13} />
+                        GitHub
+                    </button>
                 </div>
             </div>
+
+            {showGitHub && (
+                <div className="mt-2">
+                    <GitHubImport autoFocus />
+                </div>
+            )}
 
             {loaded && summary && summary !== dismissedSummary && !error && (
                 <div className="mt-2 flex items-start gap-2">

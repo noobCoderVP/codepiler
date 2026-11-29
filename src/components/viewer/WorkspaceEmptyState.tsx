@@ -18,6 +18,7 @@ import { useRepoStore } from "@/store/repo-store";
 import { useSessionsStore } from "@/store/sessions-store";
 import { useRepoImport } from "@/components/repo/useRepoImport";
 import SavedSessionsModal from "@/components/repo/SavedSessionsModal";
+import GitHubImport from "@/components/repo/GitHubImport";
 
 const STEPS = [
     {
@@ -115,6 +116,13 @@ export default function WorkspaceEmptyState() {
                             <Sparkles size={16} className="text-[var(--accent)]" />
                             Try a sample project
                         </button>
+                    </div>
+
+                    <div className="w-full max-w-md">
+                        <p className="mb-1.5 text-xs text-[var(--text-secondary)]">
+                            or import a public GitHub repository
+                        </p>
+                        <GitHubImport size="lg" />
                     </div>
 
                     {error && (
