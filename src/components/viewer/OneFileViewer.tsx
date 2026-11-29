@@ -122,10 +122,7 @@ export default function OneFileViewer() {
     const prefixLines = prefix ? prefix.split("\n").length + 1 : 0;
     const activeLine = focusPath ? (document.lineMap[focusPath] ?? 1) + prefixLines : 1;
 
-    const instructionsLabel =
-        [prefix && (systemLabel ?? "custom system prompt"), suffix && (taskLabel ?? "custom task")]
-            .filter(Boolean)
-            .join(" + ") || null;
+    const systemPromptLabel = prefix ? (systemLabel ?? "Custom") : null;
 
     const exported = exportedContent !== null && exportedContent === finalContent;
     const overBudget = modelLimit !== null && tokens > modelLimit;
@@ -146,7 +143,8 @@ export default function OneFileViewer() {
                 selectedPaths={Array.from(selected)}
                 modelName={modelName}
                 onModelChange={(name) => setPrompt({ modelName: name })}
-                instructionsLabel={instructionsLabel}
+                systemPromptLabel={systemPromptLabel}
+                hasQuestion={!!suffix}
                 exported={exported}
                 onExported={() => setExportedContent(finalContent)}
                 onTogglePromptEditor={() => setShowPromptEditor((v) => !v)}

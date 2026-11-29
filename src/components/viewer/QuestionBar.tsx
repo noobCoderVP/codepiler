@@ -2,6 +2,13 @@
 
 import { Check } from "lucide-react";
 
+export const QUESTION_INPUT_ID = "codepiler-question";
+
+/** Moves the cursor into the question box, e.g. from the steps bar. */
+export function focusQuestion() {
+    document.getElementById(QUESTION_INPUT_ID)?.focus();
+}
+
 type Props = {
     value: string;
     presetLabel: string | null;
@@ -12,10 +19,13 @@ type Props = {
 /** The question is the point of the prompt, so it is always on screen rather than in a dialog. */
 export default function QuestionBar({ value, presetLabel, onChange, onOpenInstructions }: Props) {
     return (
-        <div className="flex flex-col gap-1.5 border-b border-[var(--border)] bg-[var(--surface)] px-6 py-3">
+        <div
+            data-tour="question"
+            className="flex flex-col gap-1.5 border-b border-[var(--border)] bg-[var(--surface)] px-6 py-3"
+        >
             <div className="flex items-center gap-2">
                 <label
-                    htmlFor="codepiler-question"
+                    htmlFor={QUESTION_INPUT_ID}
                     className="text-xs font-semibold text-[var(--text-primary)]"
                 >
                     Your question
@@ -34,7 +44,7 @@ export default function QuestionBar({ value, presetLabel, onChange, onOpenInstru
                 </button>
             </div>
             <textarea
-                id="codepiler-question"
+                id={QUESTION_INPUT_ID}
                 rows={2}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}

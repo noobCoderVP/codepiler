@@ -4,18 +4,18 @@ import { Check } from "lucide-react";
 
 type Props = {
     selectedCount: number;
-    hasInstructions: boolean;
+    hasQuestion: boolean;
     exported: boolean;
-    onOpenInstructions: () => void;
+    onFocusQuestion: () => void;
 };
 
 type StepState = "done" | "current" | "todo";
 
 export default function WorkflowSteps({
     selectedCount,
-    hasInstructions,
+    hasQuestion,
     exported,
-    onOpenInstructions
+    onFocusQuestion
 }: Props) {
     const hasSelection = selectedCount > 0;
 
@@ -23,9 +23,9 @@ export default function WorkflowSteps({
         { label: "Import", state: "done" },
         { label: "Select files", state: hasSelection ? "done" : "current" },
         {
-            label: "Instructions (optional)",
-            state: hasInstructions ? "done" : hasSelection && !exported ? "current" : "todo",
-            onClick: onOpenInstructions
+            label: "Ask your question (optional)",
+            state: hasQuestion ? "done" : hasSelection && !exported ? "current" : "todo",
+            onClick: onFocusQuestion
         },
         {
             label: "Copy & paste into your AI",
@@ -36,10 +36,10 @@ export default function WorkflowSteps({
     const hint = !hasSelection
         ? "Tick the files you want the AI to see in the left panel."
         : exported
-          ? "Done! Paste it into your AI chat. Change files or instructions any time and copy again."
-          : hasInstructions
+          ? "Done! Paste it into your AI chat. Change the files or the question any time and copy again."
+          : hasQuestion
             ? "Looks good. Copy the prompt and paste it into ChatGPT, Claude or Gemini."
-            : "Optionally tell the AI what to do with Instructions, then copy the prompt.";
+            : "Type your question below, then copy the prompt.";
 
     return (
         <div className="flex min-w-0 flex-col gap-1.5">

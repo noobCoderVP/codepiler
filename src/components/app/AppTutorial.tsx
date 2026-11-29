@@ -23,9 +23,15 @@ const steps: Step[] = [
         selector: '[data-tour="tree"]'
     },
     {
-        title: "Tell the AI what to do",
+        title: "Ask your question",
         description:
-            "Optional: choose an expert system prompt and a task, such as code review, finding bugs or writing tests.",
+            "Type what you want to know about the selected files. It goes after the code, where the AI reads it last. Task presets such as code review or writing tests are one click away.",
+        selector: '[data-tour="question"]'
+    },
+    {
+        title: "Optional: a system prompt",
+        description:
+            "Tell the AI who to be, for example an expert reviewer for your language. It goes before the code.",
         selector: '[data-tour="instructions"]'
     },
     {

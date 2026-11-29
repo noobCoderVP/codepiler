@@ -5,6 +5,7 @@ import { Save, BookOpen, MessageSquarePlus } from "lucide-react";
 import ViewerChips from "./ViewerChips";
 import ViewerActions from "./ViewerActions";
 import WorkflowSteps from "./WorkflowSteps";
+import { focusQuestion } from "./QuestionBar";
 import SavedSessionsModal from "@/components/repo/SavedSessionsModal";
 import { ViewerFormat } from "@/lib/viewer-formatters";
 import { RepoFile } from "@/types/repo";
@@ -19,7 +20,9 @@ type Props = {
     selectedPaths: string[];
     modelName: string;
     onModelChange: (name: string) => void;
-    instructionsLabel: string | null;
+    /** Name of the system prompt preset, "Custom", or null when there is none. */
+    systemPromptLabel: string | null;
+    hasQuestion: boolean;
     exported: boolean;
     onExported: () => void;
     onTogglePromptEditor: () => void;
@@ -37,7 +40,8 @@ export default function ViewerHeader({
     selectedPaths,
     modelName,
     onModelChange,
-    instructionsLabel,
+    systemPromptLabel,
+    hasQuestion,
     exported,
     onExported,
     onTogglePromptEditor
@@ -52,9 +56,9 @@ export default function ViewerHeader({
                 <div className="mb-3">
                     <WorkflowSteps
                         selectedCount={files}
-                        hasInstructions={!!instructionsLabel}
+                        hasQuestion={hasQuestion}
                         exported={exported}
-                        onOpenInstructions={onTogglePromptEditor}
+                        onFocusQuestion={focusQuestion}
                     />
                 </div>
 
@@ -72,17 +76,15 @@ export default function ViewerHeader({
                     <button
                         data-tour="instructions"
                         onClick={onTogglePromptEditor}
-                        title="Add a system prompt and a task around your code"
-                        data-active={!!instructionsLabel}
+                        title="Set who the AI should be (a system prompt), or pick a task preset"
+                        data-active={!!systemPromptLabel}
                         className={
-                            instructionsLabel ? "btn btn-secondary max-w-[16rem]" : secondaryButton
+                            systemPromptLabel ? "btn btn-secondary max-w-[16rem]" : secondaryButton
                         }
                     >
                         <MessageSquarePlus size={13} className="shrink-0" />
                         <span className="truncate">
-                            {instructionsLabel
-                                ? `Instructions: ${instructionsLabel}`
-                                : "Add instructions"}
+                            {systemPromptLabel ? `System: ${systemPromptLabel}` : "System prompt"}
                         </span>
                     </button>
 
