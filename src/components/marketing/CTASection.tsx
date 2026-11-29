@@ -7,8 +7,8 @@ export default function CTASection() {
     return (
         <section className="px-6 pb-20 pt-8">
             <motion.div
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={{ y: 18 }}
+                whileInView={{ y: 0 }}
                 viewport={{ once: true, amount: 0.25 }}
                 transition={{ duration: 0.4 }}
                 className="mx-auto max-w-5xl rounded-[2rem] border border-[var(--border)] bg-[linear-gradient(135deg,var(--surface),var(--surface-muted))] px-8 py-12 text-center shadow-[var(--shadow-md)] md:px-14"

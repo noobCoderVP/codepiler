@@ -44,8 +44,8 @@ export default function WorkflowSection() {
         <section id="how-it-works" className="scroll-mt-20 px-6 py-16">
             <div className="mx-auto max-w-6xl">
                 <motion.div
-                    initial={{ opacity: 0, y: 18 }}
-                    whileInView={{ opacity: 1, y: 0 }}
+                    initial={{ y: 18 }}
+                    whileInView={{ y: 0 }}
                     viewport={{ once: true, amount: 0.3 }}
                     transition={{ duration: 0.4 }}
                     className="max-w-3xl"
@@ -68,8 +68,8 @@ export default function WorkflowSection() {
                         {workflow.map((item, index) => (
                             <motion.li
                                 key={item.step}
-                                initial={{ opacity: 0, x: -24 }}
-                                whileInView={{ opacity: 1, x: 0 }}
+                                initial={{ x: -24 }}
+                                whileInView={{ x: 0 }}
                                 viewport={{ once: true, amount: 0.25 }}
                                 transition={{ delay: index * 0.08, duration: 0.35 }}
                                 className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5"
@@ -90,8 +90,8 @@ export default function WorkflowSection() {
                     </ol>
 
                     <motion.figure
-                        initial={{ opacity: 0, x: 24 }}
-                        whileInView={{ opacity: 1, x: 0 }}
+                        initial={{ x: 24 }}
+                        whileInView={{ x: 0 }}
                         viewport={{ once: true, amount: 0.2 }}
                         transition={{ duration: 0.4 }}
                         className="min-w-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-md)]"

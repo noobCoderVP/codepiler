@@ -47,8 +47,8 @@ export default function FeatureSection() {
         <section id="features" className="scroll-mt-20 px-6 py-16">
             <div className="mx-auto max-w-6xl">
                 <motion.div
-                    initial={{ opacity: 0, x: -24 }}
-                    whileInView={{ opacity: 1, x: 0 }}
+                    initial={{ x: -24 }}
+                    whileInView={{ x: 0 }}
                     viewport={{ once: true, amount: 0.3 }}
                     transition={{ duration: 0.4 }}
                     className="max-w-3xl"
@@ -72,8 +72,8 @@ export default function FeatureSection() {
                         return (
                             <motion.div
                                 key={feature.title}
-                                initial={{ opacity: 0, y: 18 }}
-                                whileInView={{ opacity: 1, y: 0 }}
+                                initial={{ y: 18 }}
+                                whileInView={{ y: 0 }}
                                 viewport={{ once: true, amount: 0.25 }}
                                 transition={{ delay: index * 0.06, duration: 0.35 }}
                                 className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm"
