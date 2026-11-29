@@ -45,6 +45,8 @@ Open [http://localhost:3000](http://localhost:3000). The app runs entirely clien
 | `npm run build`        | Production build                         |
 | `npm start`            | Serve the production build locally       |
 | `npm run lint`         | Run ESLint                               |
+| `npm run typecheck`    | Type-check with TypeScript               |
+| `npm test`             | Run the unit tests (Vitest)              |
 | `npm run format`       | Auto-format with Prettier                |
 | `npm run check-format` | Check formatting without writing changes |
 

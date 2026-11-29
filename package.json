@@ -8,6 +8,8 @@
         "start": "next start",
         "prepare": "husky install",
         "lint": "eslint .",
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run",
         "format": "prettier --write .",
         "check-format": "prettier --check ."
     },
@@ -58,6 +60,7 @@
         "lint-staged": "^16.4.0",
         "prettier": "^3.8.1",
         "tailwindcss": "^4",
-        "typescript": "^5"
+        "typescript": "^5",
+        "vitest": "^3.2.7"
     }
 }
