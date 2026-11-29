@@ -228,7 +228,8 @@ export default function OneFileViewer() {
 
             <div className="relative min-h-0 flex-1 overflow-hidden">
                 {(previewFile || selectedFiles.length > 0) && (
-                    <div className="absolute right-5 top-2 z-10">
+                    // phones have pinch-zoom, and there the control would cover the code
+                    <div className="absolute right-5 top-2 z-10 hidden md:block">
                         <FontSizeControls fontSize={fontSize} setFontSize={setFontSize} />
                     </div>
                 )}

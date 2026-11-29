@@ -11,6 +11,7 @@ import {
     usePanelRef
 } from "react-resizable-panels";
 import AppHeader, { TOGGLE_EXPLORER_EVENT } from "./AppHeader";
+import MobileWorkspace from "./MobileWorkspace";
 
 import AppTutorial from "../app/AppTutorial";
 import RepoExplorer from "../repo/RepoExplorer";
@@ -37,27 +38,9 @@ export default function MainLayout() {
             <AppTutorial />
 
             <main className="min-h-0 flex-1 bg-[var(--surface)]">
-                {narrow ? <StackedWorkspace /> : <SideBySideWorkspace />}
+                {narrow ? <MobileWorkspace /> : <SideBySideWorkspace />}
             </main>
         </div>
-    );
-}
-
-function StackedWorkspace() {
-    return (
-        <Group orientation="vertical" className="flex h-full">
-            <Panel defaultSize="60%" minSize="20%" maxSize="70%">
-                <div className="flex h-full flex-col">
-                    <RepoExplorer />
-                </div>
-            </Panel>
-            <Separator className={`h-px ${separatorClass}`} />
-            <Panel defaultSize="40%" minSize="20%">
-                <div className="flex h-full flex-col">
-                    <OneFileViewer />
-                </div>
-            </Panel>
-        </Group>
     );
 }
 

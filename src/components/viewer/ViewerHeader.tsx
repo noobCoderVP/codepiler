@@ -56,7 +56,7 @@ export default function ViewerHeader({
         <>
             <div className="border-b border-[var(--border)] bg-[var(--surface)]">
                 {showSteps && (
-                    <div className="px-4 pt-2.5">
+                    <div className="hidden px-4 pt-2.5 md:block">
                         <WorkflowSteps
                             selectedCount={files}
                             hasQuestion={hasQuestion}

@@ -76,6 +76,8 @@ export default function ViewerEditor({ value, format, language, fontSize, active
             onMount={handleMount}
             options={{
                 readOnly: true,
+                // follows its container's size, e.g. after a hidden phone tab is shown again
+                automaticLayout: true,
                 fontSize: fontSize ?? 14,
                 minimap: { enabled: false },
                 wordWrap: "on",

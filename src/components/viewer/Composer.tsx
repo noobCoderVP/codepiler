@@ -76,7 +76,8 @@ export default function Composer({
                 </button>
             </div>
 
-            <div className="flex items-end gap-2">
+            {/* side by side from small tablets up; stacked with a full-width Copy on phones */}
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                 <textarea
                     id={QUESTION_INPUT_ID}
                     rows={2}
@@ -90,15 +91,15 @@ export default function Composer({
                     }}
                     placeholder="What do you want to ask about these files? It goes after the code."
                     // grows with the text up to about six lines where the browser supports it
-                    className="input max-h-40 min-h-[3.25rem] flex-1 resize-none px-3 py-2 text-sm leading-relaxed [field-sizing:content]"
+                    className="input max-h-40 min-h-[3.25rem] w-full flex-1 resize-none px-3 py-2 text-sm leading-relaxed [field-sizing:content]"
                 />
 
-                <div data-tour="export" className="flex shrink-0">
+                <div data-tour="export" className="flex shrink-0 max-sm:w-full">
                     <button
                         onClick={onCopy}
                         disabled={disabled}
                         title="Copy the full prompt (Ctrl+Enter), then paste it into ChatGPT, Claude or Gemini"
-                        className={`btn btn-primary btn-lg rounded-r-none ${
+                        className={`btn btn-primary btn-lg rounded-r-none max-sm:flex-1 ${
                             copyState === "failed"
                                 ? "bg-[var(--danger)]"
                                 : copyState === "copied"
@@ -146,7 +147,7 @@ export default function Composer({
                 </div>
             </div>
 
-            <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+            <p className="mt-1 hidden text-[11px] text-[var(--text-secondary)] sm:block">
                 Ctrl+Enter copies the prompt.
             </p>
         </div>
