@@ -6,6 +6,7 @@ import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
 import { useViewerStore } from "@/store/viewer-store";
 import { usePromptStore } from "@/store/prompt-store";
+import { useUiStore } from "@/store/ui-store";
 
 import ViewerHeader from "./ViewerHeader";
 import ViewerTabs from "./ViewerTabs";
@@ -99,7 +100,10 @@ export default function OneFileViewer() {
                       promptSuffix
                   ),
         repoName,
-        onExported: () => setExportedContent(finalContent)
+        onExported: () => {
+            setExportedContent(finalContent);
+            useUiStore.setState({ hasExportedOnce: true });
+        }
     });
 
     // Re-rendering Monaco on every keystroke in the instructions is costly, so it gets a

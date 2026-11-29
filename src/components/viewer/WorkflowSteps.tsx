@@ -19,12 +19,14 @@ export default function WorkflowSteps({
 }: Props) {
     const hasSelection = selectedCount > 0;
 
-    const steps: { label: string; state: StepState; onClick?: () => void }[] = [
+    // An optional step is never "current": with files selected, the next step is Copy.
+    const steps: { label: string; state: StepState; optional?: boolean; onClick?: () => void }[] = [
         { label: "Import", state: "done" },
         { label: "Select files", state: hasSelection ? "done" : "current" },
         {
             label: "Ask your question (optional)",
-            state: hasQuestion ? "done" : hasSelection && !exported ? "current" : "todo",
+            state: hasQuestion ? "done" : "todo",
+            optional: true,
             onClick: onFocusQuestion
         },
         {
@@ -70,7 +72,7 @@ export default function WorkflowSteps({
                         step.state === "current"
                             ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
                             : "border-[var(--border)] text-[var(--text-secondary)]"
-                    }`;
+                    } ${step.optional && step.state !== "done" ? "border-dashed" : ""}`;
 
                     return (
                         <li key={step.label} className="flex items-center gap-1.5">

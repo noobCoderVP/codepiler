@@ -6,6 +6,7 @@ import ViewerChips from "./ViewerChips";
 import WorkflowSteps from "./WorkflowSteps";
 import { focusQuestion } from "./Composer";
 import SavedSessionsModal from "@/components/repo/SavedSessionsModal";
+import { useUiStore } from "@/store/ui-store";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -44,20 +45,25 @@ export default function ViewerHeader({
     onTogglePromptEditor
 }: Props) {
     const [modal, setModal] = useState<"sessions" | "save" | null>(null);
+    // Read once: after someone's first export the steps bar stays hidden on later visits,
+    // but it doesn't vanish the moment they finish it, so they still see "Done!".
+    const [showSteps] = useState(() => !useUiStore.getState().hasExportedOnce);
 
     const canSave = selectedFiles.length > 0 && !!repoName;
 
     return (
         <>
             <div className="border-b border-[var(--border)] bg-[var(--surface)]">
-                <div className="px-4 pt-2.5">
-                    <WorkflowSteps
-                        selectedCount={files}
-                        hasQuestion={hasQuestion}
-                        exported={exported}
-                        onFocusQuestion={focusQuestion}
-                    />
-                </div>
+                {showSteps && (
+                    <div className="px-4 pt-2.5">
+                        <WorkflowSteps
+                            selectedCount={files}
+                            hasQuestion={hasQuestion}
+                            exported={exported}
+                            onFocusQuestion={focusQuestion}
+                        />
+                    </div>
+                )}
 
                 <div
                     data-tour="viewer-actions"
