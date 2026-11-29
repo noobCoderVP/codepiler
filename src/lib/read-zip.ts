@@ -1,6 +1,9 @@
 import JSZip from "jszip";
 import { RepoFile } from "@/types/repo";
-import { shouldIncludeRepoPath } from "./pre-filter";
+import { decodeText, MAX_FILE_SIZE, shouldIncludeRepoPath } from "./pre-filter";
+import { yieldToBrowser } from "./read-files";
+
+const YIELD_EVERY = 20;
 
 function normalizeZipPath(path: string) {
     return path.replace(/\\/g, "/").replace(/^\/+/, "");
@@ -8,6 +11,14 @@ function normalizeZipPath(path: string) {
 
 function escapeRootName(name: string) {
     return name.replace(/\.zip$/i, "").trim() || "repository";
+}
+
+// JSZip has no public API for an entry's size before inflating it. The internal field lets
+// oversized files be skipped without decompressing them; the length check after inflating
+// still applies if a future JSZip version drops it.
+function declaredSize(entry: JSZip.JSZipObject) {
+    return (entry as JSZip.JSZipObject & { _data?: { uncompressedSize?: number } })._data
+        ?.uncompressedSize;
 }
 
 export async function readZipFile(file: File): Promise<{ files: RepoFile[]; total: number }> {
@@ -23,37 +34,24 @@ export async function readZipFile(file: File): Promise<{ files: RepoFile[]; tota
         firstSegments.size === 1 && normalizedPaths.every((path) => path.includes("/"));
     const repoRoot = escapeRootName(file.name);
 
-    const entries = zipEntries.filter((entry) => {
-        const typedEntry = entry as typeof entry & {
-            _data?: {
-                uncompressedSize?: number;
-            };
-        };
+    const files: RepoFile[] = [];
 
-        return shouldIncludeRepoPath(
-            normalizeZipPath(entry.name),
-            typedEntry._data?.uncompressedSize ?? 0
-        );
-    });
+    for (let index = 0; index < zipEntries.length; index += 1) {
+        const entry = zipEntries[index];
+        const rawPath = normalizedPaths[index];
+        const path = hasCommonRoot ? rawPath : `${repoRoot}/${rawPath}`;
 
-    const files = await Promise.all(
-        entries.map(async (entry) => {
-            const typedEntry = entry as typeof entry & {
-                _data?: {
-                    uncompressedSize?: number;
-                };
-            };
-            const rawPath = normalizeZipPath(entry.name);
-            const path = hasCommonRoot ? rawPath : `${repoRoot}/${rawPath}`;
-            const content = await entry.async("string");
+        if (shouldIncludeRepoPath(path, declaredSize(entry) ?? 0)) {
+            const bytes = await entry.async("uint8array");
+            const content = bytes.length <= MAX_FILE_SIZE ? decodeText(bytes) : null;
 
-            return {
-                path,
-                content,
-                size: typedEntry._data?.uncompressedSize ?? content.length
-            };
-        })
-    );
+            if (content !== null) files.push({ path, content, size: bytes.length });
+        }
+
+        if ((index + 1) % YIELD_EVERY === 0) {
+            await yieldToBrowser();
+        }
+    }
 
     return { files, total: zipEntries.length };
 }

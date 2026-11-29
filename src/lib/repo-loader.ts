@@ -33,7 +33,7 @@ async function load(read: () => Promise<{ files: RepoFile[]; total: number }>) {
         if (finalFiles.length === 0) {
             setLoadState({
                 loading: false,
-                error: "No readable source files found. Binaries, dependencies, build output and files over 200 KB are skipped."
+                error: "No readable source files found. Binaries, dependencies, build output, lockfiles, secrets such as .env and files over 200 KB are skipped."
             });
             return;
         }

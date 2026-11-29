@@ -1,4 +1,4 @@
-import { FileEntry, isIgnoredDirName } from "./pre-filter";
+import { FileEntry, isIgnoredDirPath } from "./pre-filter";
 
 // Dropped folders don't appear in DataTransfer.files, so walk them through the
 // (non-standard but universally supported) FileSystemEntry API instead.
@@ -35,7 +35,7 @@ async function walk(entry: FileSystemEntry, out: FileEntry[]) {
         return;
     }
 
-    if (entry.isDirectory && !isIgnoredDirName(entry.name)) {
+    if (entry.isDirectory && !isIgnoredDirPath(path)) {
         const children = await readAllEntries((entry as FileSystemDirectoryEntry).createReader());
 
         for (const child of children) {

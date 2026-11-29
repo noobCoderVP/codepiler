@@ -1,9 +1,9 @@
 import { RepoFile } from "@/types/repo";
-import { FileEntry } from "./pre-filter";
+import { decodeText, FileEntry } from "./pre-filter";
 
 const YIELD_EVERY = 20;
 
-async function yieldToBrowser() {
+export async function yieldToBrowser() {
     await new Promise<void>((resolve) => {
         window.setTimeout(resolve, 0);
     });
@@ -14,13 +14,15 @@ export async function readFiles(entries: FileEntry[]): Promise<RepoFile[]> {
 
     for (let index = 0; index < entries.length; index += 1) {
         const { file, path } = entries[index];
-        const content = await file.text();
+        const content = decodeText(new Uint8Array(await file.arrayBuffer()));
 
-        result.push({
-            path,
-            content,
-            size: file.size
-        });
+        if (content !== null) {
+            result.push({
+                path,
+                content,
+                size: file.size
+            });
+        }
 
         if ((index + 1) % YIELD_EVERY === 0) {
             await yieldToBrowser();

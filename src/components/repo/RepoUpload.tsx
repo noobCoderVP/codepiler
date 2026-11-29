@@ -86,7 +86,7 @@ export default function RepoUpload() {
                             {summary.preselected} key files pre-selected.
                         </span>{" "}
                         {summary.skipped > 0 &&
-                            `${summary.skipped} skipped (dependencies, binaries, build output, .gitignore, >200 KB). `}
+                            `${summary.skipped} skipped (dependencies, binaries, build output, lockfiles, secrets such as .env, .gitignore, >200 KB). `}
                         Adjust the selection below.
                     </p>
                     <button
