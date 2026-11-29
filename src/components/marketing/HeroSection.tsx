@@ -7,6 +7,7 @@ import { FolderUp, Loader2, ShieldCheck, Sparkles, UploadCloud } from "lucide-re
 import { loadSample } from "@/lib/repo-loader";
 import { useRepoStore } from "@/store/repo-store";
 import { useRepoImport } from "@/components/repo/useRepoImport";
+import GitHubImport from "@/components/repo/GitHubImport";
 
 export default function HeroSection() {
     const router = useRouter();
@@ -76,7 +77,8 @@ export default function HeroSection() {
                                 {dragActive ? "Drop to open" : "Drop a project folder or .zip"}
                             </p>
                             <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                                node_modules, build output and binaries are skipped automatically
+                                node_modules, build output, binaries and secrets are skipped
+                                automatically
                             </p>
                         </div>
 
@@ -97,6 +99,13 @@ export default function HeroSection() {
                                 <UploadCloud size={16} />
                                 Choose .zip
                             </button>
+                        </div>
+
+                        <div className="w-full max-w-sm">
+                            <p className="mb-1.5 text-xs text-[var(--text-secondary)]">
+                                or import a public GitHub repository
+                            </p>
+                            <GitHubImport size="lg" />
                         </div>
 
                         <button

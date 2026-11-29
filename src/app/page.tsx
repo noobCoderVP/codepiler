@@ -29,10 +29,11 @@ const structuredData = {
             operatingSystem: "Web",
             url: SITE_URL,
             description:
-                "A free, open-source, browser-based tool for asking AI about your code. Import a folder or ZIP, select only the files your question is about, add a system prompt and task, and copy one prompt into ChatGPT, Claude, Gemini or any other model.",
+                "A free, open-source, browser-based tool for asking AI about your code. Import a folder, ZIP or public GitHub repository, select only the files your question is about, add a system prompt and task, and copy one prompt into ChatGPT, Claude, Gemini or any other model.",
             featureList: [
                 "Import a project folder or ZIP in the browser",
-                "Skips dependencies, build output, binaries and .gitignore matches",
+                "Import public GitHub repositories by link",
+                "Skips dependencies, build output, binaries, lockfiles, secrets and .gitignore matches",
                 "Token count on every file and folder",
                 "Tree view and By size view with search, type and token filters",
                 "System prompt and task presets for 12 languages and 18 tasks",
