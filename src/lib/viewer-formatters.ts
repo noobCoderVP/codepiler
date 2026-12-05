@@ -1,5 +1,6 @@
 import { RepoFile, RepoNode } from "@/types/repo";
 import { buildRepoTree } from "./build-tree";
+import { getExtension } from "./paths";
 
 export type ViewerFormat = "text" | "json" | "xml" | "markdown";
 
@@ -26,11 +27,6 @@ function cdata(value: string) {
 function fenceFor(content: string) {
     const longest = Math.max(0, ...(content.match(/`+/g) ?? []).map((run) => run.length));
     return "`".repeat(Math.max(3, longest + 1));
-}
-
-function fileExtension(path: string) {
-    const name = path.split("/").pop() ?? "";
-    return name.includes(".") ? (name.split(".").pop() ?? "") : "";
 }
 
 /** Draws file paths as an indented tree, folders first. */
@@ -157,7 +153,7 @@ export function buildMarkdown(files: RepoFile[], { tree }: BuildOptions = {}): V
         lineMap[file.path] = lines.length + 1;
         lines.push(`## ${file.path}`);
         lines.push("");
-        lines.push(`${fence}${fileExtension(file.path)}`);
+        lines.push(`${fence}${getExtension(file.path)}`);
         lines.push(...file.content.split("\n"));
         lines.push(fence);
 

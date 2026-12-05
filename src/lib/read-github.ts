@@ -1,29 +1,48 @@
 import { RepoFile } from "@/types/repo";
-import type { OnProgress } from "@/store/repo-store";
+import type { OnProgress, ReadResult } from "@/store/repo-store";
 import { decodeText, shouldIncludeRepoPath } from "./pre-filter";
 
 /** An import failure whose message is written for the user. */
 export class ImportError extends Error {}
 
+class NotFoundError extends ImportError {}
+
 // GitHub's ZIP download doesn't allow cross-origin requests, but the tree API and
 // raw.githubusercontent.com do, so the file list comes from the API and each file from raw.
 const CONCURRENCY = 8;
 
-type TreeEntry = { path: string; type: string; size?: number };
+/**
+ * A /tree/ link can't tell a branch with slashes ("release/v2") from a folder in a branch
+ * ("main/src"). Each guess costs one of the 60 anonymous API requests an hour, so only
+ * branch names of up to this many segments are tried.
+ */
+const MAX_REF_SEGMENTS = 4;
 
-export function parseGitHubUrl(input: string) {
+type TreeEntry = { path: string; type: string; size?: number };
+type TreeResponse = { tree: TreeEntry[]; truncated?: boolean };
+
+export type GitHubLocation = {
+    owner: string;
+    repo: string;
+    /** What follows /tree/ or /blob/: a branch, tag or commit, possibly followed by a path. */
+    ref: string | null;
+    /** The link points at a single file (/blob/). */
+    file: boolean;
+};
+
+export function parseGitHubUrl(input: string): GitHubLocation | null {
     const cleaned = input
         .trim()
         .replace(/[?#].*$/, "")
         .replace(/\/+$/, "")
         .replace(/\.git$/, "");
     const match =
-        /^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w.-]+)\/([\w.-]+)(?:\/tree\/(.+))?$/.exec(
+        /^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w.-]+)\/([\w.-]+)(?:\/(tree|blob)\/(.+))?$/.exec(
             cleaned
         );
 
     if (!match) return null;
-    return { owner: match[1], repo: match[2], ref: match[3] ?? null };
+    return { owner: match[1], repo: match[2], ref: match[4] ?? null, file: match[3] === "blob" };
 }
 
 /**
@@ -36,17 +55,23 @@ export function isGitHubLink(text: string) {
 
 const encodePath = (path: string) => path.split("/").map(encodeURIComponent).join("/");
 
-async function getJson(url: string) {
+async function getJson(url: string, signal?: AbortSignal) {
     let response: Response;
 
     try {
-        response = await fetch(url, { headers: { Accept: "application/vnd.github+json" } });
-    } catch {
-        throw new ImportError("Couldn't reach GitHub. Check your connection and try again.");
+        response = await fetch(url, {
+            headers: { Accept: "application/vnd.github+json" },
+            signal
+        });
+    } catch (error) {
+        signal?.throwIfAborted();
+        throw new ImportError("Couldn't reach GitHub. Check your connection and try again.", {
+            cause: error
+        });
     }
 
     if (response.status === 404 || response.status === 422) {
-        throw new ImportError(
+        throw new NotFoundError(
             "Repository or branch not found. Only public repositories can be imported by link; for a private one, download it as a ZIP."
         );
     }
@@ -60,24 +85,69 @@ async function getJson(url: string) {
     return response.json();
 }
 
+/** Splits "main/src/lib" into the ref GitHub knows and the path after it, trying shortest first. */
+async function fetchTree(location: GitHubLocation, signal?: AbortSignal) {
+    const { owner, repo } = location;
+    const treeUrl = (ref: string) =>
+        `https://api.github.com/repos/${owner}/${repo}/git/trees/${encodePath(ref)}?recursive=1`;
+
+    if (!location.ref) {
+        return {
+            tree: (await getJson(treeUrl("HEAD"), signal)) as TreeResponse,
+            ref: "HEAD",
+            path: ""
+        };
+    }
+
+    const parts = location.ref.split("/");
+    const attempts = Math.min(parts.length, MAX_REF_SEGMENTS);
+
+    for (let count = 1; ; count += 1) {
+        const ref = parts.slice(0, count).join("/");
+        try {
+            const tree = (await getJson(treeUrl(ref), signal)) as TreeResponse;
+            return { tree, ref, path: parts.slice(count).join("/") };
+        } catch (error) {
+            if (!(error instanceof NotFoundError) || count >= attempts) throw error;
+        }
+    }
+}
+
+async function download(url: string, signal?: AbortSignal) {
+    // one retry: a single dropped request shouldn't lose a file
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+        const response = await fetch(url, { signal }).catch(() => null);
+        signal?.throwIfAborted();
+        if (response?.ok) return new Uint8Array(await response.arrayBuffer());
+        if (response?.status === 404) return null;
+    }
+    return null;
+}
+
 export async function readGitHubRepo(
     input: string,
-    onProgress?: OnProgress
-): Promise<{ files: RepoFile[]; total: number }> {
-    const parsed = parseGitHubUrl(input);
+    onProgress?: OnProgress,
+    signal?: AbortSignal
+): Promise<ReadResult> {
+    const location = parseGitHubUrl(input);
 
-    if (!parsed) {
+    if (!location) {
         throw new ImportError("Enter a repository as owner/repo or a github.com link.");
     }
 
-    const { owner, repo } = parsed;
-    const ref = encodePath(parsed.ref ?? "HEAD");
-    const tree = await getJson(
-        `https://api.github.com/repos/${owner}/${repo}/git/trees/${ref}?recursive=1`
+    const { owner, repo } = location;
+    const { tree, ref, path } = await fetchTree(location, signal);
+
+    // A link to one file imports the whole repository; a link to a folder imports that folder.
+    const folder = location.file ? "" : path;
+    const blobs = tree.tree.filter(
+        (entry) => entry.type === "blob" && (!folder || entry.path.startsWith(`${folder}/`))
     );
 
-    // For very large repositories GitHub truncates the listing; what it lists is still imported.
-    const blobs = (tree.tree as TreeEntry[]).filter((entry) => entry.type === "blob");
+    if (blobs.length === 0 && folder) {
+        throw new ImportError(`The folder "${folder}" wasn't found in ${owner}/${repo}.`);
+    }
+
     const wanted = blobs.filter((entry) =>
         shouldIncludeRepoPath(`${repo}/${entry.path}`, entry.size ?? 0)
     );
@@ -85,18 +155,19 @@ export async function readGitHubRepo(
     const results: (RepoFile | null)[] = new Array(wanted.length).fill(null);
     let next = 0;
     let done = 0;
+    let failed = 0;
 
-    const download = async () => {
+    const worker = async () => {
         while (next < wanted.length) {
             const index = next++;
             const entry = wanted[index];
-            const response = await fetch(
-                `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${encodePath(entry.path)}`
-            ).catch(() => null);
+            const bytes = await download(
+                `https://raw.githubusercontent.com/${owner}/${repo}/${encodePath(ref)}/${encodePath(entry.path)}`,
+                signal
+            );
 
-            const content = response?.ok
-                ? decodeText(new Uint8Array(await response.arrayBuffer()))
-                : null;
+            if (bytes === null) failed += 1;
+            const content = bytes ? decodeText(bytes) : null;
             if (content !== null) {
                 results[index] = {
                     path: `${repo}/${entry.path}`,
@@ -110,10 +181,18 @@ export async function readGitHubRepo(
         }
     };
 
-    await Promise.all(Array.from({ length: CONCURRENCY }, download));
+    await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+
+    const warnings = [
+        tree.truncated &&
+            "GitHub listed only part of this repository, so some files are missing. Download it as a ZIP to import everything.",
+        failed > 0 &&
+            `${failed} file${failed === 1 ? "" : "s"} couldn't be downloaded. Import again to retry.`
+    ].filter(Boolean);
 
     return {
         files: results.filter((file): file is RepoFile => file !== null),
-        total: blobs.length
+        total: blobs.length,
+        warning: warnings.length ? warnings.join(" ") : undefined
     };
 }

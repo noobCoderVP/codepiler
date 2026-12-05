@@ -79,8 +79,41 @@ export default function ViewerEditor({ value, format, language, fontSize, active
         });
     };
 
+    /** Scrolls to the active file's first line and marks it. */
+    const showActiveLine = (editor: Monaco.editor.IStandaloneCodeEditor, line: number) => {
+        const lineNumber = Math.max(line, 1);
+
+        editor.revealLineNearTop(lineNumber);
+        editor.setScrollTop(Math.max(editor.getTopForLineNumber(lineNumber) - 20, 0));
+        editor.setPosition({ lineNumber, column: 1 });
+
+        const monaco = monacoRef.current;
+        if (editor.getModel() && monaco) {
+            decorationsRef.current = editor.deltaDecorations(decorationsRef.current, [
+                {
+                    range: new monaco.Range(lineNumber, 1, lineNumber, 1),
+                    options: {
+                        isWholeLine: true,
+                        className: "codepiler-active-line",
+                        linesDecorationsClassName: "codepiler-active-gutter"
+                    }
+                }
+            ]);
+        }
+    };
+
+    // the latest line, for an editor that finishes mounting after the effect below has run
+    const activeLineRef = useRef(activeLine);
+    useEffect(() => {
+        activeLineRef.current = activeLine;
+    });
+
+    // A format change creates a new editor (key={format}). It mounts after the effect below
+    // has already run against the old one, so the new editor shows the active line itself.
     const handleMount: OnMount = (editor) => {
         editorRef.current = editor;
+        decorationsRef.current = [];
+        showActiveLine(editor, activeLineRef.current);
     };
 
     // After a theme switch, re-read the tokens once the page has the new theme's class.
@@ -96,30 +129,7 @@ export default function ViewerEditor({ value, format, language, fontSize, active
     }, [dark]);
 
     useEffect(() => {
-        if (!editorRef.current) return;
-        const lineNumber = Math.max(activeLine, 1);
-
-        editorRef.current.revealLineNearTop(lineNumber);
-        editorRef.current.setScrollTop(
-            Math.max(editorRef.current.getTopForLineNumber(lineNumber) - 20, 0)
-        );
-        editorRef.current.setPosition({ lineNumber, column: 1 });
-
-        const model = editorRef.current.getModel();
-        const monaco = monacoRef.current;
-
-        if (model && monaco) {
-            decorationsRef.current = editorRef.current.deltaDecorations(decorationsRef.current, [
-                {
-                    range: new monaco.Range(lineNumber, 1, lineNumber, 1),
-                    options: {
-                        isWholeLine: true,
-                        className: "codepiler-active-line",
-                        linesDecorationsClassName: "codepiler-active-gutter"
-                    }
-                }
-            ]);
-        }
+        if (editorRef.current) showActiveLine(editorRef.current, activeLine);
     }, [activeLine, format, value]);
 
     return (

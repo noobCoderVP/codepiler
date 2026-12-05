@@ -1,7 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
-import { X, ChevronDown, Check } from "lucide-react";
+import { ChevronDown, Check } from "lucide-react";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle
+} from "@/components/ui/dialog";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -73,14 +79,6 @@ export default function PromptEditor({
     onSelectedTaskChange: setSelectedTask,
     onClose
 }: Props) {
-    useEffect(() => {
-        const handler = (e: KeyboardEvent) => {
-            if (e.key === "Escape") onClose();
-        };
-        window.addEventListener("keydown", handler);
-        return () => window.removeEventListener("keydown", handler);
-    }, [onClose]);
-
     const applySystem = (p: { label: string; prompt: string }) => {
         setSelectedSystem(p.label);
         onPrefixChange(p.prompt);
@@ -99,34 +97,20 @@ export default function PromptEditor({
         .join(" · ");
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            {/* Backdrop */}
-            <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-
-            {/* Modal */}
-            <div
-                className="relative z-10 flex w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[0_24px_80px_rgba(15,23,42,0.2)]"
-                style={{ maxHeight: "88vh" }}
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent
+                onClose={onClose}
+                className="flex max-h-[88vh] w-[calc(100%-2rem)] max-w-4xl flex-col"
             >
-                {/* Header */}
-                <div className="flex items-center justify-between border-b border-[var(--border)] px-6 py-4">
-                    <div>
-                        <p className="text-sm font-semibold text-[var(--text-primary)]">
-                            Instructions for the AI
-                        </p>
-                        <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                <DialogHeader>
+                    <div className="pr-8">
+                        <DialogTitle>Instructions for the AI</DialogTitle>
+                        <DialogDescription>
                             Pick a preset or write your own. The system prompt goes before your code
                             and the task goes after it. Both count toward the token total.
-                        </p>
+                        </DialogDescription>
                     </div>
-                    <button
-                        onClick={onClose}
-                        className="ml-4 shrink-0 rounded-lg p-1.5 text-[var(--text-secondary)] transition hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
-                        title="Close"
-                    >
-                        <X size={16} />
-                    </button>
-                </div>
+                </DialogHeader>
 
                 {/* Body */}
                 <div className="grid flex-1 grid-cols-1 divide-y divide-[var(--border)] overflow-auto md:grid-cols-2 md:divide-x md:divide-y-0 md:overflow-hidden">
@@ -149,6 +133,7 @@ export default function PromptEditor({
                             />
                         </div>
                         <textarea
+                            aria-label="System prompt"
                             value={prefix}
                             onChange={(e) => {
                                 onPrefixChange(e.target.value);
@@ -198,6 +183,7 @@ export default function PromptEditor({
                             />
                         </div>
                         <textarea
+                            aria-label="Task"
                             value={suffix}
                             onChange={(e) => {
                                 onSuffixChange(e.target.value);
@@ -238,7 +224,7 @@ export default function PromptEditor({
                         Done
                     </button>
                 </div>
-            </div>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }

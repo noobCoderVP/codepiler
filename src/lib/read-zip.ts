@@ -1,10 +1,9 @@
 import JSZip from "jszip";
 import { RepoFile } from "@/types/repo";
-import type { OnProgress } from "@/store/repo-store";
+import type { OnProgress, ReadResult } from "@/store/repo-store";
+import { createGitignoreFilter, isGitignorePath } from "./gitignore-filter";
 import { decodeText, MAX_FILE_SIZE, shouldIncludeRepoPath } from "./pre-filter";
-import { yieldToBrowser } from "./read-files";
-
-const YIELD_EVERY = 20;
+import { YIELD_EVERY, yieldToBrowser } from "./read-files";
 
 function normalizeZipPath(path: string) {
     return path.replace(/\\/g, "/").replace(/^\/+/, "");
@@ -22,11 +21,19 @@ function declaredSize(entry: JSZip.JSZipObject) {
         ?.uncompressedSize;
 }
 
+async function inflateText(entry: JSZip.JSZipObject) {
+    const bytes = await entry.async("uint8array");
+    const content = bytes.length <= MAX_FILE_SIZE ? decodeText(bytes) : null;
+    return content === null ? null : { content, size: bytes.length };
+}
+
 export async function readZipFile(
     file: File,
-    onProgress?: OnProgress
-): Promise<{ files: RepoFile[]; total: number }> {
-    const zip = await JSZip.loadAsync(file);
+    onProgress?: OnProgress,
+    signal?: AbortSignal
+): Promise<ReadResult> {
+    // an ArrayBuffer rather than the File itself: JSZip only reads Blobs in browsers
+    const zip = await JSZip.loadAsync(await file.arrayBuffer());
     const zipEntries = Object.values(zip.files).filter((entry) => !entry.dir);
     const normalizedPaths = zipEntries.map((entry) => normalizeZipPath(entry.name));
 
@@ -38,21 +45,36 @@ export async function readZipFile(
         firstSegments.size === 1 && normalizedPaths.every((path) => path.includes("/"));
     const repoRoot = escapeRootName(file.name);
 
+    const candidates = zipEntries
+        .map((entry, index) => ({
+            entry,
+            path: hasCommonRoot ? normalizedPaths[index] : `${repoRoot}/${normalizedPaths[index]}`
+        }))
+        .filter(({ entry, path }) => shouldIncludeRepoPath(path, declaredSize(entry) ?? 0));
+
+    // .gitignore files first, so the files they exclude are never decompressed
+    const gitignores: { path: string; content: string }[] = [];
+    for (const { entry, path } of candidates) {
+        if (!isGitignorePath(path)) continue;
+        const text = await inflateText(entry);
+        if (text) gitignores.push({ path, content: text.content });
+    }
+    const keep = createGitignoreFilter(
+        candidates.map((candidate) => candidate.path),
+        gitignores
+    );
+    const wanted = candidates.filter((candidate) => keep(candidate.path));
+
     const files: RepoFile[] = [];
 
-    for (let index = 0; index < zipEntries.length; index += 1) {
-        const entry = zipEntries[index];
-        const rawPath = normalizedPaths[index];
-        const path = hasCommonRoot ? rawPath : `${repoRoot}/${rawPath}`;
+    for (let index = 0; index < wanted.length; index += 1) {
+        signal?.throwIfAborted();
 
-        if (shouldIncludeRepoPath(path, declaredSize(entry) ?? 0)) {
-            const bytes = await entry.async("uint8array");
-            const content = bytes.length <= MAX_FILE_SIZE ? decodeText(bytes) : null;
+        const { entry, path } = wanted[index];
+        const text = await inflateText(entry);
+        if (text) files.push({ path, ...text });
 
-            if (content !== null) files.push({ path, content, size: bytes.length });
-        }
-
-        onProgress?.(index + 1, zipEntries.length);
+        onProgress?.(index + 1, wanted.length);
 
         if ((index + 1) % YIELD_EVERY === 0) {
             await yieldToBrowser();

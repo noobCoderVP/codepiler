@@ -7,6 +7,7 @@ import { CircleHelp, PanelLeft } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import KeyboardShortcutsDialog from "@/components/app/KeyboardShortcutsDialog";
 import { useShortcut } from "@/lib/use-shortcut";
+import { useModKey } from "@/lib/use-mod-key";
 import { GITHUB_URL } from "@/lib/seo";
 import { useRepoStore } from "@/store/repo-store";
 import {
@@ -25,6 +26,7 @@ export const START_TUTORIAL_EVENT = "codepiler:start-tutorial";
 export default function AppHeader() {
     const repoName = useRepoStore((s) => s.repoName);
     const [shortcutsOpen, setShortcutsOpen] = useState(false);
+    const mod = useModKey();
 
     useShortcut("?", () => setShortcutsOpen(true));
 
@@ -32,8 +34,8 @@ export default function AppHeader() {
         <header className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-3">
             <button
                 onClick={() => window.dispatchEvent(new Event(TOGGLE_EXPLORER_EVENT))}
-                aria-label="Show or hide the file panel (Ctrl+B)"
-                title="Show or hide the file panel (Ctrl+B)"
+                aria-label={`Show or hide the file panel (${mod}+B)`}
+                title={`Show or hide the file panel (${mod}+B)`}
                 className="btn btn-ghost btn-icon hidden md:inline-flex"
             >
                 <PanelLeft size={16} />

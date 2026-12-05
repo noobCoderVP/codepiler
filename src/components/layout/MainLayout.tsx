@@ -15,9 +15,11 @@ import MobileWorkspace from "./MobileWorkspace";
 
 import AppTutorial from "../app/AppTutorial";
 import RepoExplorer from "../repo/RepoExplorer";
+import { SHOW_LARGEST_EVENT } from "../repo/RepoTree";
 import OneFileViewer from "../viewer/OneFileViewer";
 
 import { NARROW, useMediaQuery } from "@/lib/use-media-query";
+import { useModKey } from "@/lib/use-mod-key";
 import { useShortcut } from "@/lib/use-shortcut";
 import { useSelectionStore } from "@/store/selection-store";
 
@@ -79,8 +81,17 @@ function SideBySideWorkspace() {
             if (panel?.isCollapsed()) expandExplorer(panel);
             else panel?.collapse();
         };
+        // the by-size list is in the file panel, so it has to be open to be seen
+        const onShowLargest = () => {
+            const panel = explorerRef.current;
+            if (panel?.isCollapsed()) expandExplorer(panel);
+        };
         window.addEventListener(TOGGLE_EXPLORER_EVENT, onToggle);
-        return () => window.removeEventListener(TOGGLE_EXPLORER_EVENT, onToggle);
+        window.addEventListener(SHOW_LARGEST_EVENT, onShowLargest);
+        return () => {
+            window.removeEventListener(TOGGLE_EXPLORER_EVENT, onToggle);
+            window.removeEventListener(SHOW_LARGEST_EVENT, onShowLargest);
+        };
     }, [explorerRef]);
 
     return (
@@ -107,15 +118,15 @@ function SideBySideWorkspace() {
                 collapsedSize="44px"
                 onResize={() => setCollapsed(explorerRef.current?.isCollapsed() ?? false)}
             >
-                {collapsed ? (
+                {collapsed && (
                     <CollapsedExplorer
                         onExpand={() => explorerRef.current && expandExplorer(explorerRef.current)}
                     />
-                ) : (
-                    <div className="flex h-full flex-col">
-                        <RepoExplorer />
-                    </div>
                 )}
+                {/* kept mounted while collapsed, so search, filters and open folders survive */}
+                <div className={collapsed ? "hidden" : "flex h-full flex-col"}>
+                    <RepoExplorer />
+                </div>
             </Panel>
 
             {/* double-clicking the divider restores the default sizes */}
@@ -142,13 +153,14 @@ function expandExplorer(panel: PanelImperativeHandle) {
 /** The slim bar left when the file panel is collapsed; it keeps the selection count visible. */
 function CollapsedExplorer({ onExpand }: { onExpand: () => void }) {
     const count = useSelectionStore((s) => s.selected.size);
+    const mod = useModKey();
 
     return (
         <div className="flex h-full flex-col items-center gap-3 bg-[var(--surface-muted)] py-3">
             <button
                 onClick={onExpand}
-                aria-label="Show the file panel (Ctrl+B)"
-                title="Show the file panel (Ctrl+B)"
+                aria-label={`Show the file panel (${mod}+B)`}
+                title={`Show the file panel (${mod}+B)`}
                 className="btn btn-ghost btn-icon"
             >
                 <PanelLeftOpen size={16} />

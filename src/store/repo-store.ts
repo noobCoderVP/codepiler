@@ -11,10 +11,15 @@ export type LoadProgress = {
 /** Progress reporter passed to the readers: files done so far out of the total. */
 export type OnProgress = (done: number, total: number) => void;
 
+/** What a reader returns: the readable files, how many files there were, and any problem to show. */
+export type ReadResult = { files: RepoFile[]; total: number; warning?: string };
+
 export type LoadSummary = {
     loaded: number;
     skipped: number;
     preselected: number;
+    /** Something the user should know about the import, e.g. files that couldn't be downloaded. */
+    warning?: string;
 };
 
 type RepoState = {

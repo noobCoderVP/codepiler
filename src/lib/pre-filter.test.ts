@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeText, isIgnoredDirPath, shouldIncludeRepoPath } from "./pre-filter";
+import { decodeText, isIgnoredDirPath, shouldIncludeRepoPath, withCommonRoot } from "./pre-filter";
 
 const included = (path: string, size = 100) => shouldIncludeRepoPath(path, size);
 
@@ -45,6 +45,40 @@ describe("shouldIncludeRepoPath", () => {
     it("skips binary extensions and large files", () => {
         expect(included("repo/logo.png")).toBe(false);
         expect(included("repo/src/big.ts", 200_001)).toBe(false);
+    });
+
+    it("skips generated text: source maps, minified bundles and snapshots", () => {
+        expect(included("repo/public/app.js.map")).toBe(false);
+        expect(included("repo/public/vendor.min.js")).toBe(false);
+        expect(included("repo/styles/site.min.css")).toBe(false);
+        expect(included("repo/src/__snapshots__/a.test.ts.snap")).toBe(false);
+        expect(included("repo/src/map.ts")).toBe(true);
+    });
+
+    it("skips more kinds of credential files", () => {
+        expect(included("repo/infra/terraform.tfstate")).toBe(false);
+        expect(included("repo/infra/terraform.tfstate.backup")).toBe(false);
+        expect(included("repo/.aws/credentials")).toBe(false);
+        expect(included("repo/service-account-prod.json")).toBe(false);
+        expect(included("repo/config/secrets.yml")).toBe(false);
+        expect(included("repo/docs/credentials.md")).toBe(true);
+    });
+});
+
+describe("withCommonRoot", () => {
+    it("leaves paths that share a project folder alone", () => {
+        const items = [{ path: "repo/a.ts" }, { path: "repo/src/b.ts" }];
+        expect(withCommonRoot(items, "files")).toBe(items);
+    });
+
+    it("puts loose files and separate folders under one folder", () => {
+        expect(withCommonRoot([{ path: "a.ts" }, { path: "b.ts" }], "files")).toEqual([
+            { path: "files/a.ts" },
+            { path: "files/b.ts" }
+        ]);
+        expect(
+            withCommonRoot([{ path: "one/a.ts" }, { path: "two/b.ts" }], "files").map((i) => i.path)
+        ).toEqual(["files/one/a.ts", "files/two/b.ts"]);
     });
 });
 

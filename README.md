@@ -101,7 +101,7 @@ CodePiler sits in between. You see the whole project with a token count on every
 - **4 export formats** — Text (optimized for direct prompting), JSON (structured tooling), XML, Markdown
 - **Copy to clipboard**, confirmed with the token count and links to open ChatGPT, Claude or Gemini, or **download** in any of the four formats with a timestamped filename
 - **Project tree** — optionally add an outline of every imported file so the AI sees the project's layout
-- **Saved sessions** — save your selected files to IndexedDB and restore them in one click in any future session. No re-uploading, no re-filtering
+- **Saved sessions** — save the project, your selection and your instructions to IndexedDB and restore them in one click later. No re-uploading, no re-filtering
 - **Remembered settings** — your question, system prompt, format and model budget survive a reload
 
 ### Privacy and Performance

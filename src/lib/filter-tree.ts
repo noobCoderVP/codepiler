@@ -29,12 +29,6 @@ export function filterTreeByQuery(nodes: RepoNode[], query: string): RepoNode[] 
     });
 }
 
-/** Lower-case extension of a file name or path, or "" when it has none. */
-export function getExtension(path: string) {
-    const name = path.split("/").pop() ?? path;
-    return name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";
-}
-
 /** Keep only files for which `keep` returns true, dropping folders left empty. */
 export function filterTreeByFile(nodes: RepoNode[], keep: (path: string) => boolean): RepoNode[] {
     return nodes.flatMap((node) => {

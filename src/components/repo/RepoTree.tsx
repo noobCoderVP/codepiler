@@ -12,8 +12,10 @@ import {
 } from "lucide-react";
 import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
+import { useUiStore } from "@/store/ui-store";
 import { useShortcut } from "@/lib/use-shortcut";
-import { filterTreeByQuery, filterTreeByFile, getExtension } from "@/lib/filter-tree";
+import { filterTreeByQuery, filterTreeByFile } from "@/lib/filter-tree";
+import { getExtension } from "@/lib/paths";
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
 import TreeNode, { ExpandSignal } from "./TreeNode";
 import FileListView, { FileRow } from "./FileListView";
@@ -30,6 +32,15 @@ type View = "tree" | "list";
 
 /** Dispatched on window to switch the explorer to the "By size" list, e.g. when over budget. */
 export const SHOW_LARGEST_EVENT = "codepiler:show-largest";
+
+/**
+ * Shows the files by size wherever the file panel is: the side-by-side layout opens the panel
+ * if it is collapsed, and phones switch to the Files tab.
+ */
+export function showLargestFiles() {
+    useUiStore.setState({ mobileTab: "files" });
+    window.dispatchEvent(new Event(SHOW_LARGEST_EVENT));
+}
 
 const VIEW_STORAGE_KEY = "codepiler_explorer_view";
 

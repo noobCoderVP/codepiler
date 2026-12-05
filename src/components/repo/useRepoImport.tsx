@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { loadEntries, loadGitHub, loadZip } from "@/lib/repo-loader";
+import { loadDropped, loadEntries, loadGitHub, loadZip } from "@/lib/repo-loader";
 import { isGitHubLink } from "@/lib/read-github";
 import { isTypingTarget } from "@/lib/use-shortcut";
 import { entriesFromFileList } from "@/lib/read-files";
-import { getDroppedEntries, readDroppedEntries } from "@/lib/read-drop";
+import { getDroppedEntries } from "@/lib/read-drop";
 import { useRepoStore } from "@/store/repo-store";
 
 /** Pasting a github.com link anywhere outside a text field imports that repository. */
@@ -56,19 +56,7 @@ export function useRepoImport() {
         }
 
         // read the entries synchronously: DataTransfer is emptied once this handler returns
-        const entries = getDroppedEntries(event.dataTransfer);
-
-        void (async () => {
-            useRepoStore.getState().setLoadState({ loading: true, error: null });
-            try {
-                await loadEntries(await readDroppedEntries(entries));
-            } catch {
-                useRepoStore.getState().setLoadState({
-                    loading: false,
-                    error: "Couldn't read the dropped folder. Try the Folder button instead."
-                });
-            }
-        })();
+        void loadDropped(getDroppedEntries(event.dataTransfer));
     };
 
     const dropHandlers = {

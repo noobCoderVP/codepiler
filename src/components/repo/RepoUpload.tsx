@@ -55,7 +55,7 @@ export default function RepoUpload() {
                 dragActive
                     ? "border-[var(--accent)] bg-[var(--accent-soft)]/55 shadow-lg"
                     : "border-[var(--border-strong)] bg-[var(--surface-muted)]"
-            } ${loading ? "pointer-events-none opacity-80" : ""}`}
+            }`}
         >
             <div className="flex items-center gap-3">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--surface)] text-[var(--accent)] shadow-sm">
@@ -95,10 +95,7 @@ export default function RepoUpload() {
                 {loading ? null : loaded ? (
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <button
-                                disabled={loading}
-                                className="btn btn-secondary btn-sm shrink-0"
-                            >
+                            <button className="btn btn-secondary btn-sm shrink-0">
                                 Replace
                                 <ChevronDown size={12} className="opacity-60" />
                             </button>
@@ -113,27 +110,18 @@ export default function RepoUpload() {
                     </DropdownMenu>
                 ) : (
                     <div className="flex shrink-0 gap-1.5">
-                        <button
-                            onClick={openFolder}
-                            disabled={loading}
-                            className="btn btn-primary btn-sm"
-                        >
+                        <button onClick={openFolder} className="btn btn-primary btn-sm">
                             <FolderUp size={13} />
                             Folder
                         </button>
 
-                        <button
-                            onClick={openZip}
-                            disabled={loading}
-                            className="btn btn-secondary btn-sm"
-                        >
+                        <button onClick={openZip} className="btn btn-secondary btn-sm">
                             <UploadCloud size={13} />
                             ZIP
                         </button>
 
                         <button
                             onClick={() => setShowGitHub((v) => !v)}
-                            disabled={loading}
                             aria-expanded={showGitHub}
                             title="Import a public GitHub repository"
                             className="btn btn-secondary btn-sm"
@@ -160,6 +148,12 @@ export default function RepoUpload() {
                         {summary.skipped > 0 &&
                             `${summary.skipped} skipped (dependencies, binaries, build output, lockfiles, secrets such as .env, .gitignore, >200 KB). `}
                         Adjust the selection below.
+                        {summary.warning && (
+                            <span className="mt-1 flex items-start gap-1 font-medium text-[var(--warning)]">
+                                <AlertCircle size={12} className="mt-0.5 shrink-0" />
+                                {summary.warning}
+                            </span>
+                        )}
                     </p>
                     <button
                         onClick={() => setDismissedSummary(summary)}

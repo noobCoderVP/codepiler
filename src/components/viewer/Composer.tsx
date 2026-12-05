@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { FORMAT_EXTENSIONS, ViewerFormat } from "@/lib/viewer-formatters";
 import type { CopyState } from "./useExport";
+import { useModKey } from "@/lib/use-mod-key";
 
 export const QUESTION_INPUT_ID = "codepiler-question";
 
@@ -50,6 +51,8 @@ export default function Composer({
     onCopy,
     onDownload
 }: Props) {
+    const mod = useModKey();
+
     return (
         <div
             data-tour="question"
@@ -92,7 +95,7 @@ export default function Composer({
                     <button
                         onClick={onCopy}
                         disabled={disabled}
-                        title="Copy the full prompt (Ctrl+Enter), then paste it into ChatGPT, Claude or Gemini"
+                        title={`Copy the full prompt (${mod}+Enter), then paste it into ChatGPT, Claude or Gemini`}
                         className={`btn btn-primary btn-lg rounded-r-none max-sm:flex-1 ${
                             copyState === "failed"
                                 ? "bg-[var(--danger)]"
@@ -142,7 +145,7 @@ export default function Composer({
             </div>
 
             <p className="mt-1 hidden text-[11px] text-[var(--text-secondary)] sm:block">
-                Ctrl+Enter copies the prompt.
+                {mod}+Enter copies the prompt.
             </p>
         </div>
     );

@@ -31,6 +31,7 @@ export function DialogContent({
                 {onClose && (
                     <DialogPrimitive.Close
                         onClick={onClose}
+                        aria-label="Close"
                         className="absolute right-4 top-4 rounded-lg p-1.5 text-[var(--text-secondary)] transition hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
                     >
                         <X size={15} />

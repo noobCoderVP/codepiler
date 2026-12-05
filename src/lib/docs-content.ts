@@ -54,7 +54,7 @@ export const docsPages: DocPage[] = [
                 heading: "Where your code goes",
                 body: [
                     "Nowhere. CodePiler has no backend. Folders and ZIP files are read by your browser, and the prompt is built on your machine. Your code only leaves your computer when you paste the prompt into an AI tool yourself.",
-                    "Saved sessions are stored in your browser's local storage on this device. Clearing site data removes them."
+                    "Saved sessions are stored in your browser's IndexedDB storage on this device. Clearing site data removes them."
                 ]
             },
             {
@@ -81,7 +81,7 @@ export const docsPages: DocPage[] = [
                 list: [
                     "Choose folder: best for a project already on your machine. Nothing needs to be extracted.",
                     "Choose .zip: best for an archive, for example one downloaded from GitHub with Code → Download ZIP. It is unpacked in your browser.",
-                    "GitHub link: paste a public repository as owner/repo or a github.com link (add /tree/<branch> for a branch other than the default). Your browser downloads the files straight from GitHub. Private repositories aren't supported this way; download them as a ZIP instead. On the home page or the empty workspace you can also just paste a github.com link, or drag one in from your browser's address bar.",
+                    "GitHub link: paste a public repository as owner/repo or a github.com link (add /tree/<branch> for a branch other than the default, or link to a folder such as /tree/main/src to import only that folder; a link to a single file imports the whole repository). Your browser downloads the files straight from GitHub. Private repositories aren't supported this way; download them as a ZIP instead. On the home page or the empty workspace you can also just paste a github.com link, or drag one in from your browser's address bar.",
                     "Try a sample project: loads a small Express + TypeScript todo API so you can try the full workflow without your own code."
                 ]
             },
@@ -94,8 +94,9 @@ export const docsPages: DocPage[] = [
                 list: [
                     "Dependency, build and cache folders anywhere in the project: node_modules, .git, .next, dist, build, target, coverage, vendor, venv / .venv, __pycache__, .gradle, .idea, .vscode and similar. bin, out, env, tmp, temp and logs are skipped only at the top of the project, so folders such as src/bin are kept.",
                     "Binary and media files: images, video, audio, fonts, archives, PDFs, compiled files (.class, .pyc, .dll, .so, .exe, .jar) and databases, plus any other file that turns out to be binary when read.",
-                    "Files that usually hold secrets: .env and .env.* (except templates such as .env.example), private keys and certificates (.pem, .key, .p12, .pfx, id_rsa…), .npmrc, .pypirc, .netrc and credentials.json. This keeps API keys out of prompts you paste into a chatbot.",
+                    "Files that usually hold secrets: .env and .env.* (except templates such as .env.example), private keys and certificates (.pem, .key, .p12, .pfx, id_rsa…), .npmrc, .pypirc, .netrc and credentials.json, AWS credentials, Google Cloud service account keys, secrets.yml and Terraform state (.tfstate). This keeps API keys out of prompts you paste into a chatbot. If a selected file still looks like it contains a key (an AWS, GitHub, Stripe, Slack or Google key, an sk-… API key or a private key), a warning above the prompt names it.",
                     "Lockfiles such as package-lock.json, yarn.lock, pnpm-lock.yaml, Cargo.lock and poetry.lock.",
+                    "Generated text: source maps (.map), minified bundles (.min.js, .min.css) and test snapshots (.snap).",
                     "Anything matched by a .gitignore file, at the project root or in any subfolder.",
                     "Any single file larger than 200 KB.",
                     "OS clutter such as .DS_Store and Thumbs.db."
@@ -220,7 +221,7 @@ export const docsPages: DocPage[] = [
                 id: "sessions",
                 heading: "Saved sessions",
                 body: [
-                    "In the Sessions menu, choose “Save this selection…” to store the imported files and your current selection under a name. Choose “Open a saved session…” to restore one later without importing again, or to delete old ones.",
+                    "In the Sessions menu, choose “Save this selection…” to store the imported project, your current selection and your instructions (system prompt, question, format, model and project-tree setting) under a name. Choose “Open a saved session…” to restore one later without importing again, or to delete old ones.",
                     "Sessions are kept in your browser's IndexedDB storage, which can hold far more than a typical project. If saving fails because storage is full or blocked, CodePiler tells you instead of failing silently.",
                     "Your question, system prompt, export format, model budget and project-tree setting are remembered in this browser separately from sessions, so they are still there after a reload or a new import."
                 ]

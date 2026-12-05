@@ -13,15 +13,12 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
-import { RepoFile } from "@/types/repo";
 
 type Props = {
     repoName: string | null;
     files: number;
     /** null while the first count is still running */
     tokens: number | null;
-    selectedFiles: RepoFile[];
-    selectedPaths: string[];
     modelName: string;
     onModelChange: (name: string) => void;
     /** Name of the system prompt preset, "Custom", or null when there is none. */
@@ -36,8 +33,6 @@ export default function ViewerHeader({
     repoName,
     files,
     tokens,
-    selectedFiles,
-    selectedPaths,
     modelName,
     onModelChange,
     systemPromptLabel,
@@ -50,7 +45,7 @@ export default function ViewerHeader({
     // but it doesn't vanish the moment they finish it, so they still see "Done!".
     const [showSteps] = useState(() => !useUiStore.getState().hasExportedOnce);
 
-    const canSave = selectedFiles.length > 0 && !!repoName;
+    const canSave = files > 0 && !!repoName;
 
     return (
         <>
@@ -117,19 +112,11 @@ export default function ViewerHeader({
                 </div>
             </div>
 
-            {(modal === "save" || modal === "sessions") && (
+            {modal && (
                 <SavedSessionsModal
                     onClose={() => setModal(null)}
-                    pendingSave={
-                        modal === "save" && canSave
-                            ? {
-                                  repoName: repoName!,
-                                  files: selectedFiles,
-                                  selected: selectedPaths,
-                                  totalTokens: tokens ?? 0
-                              }
-                            : null
-                    }
+                    save={canSave ? { totalTokens: tokens ?? 0 } : null}
+                    startOnSave={modal === "save"}
                 />
             )}
         </>

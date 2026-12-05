@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { isGitHubLink, parseGitHubUrl } from "./read-github";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ImportError, isGitHubLink, parseGitHubUrl, readGitHubRepo } from "./read-github";
 
 describe("parseGitHubUrl", () => {
     it("accepts the common ways of writing a repository", () => {
-        const expected = { owner: "vercel", repo: "next.js", ref: null };
+        const expected = { owner: "vercel", repo: "next.js", ref: null, file: false };
 
         expect(parseGitHubUrl("vercel/next.js")).toEqual(expected);
         expect(parseGitHubUrl("github.com/vercel/next.js")).toEqual(expected);
@@ -14,11 +14,21 @@ describe("parseGitHubUrl", () => {
         );
     });
 
-    it("reads a branch from a /tree/ link", () => {
+    it("keeps everything after /tree/, which may be a branch with slashes or a folder", () => {
         expect(parseGitHubUrl("https://github.com/a/b/tree/release/v2")).toEqual({
             owner: "a",
             repo: "b",
-            ref: "release/v2"
+            ref: "release/v2",
+            file: false
+        });
+    });
+
+    it("accepts links to a single file", () => {
+        expect(parseGitHubUrl("https://github.com/a/b/blob/main/src/x.ts")).toEqual({
+            owner: "a",
+            repo: "b",
+            ref: "main/src/x.ts",
+            file: true
         });
     });
 
@@ -26,7 +36,7 @@ describe("parseGitHubUrl", () => {
         expect(parseGitHubUrl("")).toBeNull();
         expect(parseGitHubUrl("just-a-name")).toBeNull();
         expect(parseGitHubUrl("https://gitlab.com/a/b")).toBeNull();
-        expect(parseGitHubUrl("https://github.com/a/b/blob/main/x.ts")).toBeNull();
+        expect(parseGitHubUrl("https://github.com/a/b/pulls")).toBeNull();
     });
 });
 
@@ -35,5 +45,91 @@ describe("isGitHubLink", () => {
         expect(isGitHubLink("https://github.com/vercel/next.js")).toBe(true);
         expect(isGitHubLink("vercel/next.js")).toBe(false);
         expect(isGitHubLink("see https://github.com/a/b for details")).toBe(false);
+    });
+});
+
+/** A fake GitHub: `trees` maps a ref to its listing; raw files are served from `files`. */
+function fakeGitHub(
+    trees: Record<
+        string,
+        { tree: { path: string; type: string; size?: number }[]; truncated?: boolean }
+    >,
+    files: Record<string, string | null>
+) {
+    const calls: string[] = [];
+    vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => {
+            calls.push(url);
+            const tree = /\/git\/trees\/(.+)\?recursive=1$/.exec(url);
+            if (tree) {
+                const listing = trees[decodeURIComponent(tree[1])];
+                return listing ? Response.json(listing) : new Response(null, { status: 404 });
+            }
+            const raw = /raw\.githubusercontent\.com\/[^/]+\/[^/]+\/(.+)$/.exec(url)!;
+            const body = files[decodeURIComponent(raw[1])];
+            if (body === undefined) return new Response(null, { status: 404 });
+            if (body === null) throw new TypeError("network down");
+            return new Response(body);
+        })
+    );
+    return calls;
+}
+
+describe("readGitHubRepo", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    const blob = (path: string) => ({ path, type: "blob", size: 10 });
+
+    it("finds the branch in a /tree/ link and imports only that folder", async () => {
+        const calls = fakeGitHub(
+            { main: { tree: [blob("src/a.ts"), blob("docs/b.md")] } },
+            { "main/src/a.ts": "export {}" }
+        );
+
+        const result = await readGitHubRepo("https://github.com/o/r/tree/main/src");
+
+        expect(result.files.map((f) => f.path)).toEqual(["r/src/a.ts"]);
+        expect(calls.filter((url) => url.includes("/git/trees/"))).toHaveLength(1);
+    });
+
+    it("tries longer branch names when the shorter one doesn't exist", async () => {
+        fakeGitHub({ "release/v2": { tree: [blob("a.ts")] } }, { "release/v2/a.ts": "x" });
+
+        const result = await readGitHubRepo("https://github.com/o/r/tree/release/v2");
+
+        expect(result.files.map((f) => f.path)).toEqual(["r/a.ts"]);
+    });
+
+    it("imports the whole repository from a link to one file", async () => {
+        fakeGitHub(
+            { main: { tree: [blob("src/a.ts"), blob("b.ts")] } },
+            { "main/src/a.ts": "a", "main/b.ts": "b" }
+        );
+
+        const result = await readGitHubRepo("https://github.com/o/r/blob/main/src/a.ts");
+
+        expect(result.files.map((f) => f.path).sort()).toEqual(["r/b.ts", "r/src/a.ts"]);
+    });
+
+    it("warns about a cut-off listing and files that couldn't be downloaded", async () => {
+        fakeGitHub(
+            { HEAD: { tree: [blob("a.ts"), blob("b.ts")], truncated: true } },
+            { "HEAD/a.ts": "a", "HEAD/b.ts": null }
+        );
+
+        const result = await readGitHubRepo("o/r");
+
+        expect(result.files.map((f) => f.path)).toEqual(["r/a.ts"]);
+        expect(result.warning).toMatch(/only part of this repository/);
+        expect(result.warning).toMatch(/1 file couldn't be downloaded/);
+    });
+
+    it("explains a missing folder", async () => {
+        fakeGitHub({ main: { tree: [blob("a.ts")] } }, {});
+
+        await expect(readGitHubRepo("https://github.com/o/r/tree/main/nope")).rejects.toThrow(
+            ImportError
+        );
     });
 });

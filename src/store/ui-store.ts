@@ -7,10 +7,12 @@ type UiState = {
     hasExportedOnce: boolean;
     /** The tab shown on phones, where files and prompt don't fit side by side. */
     mobileTab: "files" | "prompt";
+    /** Font size of the prompt viewer. */
+    fontSize: number;
 };
 
 export const useUiStore = create<UiState>()(
-    persist((): UiState => ({ hasExportedOnce: false, mobileTab: "prompt" }), {
+    persist((): UiState => ({ hasExportedOnce: false, mobileTab: "prompt", fontSize: 13 }), {
         name: "codepiler_ui"
     })
 );

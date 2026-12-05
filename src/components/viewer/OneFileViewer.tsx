@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Eye, ListChecks } from "lucide-react";
+import { AlertTriangle, Eye, KeyRound, ListChecks } from "lucide-react";
 import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
 import { useViewerStore } from "@/store/viewer-store";
@@ -20,7 +20,9 @@ import { findModelPreset } from "./ViewerChips";
 import WorkspaceEmptyState from "./WorkspaceEmptyState";
 import { formatTokenCount } from "@/lib/token-utils";
 import { countTokensBatch } from "@/lib/token-count";
-import { SHOW_LARGEST_EVENT } from "@/components/repo/RepoTree";
+import { showLargestFiles } from "@/components/repo/RepoTree";
+import { findSecrets } from "@/lib/detect-secrets";
+import { getExtension } from "@/lib/paths";
 
 import {
     ViewerFormat,
@@ -49,7 +51,8 @@ export default function OneFileViewer() {
     const includeTree = usePromptStore((s) => s.includeTree);
     const modelLimit = findModelPreset(modelName).limit;
 
-    const [fontSize, setFontSize] = useState(13);
+    const fontSize = useUiStore((s) => s.fontSize);
+    const setFontSize = (size: number) => useUiStore.setState({ fontSize: size });
     // null until the first count arrives; later recounts keep showing the previous total
     const [tokens, setTokens] = useState<number | null>(null);
     const [showPromptEditor, setShowPromptEditor] = useState(false);
@@ -112,13 +115,37 @@ export default function OneFileViewer() {
     // deferred copy of the prompt.
     const deferredContent = useDeferredValue(finalContent);
 
+    // Each file's code was counted at import, so only the rest of the prompt (file headers,
+    // tree, instructions) is counted here: a small text instead of the whole prompt. JSON
+    // escapes the code, which changes its count, so there the whole prompt is counted.
+    const codeTokens = useMemo(
+        () => selectedFiles.reduce((sum, file) => sum + (tokenMap[file.path] ?? 0), 0),
+        [selectedFiles, tokenMap]
+    );
+    const countedText = useMemo(
+        () =>
+            format === "json"
+                ? finalContent
+                : assemblePrompt(
+                      buildDocument(
+                          format,
+                          selectedFiles.map((file) => ({ ...file, content: "" })),
+                          { tree }
+                      ).content,
+                      promptPrefix,
+                      promptSuffix
+                  ),
+        [format, finalContent, selectedFiles, tree, promptPrefix, promptSuffix]
+    );
+    const countedExtra = format === "json" ? 0 : codeTokens;
+
     // Counting runs in a worker; a short pause after the last change avoids recounting
-    // a large prompt on every keystroke.
+    // on every keystroke.
     useEffect(() => {
         let cancelled = false;
         const timer = window.setTimeout(() => {
-            void countTokensBatch([finalContent]).then(([count]) => {
-                if (!cancelled) setTokens(count);
+            void countTokensBatch([countedText]).then(([count]) => {
+                if (!cancelled) setTokens(count + countedExtra);
             });
         }, 150);
 
@@ -126,7 +153,10 @@ export default function OneFileViewer() {
             cancelled = true;
             window.clearTimeout(timer);
         };
-    }, [finalContent]);
+    }, [countedText, countedExtra]);
+
+    // keys pasted into source files; secret files themselves are skipped at import
+    const secrets = useMemo(() => findSecrets(selectedFiles), [selectedFiles]);
 
     // the line map is relative to the code block, which starts after the system prompt
     const prefixLines = prefix ? prefix.split("\n").length + 1 : 0;
@@ -154,8 +184,6 @@ export default function OneFileViewer() {
                 repoName={repoName}
                 files={selectedFiles.length}
                 tokens={tokens}
-                selectedFiles={selectedFiles}
-                selectedPaths={Array.from(selected)}
                 modelName={modelName}
                 onModelChange={(name) => setPrompt({ modelName: name })}
                 systemPromptLabel={systemPromptLabel}
@@ -176,11 +204,30 @@ export default function OneFileViewer() {
                         selected model&apos;s context window. Untick some files to make it fit.
                     </span>
                     <button
-                        onClick={() => window.dispatchEvent(new Event(SHOW_LARGEST_EVENT))}
+                        onClick={showLargestFiles}
                         className="font-semibold text-[var(--accent)] hover:underline"
                     >
                         Find the largest files
                     </button>
+                </div>
+            )}
+
+            {secrets.length > 0 && (
+                <div
+                    role="alert"
+                    className="flex items-start gap-2 border-b border-[var(--border)] bg-[rgba(245,158,11,0.1)] px-6 py-2 text-xs text-[var(--text-primary)]"
+                >
+                    <KeyRound size={14} className="mt-0.5 shrink-0 text-[var(--warning)]" />
+                    <span className="min-w-0">
+                        <strong>
+                            {secrets.length === 1
+                                ? "A selected file looks like it contains a secret"
+                                : `${secrets.length} selected files look like they contain secrets`}
+                        </strong>
+                        : {secrets.map((s) => `${s.path} (${s.kind})`).join(", ")}. Untick{" "}
+                        {secrets.length === 1 ? "it" : "them"} or remove the values before you share
+                        the prompt.
+                    </span>
                 </div>
             )}
 
@@ -328,6 +375,5 @@ const LANGUAGE_BY_EXT: Record<string, string> = {
 };
 
 function getLanguageForPath(path: string) {
-    const ext = path.split(".").pop()?.toLowerCase() ?? "";
-    return LANGUAGE_BY_EXT[ext] ?? "plaintext";
+    return LANGUAGE_BY_EXT[getExtension(path)] ?? "plaintext";
 }

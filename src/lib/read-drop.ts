@@ -27,21 +27,20 @@ function entryToFile(entry: FileSystemFileEntry) {
     return new Promise<File>((resolve, reject) => entry.file(resolve, reject));
 }
 
-async function walk(entry: FileSystemEntry, out: FileEntry[]) {
+// The folders of a level are walked in parallel; results keep the order the browser listed them in.
+async function walk(entry: FileSystemEntry): Promise<FileEntry[]> {
     const path = entry.fullPath.replace(/^\/+/, "");
 
     if (entry.isFile) {
-        out.push({ file: await entryToFile(entry as FileSystemFileEntry), path });
-        return;
+        return [{ file: await entryToFile(entry as FileSystemFileEntry), path }];
     }
 
     if (entry.isDirectory && !isIgnoredDirPath(path)) {
         const children = await readAllEntries((entry as FileSystemDirectoryEntry).createReader());
-
-        for (const child of children) {
-            await walk(child, out);
-        }
+        return (await Promise.all(children.map(walk))).flat();
     }
+
+    return [];
 }
 
 /** Must be called synchronously inside the drop handler — DataTransfer items expire after it returns. */
@@ -53,11 +52,5 @@ export function getDroppedEntries(dataTransfer: DataTransfer) {
 }
 
 export async function readDroppedEntries(entries: FileSystemEntry[]) {
-    const out: FileEntry[] = [];
-
-    for (const entry of entries) {
-        await walk(entry, out);
-    }
-
-    return out;
+    return (await Promise.all(entries.map(walk))).flat();
 }

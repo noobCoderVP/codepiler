@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useMemo, useState } from "react";
+import { createElement, memo, useMemo, useState } from "react";
 import { ChevronRight, ChevronDown, Folder } from "lucide-react";
 import { useSelectionStore } from "@/store/selection-store";
 import { showFile, useViewerStore } from "@/store/viewer-store";
@@ -20,7 +20,9 @@ type Props = {
     expandSignal: ExpandSignal;
 };
 
-export default function TreeNode({
+// Rows read only their own slice of the stores, so ticking a file re-renders the rows whose
+// checkbox or count changes rather than the whole tree.
+const TreeNode = memo(function TreeNode({
     node,
     depth = 0,
     searchActive = false,
@@ -35,21 +37,21 @@ export default function TreeNode({
         if (expandSignal) setOpen(expandSignal.open);
     }
 
-    const selected = useSelectionStore((s) => s.selected);
     const toggle = useSelectionStore((s) => s.toggle);
     const toggleMany = useSelectionStore((s) => s.toggleMany);
-    const activePath = useViewerStore((s) => s.activePath);
-    const previewPath = useViewerStore((s) => s.previewPath);
+    const isActiveFile = useViewerStore(
+        (s) => node.type === "file" && node.path === (s.previewPath ?? s.activePath)
+    );
 
     const filePaths = node.filePaths;
 
-    const selectedCount = useMemo(() => {
+    const selectedCount = useSelectionStore((s) => {
         let count = 0;
         for (const path of filePaths) {
-            if (selected.has(path)) count++;
+            if (s.selected.has(path)) count++;
         }
         return count;
-    }, [selected, filePaths]);
+    });
 
     const folderTokens = useMemo(() => {
         if (node.type !== "folder") return 0;
@@ -59,10 +61,9 @@ export default function TreeNode({
     const checked = selectedCount === filePaths.length && filePaths.length > 0;
     const indeterminate = selectedCount > 0 && selectedCount < filePaths.length;
     const isOpen = searchActive ? true : open;
-    const isActiveFile = node.type === "file" && node.path === (previewPath ?? activePath);
 
     const handleFileClick = () => {
-        if (node.type === "file") showFile(node.path, selected.has(node.path));
+        if (node.type === "file") showFile(node.path, checked);
     };
 
     const fileTokens = node.type === "file" ? (tokenMap[node.path] ?? 0) : 0;
@@ -79,6 +80,7 @@ export default function TreeNode({
                 {node.type === "folder" ? (
                     <button
                         aria-label={isOpen ? "Collapse folder" : "Expand folder"}
+                        aria-expanded={isOpen}
                         onClick={() => setOpen((value) => !value)}
                         className="flex w-4 items-center justify-center text-[var(--text-secondary)]"
                     >
@@ -139,6 +141,7 @@ export default function TreeNode({
                 ) : (
                     <button
                         onClick={() => setOpen((value) => !value)}
+                        aria-expanded={isOpen}
                         className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
                     >
                         <span className="truncate text-[14px] font-medium text-[var(--text-primary)]">
@@ -167,4 +170,6 @@ export default function TreeNode({
                 ))}
         </div>
     );
-}
+});
+
+export default TreeNode;

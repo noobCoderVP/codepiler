@@ -1,3 +1,5 @@
+import { getExtension } from "./paths";
+
 // Dependency and build folders, skipped wherever they appear.
 const IGNORE_DIRS = [
     "node_modules",
@@ -36,12 +38,21 @@ const IGNORE_EXT = [
     "jpeg",
     "gif",
     "webp",
+    "bmp",
+    "tif",
+    "tiff",
+    "avif",
+    "heic",
     "svg",
     "mp4",
     "mov",
     "avi",
+    "mkv",
+    "webm",
     "mp3",
     "wav",
+    "flac",
+    "ogg",
     "zip",
     "tar",
     "gz",
@@ -52,6 +63,8 @@ const IGNORE_EXT = [
     "dll",
     "so",
     "dylib",
+    "wasm",
+    "pdb",
     "class",
     "pyc",
     "pyo",
@@ -71,7 +84,10 @@ const IGNORE_EXT = [
     "db",
     "sqlite",
     "sqlite3",
-    "lockb"
+    "lockb",
+    // generated text: source maps and Jest snapshots
+    "map",
+    "snap"
 ];
 
 const IGNORE_FILE_NAMES = [
@@ -105,18 +121,31 @@ const SECRET_FILE_NAMES = [
     ".pypirc",
     ".netrc",
     ".htpasswd",
-    "credentials.json"
+    "credentials.json",
+    "secrets.yml",
+    "secrets.yaml"
 ];
-const SECRET_EXT = ["pem", "key", "p12", "pfx", "jks", "keystore"];
+const SECRET_EXT = ["pem", "key", "p12", "pfx", "jks", "keystore", "tfstate"];
+// Google Cloud service account keys and Terraform state backups
+const SECRET_NAME_PATTERNS = [/^service[-_]?account.*\.json$/, /\.tfstate\.backup$/];
 // .env.example and similar files list the variables without their values, so they are kept.
 const ENV_TEMPLATE = /\.(example|sample|template|dist|defaults)$/;
 
+// Minified bundles are text, so the binary check doesn't catch them, but they are generated.
+const MINIFIED = /\.min\.(js|mjs|cjs|css)$/;
+
 export const MAX_FILE_SIZE = 200_000;
 
-function isSecretFile(fileName: string, ext: string | undefined) {
+function isSecretFile(fileName: string, ext: string, parentDir: string | undefined) {
     if (fileName === ".env") return true;
     if (fileName.startsWith(".env.")) return !ENV_TEMPLATE.test(fileName);
-    return SECRET_FILE_NAMES.includes(fileName) || (!!ext && SECRET_EXT.includes(ext));
+    // the AWS CLI keeps access keys in .aws/credentials
+    if (fileName === "credentials" && parentDir === ".aws") return true;
+    return (
+        SECRET_FILE_NAMES.includes(fileName) ||
+        SECRET_EXT.includes(ext) ||
+        SECRET_NAME_PATTERNS.some((pattern) => pattern.test(fileName))
+    );
 }
 
 function isIgnoredDir(parts: string[], index: number) {
@@ -133,12 +162,12 @@ export function shouldIncludeRepoPath(path: string, size: number) {
         if (isIgnoredDir(parts, index)) return false;
     }
 
-    if (IGNORE_FILE_NAMES.includes(fileName)) return false;
+    if (IGNORE_FILE_NAMES.includes(fileName) || MINIFIED.test(fileName)) return false;
 
-    const ext = fileName.includes(".") ? fileName.split(".").pop() : undefined;
+    const ext = getExtension(fileName);
 
-    if (ext && IGNORE_EXT.includes(ext)) return false;
-    if (isSecretFile(fileName, ext)) return false;
+    if (IGNORE_EXT.includes(ext)) return false;
+    if (isSecretFile(fileName, ext, parts.at(-1))) return false;
     if (size > MAX_FILE_SIZE) return false;
 
     return true;
@@ -162,6 +191,19 @@ export type FileEntry = {
     file: File;
     path: string;
 };
+
+/**
+ * Every path should start with the project's folder ("repo/src/a.ts"), as a picked or dropped
+ * folder's paths do. Loose files, or several folders dropped together, are put under
+ * `rootName`, so the project still has one name and the root-level rules still apply.
+ */
+export function withCommonRoot<T extends { path: string }>(items: T[], rootName: string): T[] {
+    const first = items[0]?.path.split("/")[0];
+    const shared = items.every(
+        (item) => item.path.includes("/") && item.path.startsWith(`${first}/`)
+    );
+    return shared ? items : items.map((item) => ({ ...item, path: `${rootName}/${item.path}` }));
+}
 
 export function preFilterFiles(entries: Iterable<FileEntry>) {
     const filtered: FileEntry[] = [];

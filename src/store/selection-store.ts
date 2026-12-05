@@ -4,7 +4,6 @@ type SelectionState = {
     selected: Set<string>;
 
     toggle: (path: string) => void;
-    select: (path: string) => void;
     deselect: (path: string) => void;
 
     selectMany: (paths: string[]) => void;
@@ -12,11 +11,6 @@ type SelectionState = {
     toggleMany: (paths: string[]) => void;
 
     setInitialSelection: (paths: string[]) => void;
-
-    clear: () => void;
-
-    isSelected: (path: string) => boolean;
-    count: () => number;
 };
 
 export const useSelectionStore = create<SelectionState>((set, get) => ({
@@ -28,12 +22,6 @@ export const useSelectionStore = create<SelectionState>((set, get) => ({
         if (next.has(path)) next.delete(path);
         else next.add(path);
 
-        set({ selected: next });
-    },
-
-    select: (path) => {
-        const next = new Set(get().selected);
-        next.add(path);
         set({ selected: next });
     },
 
@@ -71,11 +59,5 @@ export const useSelectionStore = create<SelectionState>((set, get) => ({
 
     setInitialSelection: (paths) => {
         set({ selected: new Set(paths) });
-    },
-
-    clear: () => set({ selected: new Set() }),
-
-    isSelected: (path) => get().selected.has(path),
-
-    count: () => get().selected.size
+    }
 }));
