@@ -15,16 +15,15 @@ function getCommonRoot(paths: string[]) {
 }
 
 /**
- * A test of whether a path is kept, built from the project's paths and its .gitignore files.
- * Only paths are needed, so it can run before the other files' contents are read.
+ * Tests paths against the .gitignore files added so far. Folder walkers add each folder's
+ * .gitignore before looking at its subfolders, so an ignored folder is never even listed;
+ * as in git, nothing inside an ignored folder can be re-included.
+ *
+ * `root` is the project folder every path starts with ("repo"), or null if there is none.
  */
-export function createGitignoreFilter(
-    paths: string[],
-    gitignores: { path: string; content: string }[]
-): (path: string) => boolean {
+export function createGitignoreMatcher(root: string | null) {
     // Uploaded paths are prefixed with the repository folder name ("repo/src/..."),
     // so the root .gitignore lives at "repo/.gitignore" and its rules are relative to "repo/".
-    const root = getCommonRoot(paths);
     const prefix = root ? `${root}/` : "";
 
     // also ignore common directories
@@ -32,28 +31,50 @@ export function createGitignoreFilter(
 
     // Every .gitignore applies to the files below its own folder. They are checked from the
     // root down, so a deeper file can re-include (!pattern) what a parent excluded, as in git.
-    const matchers = gitignores
-        .map((file) => ({
-            dir: file.path.slice(0, -".gitignore".length),
-            ig: ignore().add(file.content)
-        }))
-        .sort((left, right) => left.dir.length - right.dir.length);
+    const matchers: { dir: string; ig: ReturnType<typeof ignore> }[] = [];
 
-    return (path) => {
-        if (defaults.ignores(path.slice(prefix.length))) return false;
+    return {
+        /** Adds the rules of the .gitignore at `path` ("repo/src/.gitignore"). */
+        add(path: string, content: string) {
+            matchers.push({ dir: path.slice(0, -".gitignore".length), ig: ignore().add(content) });
+            matchers.sort((left, right) => left.dir.length - right.dir.length);
+        },
 
-        let ignored = false;
+        /** Whether `path` is kept. Folders are tested as folders, so "build/" rules match them. */
+        keeps(path: string, isFolder = false) {
+            const relative = path.slice(prefix.length);
+            // the project folder itself (an empty path would make the ignore library throw)
+            if (!relative) return true;
 
-        for (const { dir, ig } of matchers) {
-            if (!path.startsWith(dir)) continue;
+            const suffix = isFolder ? "/" : "";
+            if (defaults.ignores(relative + suffix)) return false;
 
-            const result = ig.test(path.slice(dir.length));
-            if (result.ignored) ignored = true;
-            else if (result.unignored) ignored = false;
+            let ignored = false;
+
+            for (const { dir, ig } of matchers) {
+                if (!path.startsWith(dir)) continue;
+
+                const result = ig.test(path.slice(dir.length) + suffix);
+                if (result.ignored) ignored = true;
+                else if (result.unignored) ignored = false;
+            }
+
+            return !ignored;
         }
-
-        return !ignored;
     };
+}
+
+/**
+ * A test of whether a path is kept, built from the project's paths and its .gitignore files.
+ * Only paths are needed, so it can run before the other files' contents are read.
+ */
+export function createGitignoreFilter(
+    paths: string[],
+    gitignores: { path: string; content: string }[]
+): (path: string) => boolean {
+    const matcher = createGitignoreMatcher(getCommonRoot(paths));
+    for (const file of gitignores) matcher.add(file.path, file.content);
+    return (path) => matcher.keeps(path);
 }
 
 export function filterGitignore(files: RepoFile[]) {

@@ -87,5 +87,5 @@ export async function readZipFile(
         }
     }
 
-    return { files, total: zipEntries.length };
+    return { files, total: zipEntries.length, gitignoreApplied: true };
 }

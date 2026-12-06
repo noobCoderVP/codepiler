@@ -66,6 +66,35 @@ describe("walkDirectoryHandle", () => {
         expect(entries.map((e) => e.path)).toEqual(["repo/src/bin/main.rs"]);
     });
 
+    it("never lists folders the project's .gitignore files exclude", async () => {
+        const root = dirHandle(
+            "repo",
+            {
+                ".gitignore": "generated/\n*.log",
+                "debug.log": "x",
+                generated: { "big.ts": "x" },
+                packages: {
+                    web: {
+                        ".gitignore": "cache/",
+                        cache: { "c.json": "{}" },
+                        "index.ts": "w"
+                    },
+                    cache: { "kept.json": "{}" }
+                }
+            },
+            // listing "generated" throws; "cache" is both ignored and kept, so it's checked by path
+            ["generated"]
+        );
+        const entries = await walkDirectoryHandle(root);
+
+        expect(entries.map((e) => e.path).sort()).toEqual([
+            "repo/.gitignore",
+            "repo/packages/cache/kept.json",
+            "repo/packages/web/.gitignore",
+            "repo/packages/web/index.ts"
+        ]);
+    });
+
     it("stops when cancelled", async () => {
         const controller = new AbortController();
         controller.abort();

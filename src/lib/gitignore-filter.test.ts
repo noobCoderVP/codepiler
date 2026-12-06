@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterGitignore } from "./gitignore-filter";
+import { createGitignoreMatcher, filterGitignore } from "./gitignore-filter";
 
 const file = (path: string, content = "") => ({ path, content, size: content.length });
 const paths = (files: { path: string }[]) => files.map((f) => f.path);
@@ -36,5 +36,35 @@ describe("filterGitignore", () => {
 
         expect(paths(result)).toContain("repo/config/keep.json");
         expect(paths(result)).not.toContain("repo/config/drop.json");
+    });
+});
+
+describe("createGitignoreMatcher", () => {
+    it("tests folders as folders, so trailing-slash rules match them", () => {
+        const matcher = createGitignoreMatcher("repo");
+        matcher.add("repo/.gitignore", "generated/\n*.log\n/out-*");
+        expect(matcher.keeps("repo/generated", true)).toBe(false);
+        expect(matcher.keeps("repo/src/generated", true)).toBe(false);
+        expect(matcher.keeps("repo/out-web", true)).toBe(false);
+        expect(matcher.keeps("repo/src/out-web", true)).toBe(true);
+        expect(matcher.keeps("repo/src", true)).toBe(true);
+        // a file named like a folder rule is not a folder
+        expect(matcher.keeps("repo/generated")).toBe(true);
+        expect(matcher.keeps("repo/app.log")).toBe(false);
+    });
+
+    it("applies rules added later only below their own folder", () => {
+        const matcher = createGitignoreMatcher("repo");
+        matcher.add("repo/packages/web/.gitignore", "cache/");
+        expect(matcher.keeps("repo/packages/web/cache", true)).toBe(false);
+        expect(matcher.keeps("repo/packages/webapp/cache", true)).toBe(true);
+        expect(matcher.keeps("repo/cache", true)).toBe(true);
+    });
+
+    it("keeps the project folder itself and works without one", () => {
+        expect(createGitignoreMatcher("repo").keeps("repo", true)).toBe(true);
+        const loose = createGitignoreMatcher(null);
+        expect(loose.keeps("one/node_modules", true)).toBe(false);
+        expect(loose.keeps("a.ts")).toBe(true);
     });
 });

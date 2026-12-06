@@ -12,7 +12,13 @@ export type LoadProgress = {
 export type OnProgress = (done: number, total: number) => void;
 
 /** What a reader returns: the readable files, how many files there were, and any problem to show. */
-export type ReadResult = { files: RepoFile[]; total: number; warning?: string };
+export type ReadResult = {
+    files: RepoFile[];
+    total: number;
+    warning?: string;
+    /** The reader already dropped .gitignore'd files, so the loader needn't check again. */
+    gitignoreApplied?: boolean;
+};
 
 export type LoadSummary = {
     loaded: number;

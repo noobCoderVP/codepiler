@@ -15,12 +15,13 @@ const CHAT_APPS = [
 export type CopyState = "idle" | "copied" | "failed";
 
 type Options = {
-    /** The prompt in the format shown on screen. */
-    content: string;
+    /** Builds the prompt in the format shown on screen, at the moment it is exported. */
+    content: () => string;
     /** Builds the prompt in another format, for downloads. */
     contentFor: (format: ViewerFormat) => string;
     repoName: string | null;
-    onExported: () => void;
+    /** Called with the prompt in the on-screen format once it has been copied or downloaded. */
+    onExported: (content: string) => void;
 };
 
 /** Copy and download for the prompt, shared by the composer and keyboard shortcuts. */
@@ -28,12 +29,13 @@ export function useExport({ content, contentFor, repoName, onExported }: Options
     const [copyState, setCopyState] = useState<CopyState>("idle");
 
     const copy = async () => {
+        const text = content();
         try {
-            await navigator.clipboard.writeText(content);
+            await navigator.clipboard.writeText(text);
             setCopyState("copied");
-            onExported();
+            onExported(text);
             // counted from the copied text: the on-screen total may still be catching up
-            const [tokens] = await countTokensBatch([content]);
+            const [tokens] = await countTokensBatch([text]);
             toast({
                 key: "copy",
                 title: "Prompt copied",
@@ -66,7 +68,7 @@ export function useExport({ content, contentFor, repoName, onExported }: Options
 
         // revoking synchronously can cancel the download in some browsers
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        onExported();
+        onExported(content());
     };
 
     return { copy, download, copyState };

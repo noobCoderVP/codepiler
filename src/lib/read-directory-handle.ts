@@ -1,4 +1,5 @@
 import { createLimiter } from "./concurrency";
+import { createGitignoreMatcher } from "./gitignore-filter";
 import { FileEntry, isIgnoredDirPath, isSkippedFileName } from "./pre-filter";
 
 // The Folder button's <input webkitdirectory> makes the browser list every file in the
@@ -24,14 +25,16 @@ const WALK_CONCURRENCY = 32;
 
 /**
  * Every file under `root` worth reading, with paths starting at the folder's name
- * ("repo/src/a.ts"), as a picked folder's paths do. Ignored folders are never listed, and
- * files skipped by name are never opened; everything else is filtered later as usual.
+ * ("repo/src/a.ts"), as a picked folder's paths do. Ignored folders, the project's
+ * .gitignore'd ones included, are never listed, and files skipped by name or by .gitignore
+ * are never opened; everything else is filtered later as usual.
  */
 export async function walkDirectoryHandle(
     root: FileSystemDirectoryHandle,
     signal?: AbortSignal
 ): Promise<FileEntry[]> {
     const run = createLimiter(WALK_CONCURRENCY);
+    const gitignore = createGitignoreMatcher(root.name);
 
     const walk = async (dir: FileSystemDirectoryHandle, path: string): Promise<FileEntry[]> => {
         signal?.throwIfAborted();
@@ -42,16 +45,30 @@ export async function walkDirectoryHandle(
             return list;
         });
 
+        // this folder's .gitignore first, so its rules apply to everything below it
+        const ignoreHandle = children.find((h) => h.kind === "file" && h.name === ".gitignore");
+        const ignoreFile = ignoreHandle
+            ? await run(() => (ignoreHandle as FileSystemFileHandle).getFile())
+            : null;
+        if (ignoreFile) gitignore.add(`${path}/.gitignore`, await ignoreFile.text());
+
         const nested = await Promise.all(
             children.map(async (handle): Promise<FileEntry[]> => {
                 const childPath = `${path}/${handle.name}`;
 
                 if (handle.kind === "directory") {
-                    if (isIgnoredDirPath(childPath)) return [];
+                    if (isIgnoredDirPath(childPath) || !gitignore.keeps(childPath, true)) {
+                        return [];
+                    }
                     return walk(handle as FileSystemDirectoryHandle, childPath);
                 }
 
-                if (isSkippedFileName(handle.name, dir.name)) return [];
+                // kept even if ignored itself: the reader rebuilds the rules from these files
+                if (handle === ignoreHandle) return [{ file: ignoreFile!, path: childPath }];
+
+                if (isSkippedFileName(handle.name, dir.name) || !gitignore.keeps(childPath)) {
+                    return [];
+                }
                 const file = await run(() => (handle as FileSystemFileHandle).getFile());
                 return [{ file, path: childPath }];
             })

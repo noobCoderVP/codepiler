@@ -139,13 +139,15 @@ function load(
         const counter = createTokenCounter(signal);
 
         perfStart("read");
-        const { files, total, warning } = await read(progressReporter(phase), signal, (file) =>
-            counter.add(file.path, file.content)
+        const { files, total, warning, gitignoreApplied } = await read(
+            progressReporter(phase),
+            signal,
+            (file) => counter.add(file.path, file.content)
         );
         perfEnd("read");
 
         perfStart("filter");
-        const finalFiles = filterGitignore(files);
+        const finalFiles = gitignoreApplied ? files : filterGitignore(files);
 
         if (finalFiles.length === 0) {
             throw new ImportError(
@@ -179,7 +181,8 @@ async function readEntries(
     const rooted = withCommonRoot(entries, LOOSE_FILES_ROOT);
     return {
         files: await readFiles(preFilterFiles(rooted), onProgress, signal, onFile),
-        total: entries.length
+        total: entries.length,
+        gitignoreApplied: true
     };
 }
 

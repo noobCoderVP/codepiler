@@ -1,5 +1,6 @@
 import { RepoFile } from "@/types/repo";
 import type { OnProgress, ReadResult } from "@/store/repo-store";
+import { mapLimit } from "./concurrency";
 import { decodeText, shouldIncludeRepoPath } from "./pre-filter";
 
 /** An import failure whose message is written for the user. */
@@ -154,15 +155,13 @@ export async function readGitHubRepo(
         shouldIncludeRepoPath(`${repo}/${entry.path}`, entry.size ?? 0)
     );
 
-    const results: (RepoFile | null)[] = new Array(wanted.length).fill(null);
-    let next = 0;
     let done = 0;
     let failed = 0;
 
-    const worker = async () => {
-        while (next < wanted.length) {
-            const index = next++;
-            const entry = wanted[index];
+    const results = await mapLimit(
+        wanted,
+        CONCURRENCY,
+        async (entry): Promise<RepoFile | null> => {
             const bytes = await download(
                 `https://raw.githubusercontent.com/${owner}/${repo}/${encodePath(ref)}/${encodePath(entry.path)}`,
                 signal
@@ -170,21 +169,23 @@ export async function readGitHubRepo(
 
             if (bytes === null) failed += 1;
             const content = bytes ? decodeText(bytes) : null;
-            if (content !== null) {
-                results[index] = {
-                    path: `${repo}/${entry.path}`,
-                    content,
-                    size: entry.size ?? content.length
-                };
-                onFile?.(results[index]);
-            }
+            const file =
+                content === null
+                    ? null
+                    : {
+                          path: `${repo}/${entry.path}`,
+                          content,
+                          size: entry.size ?? content.length
+                      };
+            if (file) onFile?.(file);
 
             done += 1;
             onProgress?.(done, wanted.length);
-        }
-    };
-
-    await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+            return file;
+        },
+        // stops starting downloads once the import is cancelled
+        signal
+    );
 
     const warnings = [
         tree.truncated &&

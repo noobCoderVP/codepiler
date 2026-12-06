@@ -96,19 +96,27 @@ export default function OneFileViewer() {
         [document.content, promptPrefix, promptSuffix]
     );
 
+    // Copy and download use the selection as it is now: right after a click, the viewer's
+    // (deferred) selection may still be catching up.
+    const promptFor = (other: ViewerFormat) => {
+        const latest = useSelectionStore.getState().selected;
+        if (latest === selected && other === format) return finalContent;
+
+        const chosen =
+            latest === selected ? selectedFiles : files.filter((file) => latest.has(file.path));
+        return assemblePrompt(
+            buildDocument(other, chosen, { tree }).content,
+            promptPrefix,
+            promptSuffix
+        );
+    };
+
     const { copy, download, copyState } = useExport({
-        content: finalContent,
-        contentFor: (other: ViewerFormat) =>
-            other === format
-                ? finalContent
-                : assemblePrompt(
-                      buildDocument(other, selectedFiles, { tree }).content,
-                      promptPrefix,
-                      promptSuffix
-                  ),
+        content: () => promptFor(format),
+        contentFor: promptFor,
         repoName,
-        onExported: () => {
-            setExportedContent(finalContent);
+        onExported: (exported) => {
+            setExportedContent(exported);
             useUiStore.setState({ hasExportedOnce: true });
         }
     });
