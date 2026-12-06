@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { loadDropped, loadEntries, loadGitHub, loadZip } from "@/lib/repo-loader";
+import {
+    loadDirectoryHandle,
+    loadDropped,
+    loadEntries,
+    loadGitHub,
+    loadZip
+} from "@/lib/repo-loader";
+import { pickDirectory, supportsDirectoryPicker } from "@/lib/read-directory-handle";
 import { isGitHubLink } from "@/lib/read-github";
 import { isTypingTarget } from "@/lib/use-shortcut";
 import { entriesFromFileList } from "@/lib/read-files";
@@ -105,7 +112,17 @@ export function useRepoImport() {
         dragActive,
         dropHandlers,
         inputs,
-        openFolder: () => folderInputRef.current?.click(),
+        openFolder: async () => {
+            // Chromium: a picker that lets us skip node_modules & co. without listing them
+            if (!supportsDirectoryPicker()) return folderInputRef.current?.click();
+            try {
+                const handle = await pickDirectory();
+                if (handle) void loadDirectoryHandle(handle);
+            } catch {
+                // the picker is blocked here (e.g. by a policy): use the plain folder input
+                folderInputRef.current?.click();
+            }
+        },
         openZip: () => zipInputRef.current?.click()
     };
 }

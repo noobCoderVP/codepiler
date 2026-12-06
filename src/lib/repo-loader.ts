@@ -11,12 +11,14 @@ import { useViewerStore } from "@/store/viewer-store";
 import { filterGitignore } from "./gitignore-filter";
 import { getInitialSelection } from "./initial-selection";
 import { preFilterFiles, FileEntry, withCommonRoot } from "./pre-filter";
+import { walkDirectoryHandle } from "./read-directory-handle";
 import { readDroppedEntries } from "./read-drop";
 import { readFiles } from "./read-files";
 import { ImportError, readGitHubRepo } from "./read-github";
 import { readZipFile } from "./read-zip";
+import { perfEnd, perfReset, perfStart } from "./perf";
 import { getSampleProject } from "./sample-project";
-import { countTokensBatch } from "./token-count";
+import { countTokensBatch, createTokenCounter } from "./token-count";
 
 /** Folder name given to loose files, which have no project folder of their own. */
 const LOOSE_FILES_ROOT = "files";
@@ -51,23 +53,35 @@ function progressReporter(phase: LoadProgress["phase"]): OnProgress {
     };
 }
 
-/** Replace the workspace with already-filtered `files` and select `selected`. */
+/**
+ * Replace the workspace with already-filtered `files` and select `selected`. Token counts
+ * already in `counted` are reused; the rest are counted here.
+ */
 export async function applyRepo(
     files: RepoFile[],
     selected: string[],
     onProgress?: OnProgress,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    counted: Record<string, number> = {}
 ) {
+    const missing = files.filter((file) => counted[file.path] === undefined);
+    perfStart("count-rest");
     const counts = await countTokensBatch(
-        files.map((file) => file.content),
+        missing.map((file) => file.content),
         onProgress
     );
+    perfEnd("count-rest");
     signal?.throwIfAborted();
 
     const tokenMap: Record<string, number> = {};
-    files.forEach((file, index) => (tokenMap[file.path] = counts[index]));
+    for (const file of files) tokenMap[file.path] = counted[file.path];
+    missing.forEach((file, index) => (tokenMap[file.path] = counts[index]));
 
+    perfStart("store");
     useRepoStore.getState().setRepo(files, tokenMap);
+    perfEnd("store");
+    // ended by RepoTree once the new tree has painted
+    perfStart("render");
     useSelectionStore.getState().setInitialSelection(selected);
     useViewerStore.setState({ activePath: selected[0] ?? null, previewPath: null });
 }
@@ -86,6 +100,7 @@ async function run(
     const current = new AbortController();
     controller = current;
     setLoadState({ loading: true, error: null, progress: null });
+    perfReset();
 
     try {
         const summary = await task(current.signal);
@@ -108,13 +123,28 @@ async function run(
     }
 }
 
+/** Readers call `onFile` with each file they keep, so its tokens are counted while reading goes on. */
+type Reader = (
+    onProgress: OnProgress,
+    signal: AbortSignal,
+    onFile: (file: RepoFile) => void
+) => Promise<ReadResult>;
+
 function load(
-    read: (onProgress: OnProgress, signal: AbortSignal) => Promise<ReadResult>,
+    read: Reader,
     phase: "reading" | "downloading" = "reading",
     failureMessage = "Couldn't read those files. If it's a ZIP, check that the archive isn't corrupted."
 ) {
     return run(async (signal) => {
-        const { files, total, warning } = await read(progressReporter(phase), signal);
+        const counter = createTokenCounter(signal);
+
+        perfStart("read");
+        const { files, total, warning } = await read(progressReporter(phase), signal, (file) =>
+            counter.add(file.path, file.content)
+        );
+        perfEnd("read");
+
+        perfStart("filter");
         const finalFiles = filterGitignore(files);
 
         if (finalFiles.length === 0) {
@@ -124,7 +154,12 @@ function load(
         }
 
         const selected = getInitialSelection(finalFiles);
-        await applyRepo(finalFiles, selected, progressReporter("counting"), signal);
+        perfEnd("filter");
+
+        perfStart("count");
+        const counted = await counter.finish(progressReporter("counting"));
+        perfEnd("count");
+        await applyRepo(finalFiles, selected, progressReporter("counting"), signal, counted);
 
         return {
             loaded: finalFiles.length,
@@ -135,34 +170,60 @@ function load(
     }, failureMessage);
 }
 
-async function readEntries(entries: FileEntry[], onProgress: OnProgress, signal: AbortSignal) {
+async function readEntries(
+    entries: FileEntry[],
+    onProgress: OnProgress,
+    signal: AbortSignal,
+    onFile: (file: RepoFile) => void
+) {
     const rooted = withCommonRoot(entries, LOOSE_FILES_ROOT);
     return {
-        files: await readFiles(preFilterFiles(rooted), onProgress, signal),
+        files: await readFiles(preFilterFiles(rooted), onProgress, signal, onFile),
         total: entries.length
     };
 }
 
 export function loadEntries(entries: FileEntry[]) {
-    return load((onProgress, signal) => readEntries(entries, onProgress, signal));
+    return load((onProgress, signal, onFile) => readEntries(entries, onProgress, signal, onFile));
 }
 
 /** Dropped folders are walked first: they don't come with a file list like a picked folder. */
 export function loadDropped(entries: FileSystemEntry[]) {
     return load(
-        async (onProgress, signal) =>
-            readEntries(await readDroppedEntries(entries), onProgress, signal),
+        async (onProgress, signal, onFile) => {
+            perfStart("list");
+            const listed = await readDroppedEntries(entries);
+            perfEnd("list");
+            return readEntries(listed, onProgress, signal, onFile);
+        },
         "reading",
         "Couldn't read the dropped folder. Try the Folder button instead."
     );
 }
 
+/** A folder chosen with showDirectoryPicker: walked here, skipping ignored folders unopened. */
+export function loadDirectoryHandle(handle: FileSystemDirectoryHandle) {
+    return load(
+        async (onProgress, signal, onFile) => {
+            perfStart("list");
+            const listed = await walkDirectoryHandle(handle, signal);
+            perfEnd("list");
+            return readEntries(listed, onProgress, signal, onFile);
+        },
+        "reading",
+        "Couldn't read that folder. Try dropping it onto the page instead."
+    );
+}
+
 export function loadZip(file: File) {
-    return load((onProgress, signal) => readZipFile(file, onProgress, signal));
+    return load((onProgress, signal, onFile) => readZipFile(file, onProgress, signal, onFile));
 }
 
 export function loadGitHub(url: string) {
-    return load((onProgress, signal) => readGitHubRepo(url, onProgress, signal), "downloading");
+    return load(
+        (onProgress, signal, onFile) => readGitHubRepo(url, onProgress, signal, onFile),
+        "downloading"
+    );
 }
 
 export function loadSample() {

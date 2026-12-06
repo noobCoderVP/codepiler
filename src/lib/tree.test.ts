@@ -18,6 +18,12 @@ describe("buildRepoTree", () => {
         const src = root.children!.find((n) => n.name === "src")!;
         expect(src.filePaths.sort()).toEqual(["repo/src/a.ts", "repo/src/lib/b.ts"]);
     });
+
+    it("handles a folder holding hundreds of thousands of files", () => {
+        const paths = Array.from({ length: 300_000 }, (_, i) => `repo/src/f${i}.ts`);
+        const [root] = buildRepoTree(paths);
+        expect(root.filePaths).toHaveLength(300_000);
+    });
 });
 
 describe("filterTreeByQuery", () => {

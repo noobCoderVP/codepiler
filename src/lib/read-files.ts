@@ -1,10 +1,14 @@
 import { RepoFile } from "@/types/repo";
 import type { OnProgress } from "@/store/repo-store";
+import { mapLimit } from "./concurrency";
 import { createGitignoreFilter, isGitignorePath } from "./gitignore-filter";
 import { decodeText, FileEntry } from "./pre-filter";
 
 /** Readers hand control back to the browser after this many files, so the page stays responsive. */
 export const YIELD_EVERY = 20;
+
+/** Files read at once: enough to hide disk latency, few enough to keep memory low (≤ 200 KB each). */
+const READ_CONCURRENCY = 16;
 
 export async function yieldToBrowser() {
     await new Promise<void>((resolve) => {
@@ -15,7 +19,9 @@ export async function yieldToBrowser() {
 export async function readFiles(
     entries: FileEntry[],
     onProgress?: OnProgress,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    /** Called with each file kept, as soon as it is read. */
+    onFile?: (file: RepoFile) => void
 ): Promise<RepoFile[]> {
     // The .gitignore files are read first, so the files they exclude are never read at all.
     const gitignores = await Promise.all(
@@ -29,30 +35,27 @@ export async function readFiles(
     );
     const wanted = entries.filter((entry) => keep(entry.path));
 
-    const result: RepoFile[] = [];
+    let done = 0;
 
-    for (let index = 0; index < wanted.length; index += 1) {
-        signal?.throwIfAborted();
+    // read in parallel; results keep the order of `wanted`
+    const result = await mapLimit(
+        wanted,
+        READ_CONCURRENCY,
+        async ({ file, path }): Promise<RepoFile | null> => {
+            const content = decodeText(new Uint8Array(await file.arrayBuffer()));
+            const repoFile = content === null ? null : { path, content, size: file.size };
+            if (repoFile) onFile?.(repoFile);
 
-        const { file, path } = wanted[index];
-        const content = decodeText(new Uint8Array(await file.arrayBuffer()));
+            done += 1;
+            onProgress?.(done, wanted.length);
+            if (done % YIELD_EVERY === 0) await yieldToBrowser();
 
-        if (content !== null) {
-            result.push({
-                path,
-                content,
-                size: file.size
-            });
-        }
+            return repoFile;
+        },
+        signal
+    );
 
-        onProgress?.(index + 1, wanted.length);
-
-        if ((index + 1) % YIELD_EVERY === 0) {
-            await yieldToBrowser();
-        }
-    }
-
-    return result;
+    return result.filter((file): file is RepoFile => file !== null);
 }
 
 export function entriesFromFileList(files: FileList | File[]): FileEntry[] {

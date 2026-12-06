@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { decodeText, isIgnoredDirPath, shouldIncludeRepoPath, withCommonRoot } from "./pre-filter";
+import {
+    decodeText,
+    isIgnoredDirPath,
+    isSkippedFileName,
+    shouldIncludeRepoPath,
+    withCommonRoot
+} from "./pre-filter";
 
 const included = (path: string, size = 100) => shouldIncludeRepoPath(path, size);
 
@@ -62,6 +68,27 @@ describe("shouldIncludeRepoPath", () => {
         expect(included("repo/service-account-prod.json")).toBe(false);
         expect(included("repo/config/secrets.yml")).toBe(false);
         expect(included("repo/docs/credentials.md")).toBe(true);
+    });
+});
+
+describe("isSkippedFileName", () => {
+    it("agrees with shouldIncludeRepoPath on name-only rules", () => {
+        const cases: [string, string | undefined][] = [
+            ["index.ts", "src"],
+            [".env", "repo"],
+            [".env.example", "repo"],
+            ["Cargo.lock", "repo"],
+            ["logo.PNG", "public"],
+            ["vendor.min.js", "public"],
+            ["credentials", ".aws"],
+            ["credentials", "docs"],
+            ["service-account-prod.json", "repo"]
+        ];
+        for (const [name, parent] of cases) {
+            expect(isSkippedFileName(name, parent)).toBe(
+                !shouldIncludeRepoPath(`repo/${parent}/${name}`, 100)
+            );
+        }
     });
 });
 

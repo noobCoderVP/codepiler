@@ -59,4 +59,39 @@ describe("readFiles", () => {
         expect(paths(result)).toEqual(["repo/.gitignore", "repo/src/a.ts"]);
         expect(spy).not.toHaveBeenCalled();
     });
+
+    it("keeps the listing order when files finish reading out of order", async () => {
+        const slow = new File(["slow"], "a.ts");
+        const read = slow.arrayBuffer.bind(slow);
+        vi.spyOn(slow, "arrayBuffer").mockImplementation(
+            () => new Promise((resolve) => setTimeout(() => resolve(read()), 20))
+        );
+        const onFile = vi.fn();
+
+        const result = await readFiles(
+            [
+                { path: "repo/a.ts", file: slow },
+                { path: "repo/b.ts", file: new File(["b"], "b.ts") },
+                { path: "repo/c.bin", file: new File([new Uint8Array([0, 1])], "c.bin") }
+            ],
+            undefined,
+            undefined,
+            onFile
+        );
+
+        expect(paths(result)).toEqual(["repo/a.ts", "repo/b.ts"]);
+        expect(onFile.mock.calls.map(([file]) => file.path)).toEqual(["repo/b.ts", "repo/a.ts"]);
+    });
+
+    it("stops when cancelled", async () => {
+        const controller = new AbortController();
+        controller.abort();
+        await expect(
+            readFiles(
+                [{ path: "repo/a.ts", file: new File(["a"], "a.ts") }],
+                undefined,
+                controller.signal
+            )
+        ).rejects.toMatchObject({ name: "AbortError" });
+    });
 });

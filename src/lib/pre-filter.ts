@@ -162,15 +162,23 @@ export function shouldIncludeRepoPath(path: string, size: number) {
         if (isIgnoredDir(parts, index)) return false;
     }
 
-    if (IGNORE_FILE_NAMES.includes(fileName) || MINIFIED.test(fileName)) return false;
-
-    const ext = getExtension(fileName);
-
-    if (IGNORE_EXT.includes(ext)) return false;
-    if (isSecretFile(fileName, ext, parts.at(-1))) return false;
+    if (isSkippedFileName(fileName, parts.at(-1))) return false;
     if (size > MAX_FILE_SIZE) return false;
 
     return true;
+}
+
+/**
+ * The checks that need only a file's name and its folder's name: ignored names, minified
+ * bundles, binary extensions and secret files. Lets folder walkers skip a file without
+ * opening it.
+ */
+export function isSkippedFileName(fileName: string, parentDir: string | undefined) {
+    const name = fileName.toLowerCase();
+    if (IGNORE_FILE_NAMES.includes(name) || MINIFIED.test(name)) return true;
+
+    const ext = getExtension(name);
+    return IGNORE_EXT.includes(ext) || isSecretFile(name, ext, parentDir?.toLowerCase());
 }
 
 /** `path` is a folder path such as "repo/node_modules". */

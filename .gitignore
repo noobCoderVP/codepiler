@@ -44,3 +44,8 @@ next-env.d.ts
 dist
 .env
 seo/
+# local plans
+/docs/performance-plan
+
+# performance test fixture
+/.perf-fixture

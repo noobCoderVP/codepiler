@@ -41,8 +41,9 @@ export function buildRepoTree(paths: string[]): RepoNode[] {
             if (node.type === "file") {
                 filePaths = [node.path];
             } else if (children) {
+                // a loop, not push(...paths): spreading ~100k+ items overflows the call stack
                 for (const child of children) {
-                    filePaths.push(...child.filePaths);
+                    for (const path of child.filePaths) filePaths.push(path);
                 }
             }
 

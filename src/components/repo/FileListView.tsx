@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
@@ -68,6 +69,16 @@ export default function FileListView({
         return { total, max, selectedCount, selectedTokens };
     }, [rows, selected]);
 
+    // only the rows on screen are drawn, so the list stays quick with thousands of files
+    const scrollRef = useRef<HTMLDivElement>(null);
+    // eslint-disable-next-line react-hooks/incompatible-library -- no React Compiler here
+    const virtualizer = useVirtualizer({
+        count: sorted.length,
+        getScrollElement: () => scrollRef.current,
+        estimateSize: () => 46,
+        overscan: 10
+    });
+
     const allSelected = rows.length > 0 && stats.selectedCount === rows.length;
     const someSelected = stats.selectedCount > 0 && !allSelected;
 
@@ -125,93 +136,108 @@ export default function FileListView({
                 })}
             </div>
 
-            <div className="mt-1 flex-1 space-y-0.5 overflow-auto">
-                {sorted.map((row) => {
-                    const isSelected = selected.has(row.path);
-                    const isActive = row.path === (previewPath ?? activePath);
-                    const share = stats.total ? (row.tokens / stats.total) * 100 : 0;
-                    // every path starts with the project folder, so leave it out of the label
-                    const shown =
-                        repoName && row.path.startsWith(`${repoName}/`)
-                            ? row.path.slice(repoName.length + 1)
-                            : row.path;
-                    const slash = shown.lastIndexOf("/");
-                    const name = shown.slice(slash + 1);
-                    const dir = slash > 0 ? shown.slice(0, slash) : "";
+            <div ref={scrollRef} className="mt-1 flex-1 overflow-auto">
+                <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
+                    {virtualizer.getVirtualItems().map((item) => {
+                        const row = sorted[item.index];
+                        const isSelected = selected.has(row.path);
+                        const isActive = row.path === (previewPath ?? activePath);
+                        const share = stats.total ? (row.tokens / stats.total) * 100 : 0;
+                        // every path starts with the project folder, so leave it out of the label
+                        const shown =
+                            repoName && row.path.startsWith(`${repoName}/`)
+                                ? row.path.slice(repoName.length + 1)
+                                : row.path;
+                        const slash = shown.lastIndexOf("/");
+                        const name = shown.slice(slash + 1);
+                        const dir = slash > 0 ? shown.slice(0, slash) : "";
 
-                    return (
-                        <div
-                            key={row.path}
-                            className={`flex items-center gap-3 rounded-lg border px-2 py-2.5 transition-colors md:py-1.5 ${
-                                isActive
-                                    ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                                    : isSelected
-                                      ? "border-transparent bg-[color-mix(in_srgb,var(--accent)_6%,transparent)] hover:bg-[var(--accent-soft)]"
-                                      : "border-transparent hover:bg-[var(--surface-subtle)]"
-                            }`}
-                        >
-                            <Checkbox
-                                checked={isSelected}
-                                label={isSelected ? "Remove from prompt" : "Include in prompt"}
-                                onChange={() => toggle(row.path)}
-                            />
-
-                            <button
-                                onClick={() => showFile(row.path, isSelected)}
-                                title={
-                                    isSelected
-                                        ? `${shown}: jump to this file in the prompt`
-                                        : `${shown}: preview this file`
-                                }
-                                className="min-w-0 flex-1 text-left"
+                        return (
+                            <div
+                                key={row.path}
+                                data-index={item.index}
+                                ref={virtualizer.measureElement}
+                                // the bottom padding keeps the small gap between rows
+                                className="absolute left-0 top-0 w-full pb-0.5"
+                                style={{ transform: `translateY(${item.start}px)` }}
                             >
-                                <span
-                                    className={`block truncate text-sm font-medium hover:text-[var(--accent)] ${
-                                        isSelected
-                                            ? "text-[var(--text-primary)]"
-                                            : "text-[var(--text-secondary)]"
+                                <div
+                                    className={`flex items-center gap-3 rounded-lg border px-2 py-2.5 transition-colors md:py-1.5 ${
+                                        isActive
+                                            ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                                            : isSelected
+                                              ? "border-transparent bg-[color-mix(in_srgb,var(--accent)_6%,transparent)] hover:bg-[var(--accent-soft)]"
+                                              : "border-transparent hover:bg-[var(--surface-subtle)]"
                                     }`}
                                 >
-                                    {name}
-                                </span>
-                                {dir && (
-                                    <span className="block truncate text-xs text-[var(--text-secondary)]">
-                                        {dir}
-                                    </span>
-                                )}
-                            </button>
-
-                            <span className="w-16 shrink-0 text-right text-xs tabular-nums text-[var(--text-secondary)]">
-                                {formatBytes(row.size)}
-                            </span>
-
-                            <span
-                                className="w-24 shrink-0"
-                                title={`${row.tokens.toLocaleString()} tokens · ${share.toFixed(1)}% of shown`}
-                            >
-                                <span
-                                    className={`block text-right text-xs font-semibold tabular-nums ${
-                                        isSelected
-                                            ? "text-[var(--text-primary)]"
-                                            : "text-[var(--text-secondary)]"
-                                    }`}
-                                >
-                                    {formatTokenCount(row.tokens)}
-                                </span>
-                                <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-[var(--surface-subtle)]">
-                                    <span
-                                        className={`block h-full rounded-full ${
-                                            isSelected
-                                                ? "bg-[var(--accent)]"
-                                                : "bg-[var(--text-secondary)] opacity-40"
-                                        }`}
-                                        style={{ width: `${(row.tokens / stats.max) * 100}%` }}
+                                    <Checkbox
+                                        checked={isSelected}
+                                        label={
+                                            isSelected ? "Remove from prompt" : "Include in prompt"
+                                        }
+                                        onChange={() => toggle(row.path)}
                                     />
-                                </span>
-                            </span>
-                        </div>
-                    );
-                })}
+
+                                    <button
+                                        onClick={() => showFile(row.path, isSelected)}
+                                        title={
+                                            isSelected
+                                                ? `${shown}: jump to this file in the prompt`
+                                                : `${shown}: preview this file`
+                                        }
+                                        className="min-w-0 flex-1 text-left"
+                                    >
+                                        <span
+                                            className={`block truncate text-sm font-medium hover:text-[var(--accent)] ${
+                                                isSelected
+                                                    ? "text-[var(--text-primary)]"
+                                                    : "text-[var(--text-secondary)]"
+                                            }`}
+                                        >
+                                            {name}
+                                        </span>
+                                        {dir && (
+                                            <span className="block truncate text-xs text-[var(--text-secondary)]">
+                                                {dir}
+                                            </span>
+                                        )}
+                                    </button>
+
+                                    <span className="w-16 shrink-0 text-right text-xs tabular-nums text-[var(--text-secondary)]">
+                                        {formatBytes(row.size)}
+                                    </span>
+
+                                    <span
+                                        className="w-24 shrink-0"
+                                        title={`${row.tokens.toLocaleString()} tokens · ${share.toFixed(1)}% of shown`}
+                                    >
+                                        <span
+                                            className={`block text-right text-xs font-semibold tabular-nums ${
+                                                isSelected
+                                                    ? "text-[var(--text-primary)]"
+                                                    : "text-[var(--text-secondary)]"
+                                            }`}
+                                        >
+                                            {formatTokenCount(row.tokens)}
+                                        </span>
+                                        <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-[var(--surface-subtle)]">
+                                            <span
+                                                className={`block h-full rounded-full ${
+                                                    isSelected
+                                                        ? "bg-[var(--accent)]"
+                                                        : "bg-[var(--text-secondary)] opacity-40"
+                                                }`}
+                                                style={{
+                                                    width: `${(row.tokens / stats.max) * 100}%`
+                                                }}
+                                            />
+                                        </span>
+                                    </span>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
             </div>
         </div>
     );

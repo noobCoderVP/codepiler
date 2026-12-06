@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import {
     FolderTree,
     Search,
@@ -15,9 +16,12 @@ import { useSelectionStore } from "@/store/selection-store";
 import { useUiStore } from "@/store/ui-store";
 import { useShortcut } from "@/lib/use-shortcut";
 import { filterTreeByQuery, filterTreeByFile } from "@/lib/filter-tree";
+import { flattenTree, folderPaths } from "@/lib/flatten-tree";
 import { getExtension } from "@/lib/paths";
+import { perfEnd, perfReport } from "@/lib/perf";
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
-import TreeNode, { ExpandSignal } from "./TreeNode";
+import { RepoNode } from "@/types/repo";
+import TreeNode from "./TreeNode";
 import FileListView, { FileRow } from "./FileListView";
 import TypeFilter from "./TypeFilter";
 import {
@@ -46,6 +50,13 @@ const VIEW_STORAGE_KEY = "codepiler_explorer_view";
 
 const NO_RANGE: TokenRange = { min: "", max: "" };
 
+/** Projects up to this many files open fully; bigger ones open only their top two levels. */
+const OPEN_ALL_UP_TO = 500;
+
+function defaultOpenFolders(tree: RepoNode[], fileCount: number) {
+    return new Set(folderPaths(tree, fileCount <= OPEN_ALL_UP_TO ? Infinity : 1));
+}
+
 function readSavedView(): View {
     try {
         return localStorage.getItem(VIEW_STORAGE_KEY) === "list" ? "list" : "tree";
@@ -63,7 +74,14 @@ export default function RepoTree() {
     const [types, setTypes] = useState<Set<string>>(new Set());
     const [range, setRange] = useState<TokenRange>(NO_RANGE);
     const [customRange, setCustomRange] = useState(false);
-    const [expandSignal, setExpandSignal] = useState<ExpandSignal>(null);
+    const [openFolders, setOpenFolders] = useState(() => defaultOpenFolders(tree, files.length));
+    const [openFoldersOf, setOpenFoldersOf] = useState(tree);
+    // a new import starts from the default open folders again
+    if (openFoldersOf !== tree) {
+        setOpenFoldersOf(tree);
+        setOpenFolders(defaultOpenFolders(tree, files.length));
+    }
+    const treeScrollRef = useRef<HTMLDivElement>(null);
     // selection before the last bulk action, offered back as "Undo" for a few seconds
     const [undoSelection, setUndoSelection] = useState<string[] | null>(null);
     const searchRef = useRef<HTMLInputElement>(null);
@@ -84,6 +102,18 @@ export default function RepoTree() {
         window.addEventListener(SHOW_LARGEST_EVENT, showLargest);
         return () => window.removeEventListener(SHOW_LARGEST_EVENT, showLargest);
     }, []);
+
+    // performance timing (off unless enabled): a new import has painted after two frames
+    useEffect(() => {
+        if (!files.length) return;
+        const frame = requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+                perfEnd("render");
+                perfReport();
+            })
+        );
+        return () => cancelAnimationFrame(frame);
+    }, [files]);
 
     useEffect(() => {
         if (!undoSelection) return;
@@ -110,7 +140,9 @@ export default function RepoTree() {
     const parsed = parseRange(range);
     const min = view === "list" ? parsed.min : null;
     const max = view === "list" ? parsed.max : null;
-    const q = query.trim().toLowerCase();
+    // filtering follows the typed text a moment behind, so typing stays smooth on big projects
+    const deferredQuery = useDeferredValue(query);
+    const q = deferredQuery.trim().toLowerCase();
     const filtering = q !== "" || types.size > 0 || min !== null || max !== null;
 
     // one rule for "is this file shown", shared by the tree, the list and "Select shown"
@@ -122,16 +154,61 @@ export default function RepoTree() {
     }, [types, tokenMap, min, max]);
 
     const filteredTree = useMemo(
-        () => filterTreeByFile(filterTreeByQuery(tree, query), keep),
-        [tree, query, keep]
+        () => filterTreeByFile(filterTreeByQuery(tree, deferredQuery), keep),
+        [tree, deferredQuery, keep]
     );
+
+    const toggleOpen = useCallback((path: string) => {
+        setOpenFolders((previous) => {
+            const next = new Set(previous);
+            if (!next.delete(path)) next.add(path);
+            return next;
+        });
+    }, []);
+
+    // the tree as the rows to draw; every folder is open while filtering, as it shows matches
+    const treeRows = useMemo(
+        () => flattenTree(filteredTree, filtering ? () => true : (path) => openFolders.has(path)),
+        [filteredTree, filtering, openFolders]
+    );
+
+    // each folder's total over the files shown below it, worked out once instead of per row
+    const folderTokens = useMemo(() => {
+        const totals = new Map<string, number>();
+        const sum = (nodes: RepoNode[]): number => {
+            let total = 0;
+            for (const node of nodes) {
+                if (node.type === "file") {
+                    total += tokenMap[node.path] ?? 0;
+                } else {
+                    const folderTotal = sum(node.children ?? []);
+                    totals.set(node.path, folderTotal);
+                    total += folderTotal;
+                }
+            }
+            return total;
+        };
+        sum(filteredTree);
+        return totals;
+    }, [filteredTree, tokenMap]);
+
+    // only the rows on screen are drawn, so big projects scroll and update quickly
+    // eslint-disable-next-line react-hooks/incompatible-library -- no React Compiler here
+    const treeVirtualizer = useVirtualizer({
+        count: treeRows.length,
+        getScrollElement: () => treeScrollRef.current,
+        estimateSize: () => 34,
+        overscan: 12
+    });
+
+    const lowerPaths = useMemo(() => files.map((f) => f.path.toLowerCase()), [files]);
 
     const rows: FileRow[] = useMemo(
         () =>
             files
-                .filter((f) => (!q || f.path.toLowerCase().includes(q)) && keep(f.path))
+                .filter((f, i) => (!q || lowerPaths[i].includes(q)) && keep(f.path))
                 .map((f) => ({ path: f.path, size: f.size, tokens: tokenMap[f.path] ?? 0 })),
-        [files, q, keep, tokenMap]
+        [files, lowerPaths, q, keep, tokenMap]
     );
 
     // token counts after search and type filters, so the size presets can show live counts
@@ -139,12 +216,12 @@ export default function RepoTree() {
         () =>
             files
                 .filter(
-                    (f) =>
-                        (!q || f.path.toLowerCase().includes(q)) &&
+                    (f, i) =>
+                        (!q || lowerPaths[i].includes(q)) &&
                         (types.size === 0 || types.has(getExtension(f.path)))
                 )
                 .map((f) => tokenMap[f.path] ?? 0),
-        [files, q, types, tokenMap]
+        [files, lowerPaths, q, types, tokenMap]
     );
 
     const shownPaths = useMemo(
@@ -219,7 +296,7 @@ export default function RepoTree() {
                                 <Tooltip content="Expand all folders">
                                     <button
                                         aria-label="Expand all folders"
-                                        onClick={() => setExpandSignal({ open: true })}
+                                        onClick={() => setOpenFolders(new Set(folderPaths(tree)))}
                                         className="btn btn-secondary btn-icon"
                                     >
                                         <ChevronsUpDown size={14} />
@@ -228,7 +305,7 @@ export default function RepoTree() {
                                 <Tooltip content="Collapse all folders">
                                     <button
                                         aria-label="Collapse all folders"
-                                        onClick={() => setExpandSignal({ open: false })}
+                                        onClick={() => setOpenFolders(new Set())}
                                         className="btn btn-secondary btn-icon"
                                     >
                                         <ChevronsDownUp size={14} />
@@ -339,16 +416,36 @@ export default function RepoTree() {
                         onDeselectShown={() => bulkChange("deselectMany")}
                     />
                 ) : (
-                    <div className="flex-1 space-y-1 overflow-auto pr-1">
-                        {filteredTree.map((node) => (
-                            <TreeNode
-                                key={node.path}
-                                node={node}
-                                searchActive={filtering}
-                                tokenMap={tokenMap}
-                                expandSignal={expandSignal}
-                            />
-                        ))}
+                    <div ref={treeScrollRef} className="flex-1 overflow-auto pr-1">
+                        <div
+                            className="relative w-full"
+                            style={{ height: treeVirtualizer.getTotalSize() }}
+                        >
+                            {treeVirtualizer.getVirtualItems().map((item) => {
+                                const { node, depth } = treeRows[item.index];
+                                return (
+                                    <div
+                                        key={node.path}
+                                        data-index={item.index}
+                                        ref={treeVirtualizer.measureElement}
+                                        className="absolute left-0 top-0 w-full"
+                                        style={{ transform: `translateY(${item.start}px)` }}
+                                    >
+                                        <TreeNode
+                                            node={node}
+                                            depth={depth}
+                                            isOpen={filtering || openFolders.has(node.path)}
+                                            onToggleOpen={toggleOpen}
+                                            tokens={
+                                                node.type === "file"
+                                                    ? (tokenMap[node.path] ?? 0)
+                                                    : (folderTokens.get(node.path) ?? 0)
+                                            }
+                                        />
+                                    </div>
+                                );
+                            })}
+                        </div>
                     </div>
                 )}
             </div>

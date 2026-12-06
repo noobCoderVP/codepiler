@@ -37,7 +37,9 @@ export default function OneFileViewer() {
     const files = useRepoStore((s) => s.files);
     const repoName = useRepoStore((s) => s.repoName);
     const tokenMap = useRepoStore((s) => s.tokenMap);
-    const selected = useSelectionStore((s) => s.selected);
+    // Rebuilding the prompt from a large selection is slow, so the viewer follows the selection
+    // in a background render and the tree's checkboxes update at once.
+    const selected = useDeferredValue(useSelectionStore((s) => s.selected));
     const selectMany = useSelectionStore((s) => s.selectMany);
     const activePath = useViewerStore((s) => s.activePath);
     const previewPath = useViewerStore((s) => s.previewPath);

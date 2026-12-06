@@ -127,7 +127,9 @@ async function download(url: string, signal?: AbortSignal) {
 export async function readGitHubRepo(
     input: string,
     onProgress?: OnProgress,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    /** Called with each file kept, as soon as it is downloaded. */
+    onFile?: (file: RepoFile) => void
 ): Promise<ReadResult> {
     const location = parseGitHubUrl(input);
 
@@ -174,6 +176,7 @@ export async function readGitHubRepo(
                     content,
                     size: entry.size ?? content.length
                 };
+                onFile?.(results[index]);
             }
 
             done += 1;

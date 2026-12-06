@@ -30,7 +30,9 @@ async function inflateText(entry: JSZip.JSZipObject) {
 export async function readZipFile(
     file: File,
     onProgress?: OnProgress,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    /** Called with each file kept, as soon as it is read. */
+    onFile?: (file: RepoFile) => void
 ): Promise<ReadResult> {
     // an ArrayBuffer rather than the File itself: JSZip only reads Blobs in browsers
     const zip = await JSZip.loadAsync(await file.arrayBuffer());
@@ -72,7 +74,11 @@ export async function readZipFile(
 
         const { entry, path } = wanted[index];
         const text = await inflateText(entry);
-        if (text) files.push({ path, ...text });
+        if (text) {
+            const repoFile = { path, ...text };
+            files.push(repoFile);
+            onFile?.(repoFile);
+        }
 
         onProgress?.(index + 1, wanted.length);
 

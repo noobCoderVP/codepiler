@@ -1,4 +1,5 @@
-import { FileEntry, isIgnoredDirPath } from "./pre-filter";
+import { createLimiter } from "./concurrency";
+import { FileEntry, isIgnoredDirPath, isSkippedFileName } from "./pre-filter";
 
 // Dropped folders don't appear in DataTransfer.files, so walk them through the
 // (non-standard but universally supported) FileSystemEntry API instead.
@@ -27,17 +28,26 @@ function entryToFile(entry: FileSystemFileEntry) {
     return new Promise<File>((resolve, reject) => entry.file(resolve, reject));
 }
 
+/** Folder listings and file opens in flight at once, so a huge tree doesn't open thousands. */
+const WALK_CONCURRENCY = 32;
+
 // The folders of a level are walked in parallel; results keep the order the browser listed them in.
-async function walk(entry: FileSystemEntry): Promise<FileEntry[]> {
+async function walk(
+    entry: FileSystemEntry,
+    run: ReturnType<typeof createLimiter>
+): Promise<FileEntry[]> {
     const path = entry.fullPath.replace(/^\/+/, "");
 
     if (entry.isFile) {
-        return [{ file: await entryToFile(entry as FileSystemFileEntry), path }];
+        // pre-filtering drops these anyway; skipping them here saves opening the file
+        if (isSkippedFileName(entry.name, path.split("/").at(-2))) return [];
+        return [{ file: await run(() => entryToFile(entry as FileSystemFileEntry)), path }];
     }
 
     if (entry.isDirectory && !isIgnoredDirPath(path)) {
-        const children = await readAllEntries((entry as FileSystemDirectoryEntry).createReader());
-        return (await Promise.all(children.map(walk))).flat();
+        const reader = (entry as FileSystemDirectoryEntry).createReader();
+        const children = await run(() => readAllEntries(reader));
+        return (await Promise.all(children.map((child) => walk(child, run)))).flat();
     }
 
     return [];
@@ -52,5 +62,6 @@ export function getDroppedEntries(dataTransfer: DataTransfer) {
 }
 
 export async function readDroppedEntries(entries: FileSystemEntry[]) {
-    return (await Promise.all(entries.map(walk))).flat();
+    const run = createLimiter(WALK_CONCURRENCY);
+    return (await Promise.all(entries.map((entry) => walk(entry, run)))).flat();
 }
