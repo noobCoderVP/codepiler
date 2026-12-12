@@ -3,7 +3,7 @@
 import { DragEvent, useEffect, useState } from "react";
 import { isEditorDrag, readTabDrag, TREE_DRAG_TYPE } from "@/lib/drag-types";
 import { GroupId, MAX_GROUPS } from "@/lib/editor-groups";
-import { useMonacoStatus } from "@/lib/monaco-setup";
+import { getMonaco, useMonacoStatus } from "@/lib/monaco-setup";
 import {
     focusGroup,
     moveTabToGroup,
@@ -29,6 +29,21 @@ type Zone = "center" | "split";
 
 /** A dragged file or tab dropped on this much of a group's right side opens a new group. */
 const SPLIT_ZONE = 0.3;
+
+/** The code editor the user is working in: the one shown in the active group, if any. */
+export function activeCodeEditor() {
+    const group = useEditorStore.getState().activeGroup;
+    return getMonaco()
+        ?.editor.getEditors()
+        .find((editor) => {
+            const pane = editor.getContainerDomNode().closest("[data-pane]");
+            return (
+                pane !== null &&
+                !pane.classList.contains("hidden") &&
+                pane.closest(`[data-editor-group="${group}"]`) !== null
+            );
+        });
+}
 
 /** Moves keyboard focus into a group's visible editor, e.g. after Alt+1. */
 export function focusEditorGroup(group: GroupId) {

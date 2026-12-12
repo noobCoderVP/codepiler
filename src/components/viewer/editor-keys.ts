@@ -2,6 +2,9 @@ import type * as Monaco from "monaco-editor";
 import { closeActiveTab, cycleTabs } from "@/store/editor-store";
 import { COPY_PROMPT_EVENT } from "./useExport";
 
+/** Dispatched on window to open the command palette. */
+export const OPEN_COMMANDS_EVENT = "codepiler:open-commands";
+
 /**
  * Workspace shortcuts the code editor would otherwise keep for itself: Ctrl/⌘+Enter
  * (insert a line below), Alt+W (match whole word, still on the find box's button) and
@@ -19,4 +22,6 @@ export function bindWorkspaceKeys(
     editor.addCommand(KeyMod.Alt | KeyCode.KeyW, closeActiveTab);
     editor.addCommand(KeyMod.Alt | KeyCode.PageDown, () => cycleTabs(1));
     editor.addCommand(KeyMod.Alt | KeyCode.PageUp, () => cycleTabs(-1));
+    // F1 is the editor's own command list; the workspace's has these and more
+    editor.addCommand(KeyCode.F1, () => window.dispatchEvent(new Event(OPEN_COMMANDS_EVENT)));
 }

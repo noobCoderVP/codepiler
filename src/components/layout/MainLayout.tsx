@@ -16,6 +16,7 @@ import MobileWorkspace from "./MobileWorkspace";
 import AppTutorial from "../app/AppTutorial";
 import RepoExplorer from "../repo/RepoExplorer";
 import { REVEAL_EVENT, SHOW_LARGEST_EVENT } from "../repo/RepoTree";
+import { OPEN_SEARCH_EVENT } from "../repo/SearchPanel";
 import OneFileViewer from "../viewer/OneFileViewer";
 
 import { NARROW, useMediaQuery } from "@/lib/use-media-query";
@@ -97,7 +98,9 @@ function SideBySideWorkspace() {
         window.addEventListener(TOGGLE_EXPLORER_EVENT, onToggle);
         window.addEventListener(SHOW_LARGEST_EVENT, onShowLargest);
         window.addEventListener(REVEAL_EVENT, onReveal);
+        window.addEventListener(OPEN_SEARCH_EVENT, onShowLargest);
         return () => {
+            window.removeEventListener(OPEN_SEARCH_EVENT, onShowLargest);
             window.removeEventListener(TOGGLE_EXPLORER_EVENT, onToggle);
             window.removeEventListener(SHOW_LARGEST_EVENT, onShowLargest);
             window.removeEventListener(REVEAL_EVENT, onReveal);

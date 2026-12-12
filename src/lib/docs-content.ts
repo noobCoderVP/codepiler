@@ -168,6 +168,14 @@ export const docsPages: DocPage[] = [
                 ]
             },
             {
+                id: "search-in-files",
+                heading: "Search in files and commands",
+                body: [
+                    "Ctrl/⌘+Shift+F, or the Search tab at the top of the file panel, searches the text of every imported file, including your edits. The buttons in the box match case, match whole words only, or treat the query as a regular expression. Results are grouped by file; click one to open the file with the match selected, tick a file's box to add it to the prompt, or click Add all to prompt to add every file with a match.",
+                    "In Go to file (Ctrl/⌘+P), start with > to run a command, such as Split right or Toggle minimap, with : and a number to go to a line, or with @ to jump to a function or class in the open file. Ctrl/⌘+Shift+P or F1 opens the command list directly, and Ctrl/⌘+Shift+O the list of symbols."
+                ]
+            },
+            {
                 id: "prompt-from-editor",
                 heading: "Building the prompt from the editor",
                 body: [
@@ -278,6 +286,9 @@ export const docsPages: DocPage[] = [
                     "Ctrl/⌘+\\: open the current file in a second editor group beside it.",
                     "Alt+1 / Alt+2: move to the left or right editor group.",
                     "F12 in the Prompt tab: open the file under the cursor at the same line.",
+                    "Ctrl/⌘+Shift+F: search the text of every file.",
+                    "Ctrl/⌘+Shift+P or F1: run a command.",
+                    "Ctrl/⌘+Shift+O: go to a function or class in the open file.",
                     "Ctrl/⌘+F, Ctrl/⌘+H, Ctrl/⌘+G: find, replace and go to a line in the editor.",
                     "/: jump to the file search.",
                     "Esc: close a dialog."

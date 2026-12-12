@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { CircleHelp, PanelLeft } from "lucide-react";
@@ -21,6 +21,8 @@ import {
 export const TOGGLE_EXPLORER_EVENT = "codepiler:toggle-explorer";
 /** Dispatched on window to start the guided tour. */
 export const START_TUTORIAL_EVENT = "codepiler:start-tutorial";
+/** Dispatched on window to show the keyboard shortcuts. */
+export const SHOW_SHORTCUTS_EVENT = "codepiler:show-shortcuts";
 
 /** The workspace's own slim bar: the marketing header is too tall for a full-screen tool. */
 export default function AppHeader() {
@@ -29,6 +31,11 @@ export default function AppHeader() {
     const mod = useModKey();
 
     useShortcut("?", () => setShortcutsOpen(true));
+    useEffect(() => {
+        const show = () => setShortcutsOpen(true);
+        window.addEventListener(SHOW_SHORTCUTS_EVENT, show);
+        return () => window.removeEventListener(SHOW_SHORTCUTS_EVENT, show);
+    }, []);
 
     return (
         <header className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-3">

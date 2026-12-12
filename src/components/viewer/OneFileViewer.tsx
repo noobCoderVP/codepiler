@@ -83,7 +83,8 @@ export default function OneFileViewer() {
     const [tokens, setTokens] = useState<number | null>(null);
     const [showPromptEditor, setShowPromptEditor] = useState(false);
     const [exportedContent, setExportedContent] = useState<string | null>(null);
-    const [quickOpen, setQuickOpen] = useState(false);
+    // what Go to file starts with when open: "" for files, ">" for commands; null when closed
+    const [quickOpen, setQuickOpen] = useState<string | null>(null);
 
     const selectedFiles = useMemo(() => {
         return files.filter((file) => selected.has(file.path));
@@ -226,7 +227,7 @@ export default function OneFileViewer() {
         return () => window.removeEventListener(COPY_PROMPT_EVENT, onCopy);
     }, [canCopy]);
 
-    useEditorShortcuts({ onQuickOpen: () => setQuickOpen(true) });
+    useEditorShortcuts({ onQuickOpen: (text = "") => setQuickOpen(text) });
 
     // A closed file's model, with its undo history, is let go once no group shows it; after
     // React has moved the editors off it.
@@ -279,7 +280,7 @@ export default function OneFileViewer() {
     const actions = (
         <>
             <button
-                onClick={() => setQuickOpen(true)}
+                onClick={() => setQuickOpen("")}
                 aria-label={`Go to file (${mod}+P)`}
                 title={`Go to file (${mod}+P)`}
                 className="btn btn-ghost btn-icon h-7 w-7"
@@ -459,7 +460,11 @@ export default function OneFileViewer() {
                 tokens={activeTab ? (tokenMap[activeTab] ?? null) : tokens}
             />
 
-            <QuickOpen open={quickOpen} onOpenChange={setQuickOpen} />
+            <QuickOpen
+                open={quickOpen !== null}
+                initialQuery={quickOpen ?? ""}
+                onOpenChange={(open) => !open && setQuickOpen(null)}
+            />
         </div>
     );
 }
