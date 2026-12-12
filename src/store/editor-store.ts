@@ -14,7 +14,7 @@ import {
     showPromptTab,
     splitRight as splitRightIn
 } from "@/lib/editor-groups";
-import { TabState } from "@/lib/tabs";
+import { changesTabId, compareTabId, tabFile, TabState } from "@/lib/tabs";
 import { countTokensBatch } from "@/lib/token-count";
 import { clearViewStates } from "@/lib/view-states";
 import { useRepoStore } from "./repo-store";
@@ -22,10 +22,14 @@ import { useViewerStore } from "./viewer-store";
 
 /**
  * Editor groups, plus `tabs`, `activeTab` and `previewTab`: a copy of the active group's,
- * for the places that only care about the editor the user is working in.
+ * for the places that only care about the editor the user is working in. `activeFile` is
+ * the file its active tab is about, also when that tab compares files.
  */
 type EditorState = GroupsState &
     TabState & {
+        activeFile: string | null;
+        /** A file picked with Select for Compare, waiting for the file to compare it with. */
+        compareCandidate: string | null;
         /** The content each edited file had when it was imported, by path. */
         originals: Record<string, string>;
         /** A place to show once its file's editor is ready, set by openFileAt. */
@@ -35,15 +39,20 @@ type EditorState = GroupsState &
 /** Text to select and scroll to in a file: `length` characters from line, column (from 1). */
 export type Reveal = { path: string; line: number; column: number; length: number };
 
-const withMirror = (state: GroupsState): GroupsState & TabState => ({
-    groups: state.groups,
-    activeGroup: state.activeGroup,
-    promptGroup: state.promptGroup,
-    ...state.groups[state.activeGroup]
-});
+const withMirror = (state: GroupsState) => {
+    const active = state.groups[state.activeGroup];
+    return {
+        groups: state.groups,
+        activeGroup: state.activeGroup,
+        promptGroup: state.promptGroup,
+        ...active,
+        activeFile: tabFile(active?.activeTab ?? null)
+    };
+};
 
 export const useEditorStore = create<EditorState>(() => ({
     ...withMirror(ONE_GROUP),
+    compareCandidate: null,
     originals: {},
     pendingReveal: null
 }));
@@ -135,6 +144,20 @@ export const moveTabToGroup = (path: string, from: GroupId, to: GroupId, index?:
 export const movePrompt = (to: GroupId) => setGroups((state) => movePromptIn(state, to));
 export const focusGroup = (group: GroupId) => setGroups((state) => focusGroupIn(state, group));
 
+/** Opens a tab showing an edited file next to how it was imported. */
+export const openChanges = (path: string) => openFile(changesTabId(path), { pin: true });
+
+export const selectForCompare = (path: string) =>
+    useEditorStore.setState({ compareCandidate: path });
+
+/** Opens a tab comparing the file picked with Select for Compare (left) with `path` (right). */
+export function compareWith(path: string) {
+    const { compareCandidate } = useEditorStore.getState();
+    if (!compareCandidate || compareCandidate === path) return;
+    useEditorStore.setState({ compareCandidate: null });
+    openFile(compareTabId(compareCandidate, path), { pin: true });
+}
+
 /** Edits wait this long after the last keystroke before the prompt is rebuilt with them. */
 const EDIT_DELAY_MS = 250;
 const pendingEdits = new Map<string, { content: string; timer: ReturnType<typeof setTimeout> }>();
@@ -197,5 +220,10 @@ export function resetEditor() {
     for (const { timer } of pendingEdits.values()) clearTimeout(timer);
     pendingEdits.clear();
     clearViewStates();
-    useEditorStore.setState({ ...withMirror(ONE_GROUP), originals: {}, pendingReveal: null });
+    useEditorStore.setState({
+        ...withMirror(ONE_GROUP),
+        compareCandidate: null,
+        originals: {},
+        pendingReveal: null
+    });
 }

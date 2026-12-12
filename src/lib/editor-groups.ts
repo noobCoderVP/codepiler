@@ -1,4 +1,4 @@
-import { closeTabs, cycleTab, moveTab, NO_TABS, openTab, pinTab, TabState } from "./tabs";
+import { closeTabs, cycleTab, moveTab, NO_TABS, openTab, pinTab, TabState, tabPaths } from "./tabs";
 
 /**
  * Editor groups: up to two tab rows side by side. The Prompt tab belongs to one group
@@ -174,7 +174,7 @@ export function restoreGroups(saved: GroupsState, exists: (path: string) => bool
     const groups = (Array.isArray(saved?.groups) ? saved.groups : [])
         .slice(0, MAX_GROUPS)
         .map((group) => {
-            const tabs = (group.tabs ?? []).filter(exists);
+            const tabs = (group.tabs ?? []).filter((id) => tabPaths(id).every(exists));
             const activeTab =
                 group.activeTab && tabs.includes(group.activeTab)
                     ? group.activeTab
@@ -193,7 +193,7 @@ export function restoreGroups(saved: GroupsState, exists: (path: string) => bool
     });
 }
 
-/** Every file open in any group. */
+/** Every file shown in any group, in a tab of its own or a comparison. */
 export function openPaths(state: GroupsState): Set<string> {
-    return new Set(state.groups.flatMap((group) => group.tabs));
+    return new Set(state.groups.flatMap((group) => group.tabs.flatMap(tabPaths)));
 }

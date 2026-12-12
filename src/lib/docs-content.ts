@@ -197,6 +197,15 @@ export const docsPages: DocPage[] = [
                 ]
             },
             {
+                id: "compare",
+                heading: "Compare your edits, or two files",
+                body: [
+                    "Click Changes above an edited file, or choose Show changes in its tab's or file tree menu, to see the file as it was imported next to your edited version, with every change highlighted. You can keep editing on the right; the arrows above step through the changes, and Revert all puts back the imported text.",
+                    "To compare any two files, right-click the first one in the file tree or on its tab and choose Select for compare, then right-click the second and choose Compare with followed by the first file's name. Both sides can be edited, and edits go into the prompt as usual.",
+                    "In a narrow window, the two versions are shown in one column, with removed lines above the lines that replace them."
+                ]
+            },
+            {
                 id: "filters",
                 heading: "Search and filters",
                 body: [

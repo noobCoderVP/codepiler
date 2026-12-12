@@ -258,9 +258,9 @@ export default function RepoTree() {
     useEffect(() => {
         if (!follow) return;
         const reveal = (path: string | null) => path && revealInTree(path, { quiet: true });
-        reveal(useEditorStore.getState().activeTab);
+        reveal(useEditorStore.getState().activeFile);
         return useEditorStore.subscribe((state, prev) => {
-            if (state.activeTab !== prev.activeTab) reveal(state.activeTab);
+            if (state.activeFile !== prev.activeFile) reveal(state.activeFile);
         });
     }, [follow]);
 

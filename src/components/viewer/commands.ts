@@ -5,6 +5,8 @@ import type { ViewerFormat } from "@/lib/viewer-formatters";
 import {
     closeActiveTab,
     closeAllTabs,
+    compareWith,
+    openChanges,
     showPrompt,
     splitRight,
     useEditorStore
@@ -16,6 +18,7 @@ import {
     toggleWordWrap,
     useUiStore
 } from "@/store/ui-store";
+import { pickForCompare } from "./CompareMenuItems";
 import { activeCodeEditor, focusEditorGroup } from "./EditorGroup";
 import { COPY_PROMPT_EVENT } from "./useExport";
 
@@ -48,6 +51,7 @@ const FORMATS: [ViewerFormat, string][] = [
 ];
 
 export function getCommands(mod: string): Command[] {
+    const { activeFile, compareCandidate, originals } = useEditorStore.getState();
     const commands: Command[] = [
         {
             id: "copy-prompt",
@@ -103,9 +107,27 @@ export function getCommands(mod: string): Command[] {
             title: "Show open file in file tree",
             available: hasFile,
             run: () => {
-                const path = useEditorStore.getState().activeTab;
+                const path = useEditorStore.getState().activeFile;
                 if (path) revealInTree(path);
             }
+        },
+        {
+            id: "show-changes",
+            title: "Show changes in the open file",
+            available: () => activeFile !== null && activeFile in originals,
+            run: () => activeFile && openChanges(activeFile)
+        },
+        {
+            id: "select-for-compare",
+            title: "Select the open file for compare",
+            available: hasFile,
+            run: () => activeFile && pickForCompare(activeFile)
+        },
+        {
+            id: "compare-with",
+            title: `Compare the open file with ${compareCandidate?.split("/").pop() ?? "…"}`,
+            available: () => !!compareCandidate && !!activeFile && compareCandidate !== activeFile,
+            run: () => activeFile && compareWith(activeFile)
         },
         {
             id: "follow",

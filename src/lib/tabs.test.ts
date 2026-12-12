@@ -7,7 +7,12 @@ import {
     openTab,
     pinTab,
     TabState,
-    tabLabels
+    changesTabId,
+    compareTabId,
+    parseTabId,
+    tabFile,
+    tabLabels,
+    tabPaths
 } from "./tabs";
 
 const state = (tabs: string[], activeTab: string | null, previewTab: string | null = null) =>
@@ -133,6 +138,34 @@ describe("tabLabels", () => {
         expect(tabLabels(["app/index.ts", "app/src/index.ts"])).toEqual({
             "app/index.ts": { name: "index.ts", detail: "app" },
             "app/src/index.ts": { name: "index.ts", detail: "…/src" }
+        });
+    });
+});
+
+describe("tab ids", () => {
+    it("reads back what each id was made from", () => {
+        expect(parseTabId("src/a.ts")).toEqual({ kind: "file", path: "src/a.ts" });
+        expect(parseTabId(changesTabId("src/a.ts"))).toEqual({ kind: "changes", path: "src/a.ts" });
+        expect(parseTabId(compareTabId("a.ts", "lib/b.ts"))).toEqual({
+            kind: "compare",
+            left: "a.ts",
+            right: "lib/b.ts"
+        });
+    });
+
+    it("gives the files a tab shows, and the one it is about", () => {
+        expect(tabPaths(compareTabId("a", "b"))).toEqual(["a", "b"]);
+        expect(tabPaths(changesTabId("a"))).toEqual(["a"]);
+        expect(tabFile(compareTabId("a", "b"))).toBe("b");
+        expect(tabFile(changesTabId("a"))).toBe("a");
+        expect(tabFile("a")).toBe("a");
+        expect(tabFile(null)).toBeNull();
+    });
+
+    it("labels changes and comparisons by their files' names", () => {
+        expect(tabLabels([changesTabId("src/a.ts"), compareTabId("x/a.ts", "y/b.ts")])).toEqual({
+            [changesTabId("src/a.ts")]: { name: "a.ts", detail: "changes" },
+            [compareTabId("x/a.ts", "y/b.ts")]: { name: "a.ts ↔ b.ts", detail: "" }
         });
     });
 });

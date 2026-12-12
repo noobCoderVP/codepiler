@@ -36,7 +36,7 @@ export default function FileListView({
 }) {
     const selected = useSelectionStore((s) => s.selected);
     const toggle = useSelectionStore((s) => s.toggle);
-    const activeTab = useEditorStore((s) => s.activeTab);
+    const activeFile = useEditorStore((s) => s.activeFile);
     const repoName = useRepoStore((s) => s.repoName);
 
     const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({
@@ -141,7 +141,7 @@ export default function FileListView({
                     {virtualizer.getVirtualItems().map((item) => {
                         const row = sorted[item.index];
                         const isSelected = selected.has(row.path);
-                        const isActive = row.path === activeTab;
+                        const isActive = row.path === activeFile;
                         const share = stats.total ? (row.tokens / stats.total) * 100 : 0;
                         // every path starts with the project folder, so leave it out of the label
                         const shown =

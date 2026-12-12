@@ -36,3 +36,12 @@ export async function copyForPrompt(path: string, range?: LineRange) {
         description: `≈ ${formatTokenCount(tokens)} tokens, with its path as a header.`
     });
 }
+
+export async function copyPath(path: string) {
+    try {
+        await navigator.clipboard.writeText(path);
+        toast({ key: "copy-path", title: "Path copied", description: path });
+    } catch {
+        toast({ key: "copy-path", tone: "error", title: "Couldn't copy the path" });
+    }
+}

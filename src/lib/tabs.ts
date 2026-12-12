@@ -1,6 +1,6 @@
 /**
- * Open editor tabs. The Prompt tab is always there and isn't listed: `activeTab` is null
- * while it is shown. At most one tab is temporary (`previewTab`): opening another file
+ * Open editor tabs, by id: a file's path, or an id from diffTabId or compareTabId. The Prompt
+ * tab is always there and isn't listed: `activeTab` is null while it is shown. At most one tab is temporary (`previewTab`): opening another file
  * replaces it, and double-clicking or editing it keeps it open.
  */
 export type TabState = {
@@ -10,6 +10,37 @@ export type TabState = {
 };
 
 export const NO_TABS: TabState = { tabs: [], activeTab: null, previewTab: null };
+
+/** What a tab shows: a file, a file's changes since it was imported, or two files side by side. */
+export type TabKind =
+    | { kind: "file"; path: string }
+    | { kind: "changes"; path: string }
+    | { kind: "compare"; left: string; right: string };
+
+// paths never contain "\0", so these ids can't be mistaken for a file's path
+export const changesTabId = (path: string) => `\0changes\0${path}`;
+export const compareTabId = (left: string, right: string) => `\0compare\0${left}\0${right}`;
+
+export function parseTabId(id: string): TabKind {
+    if (!id.startsWith("\0")) return { kind: "file", path: id };
+    const [, kind, first = "", second] = id.split("\0");
+    return kind === "compare" && second !== undefined
+        ? { kind: "compare", left: first, right: second }
+        : { kind: "changes", path: first };
+}
+
+/** The files a tab shows. */
+export function tabPaths(id: string): string[] {
+    const tab = parseTabId(id);
+    return tab.kind === "compare" ? [tab.left, tab.right] : [tab.path];
+}
+
+/** The file a tab is about: its own, or for a comparison the one on the right. */
+export function tabFile(id: string | null): string | null {
+    if (id === null) return null;
+    const paths = tabPaths(id);
+    return paths[paths.length - 1];
+}
 
 /** Shows `path`, opening it next to the active tab or in place of the temporary tab. */
 export function openTab(state: TabState, path: string, pin = false): TabState {
@@ -78,18 +109,29 @@ export function cycleTab(state: TabState, step: number): TabState {
     return { ...state, activeTab: next };
 }
 
+const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+
 /**
  * Labels for tabs: the file name, plus as much of its folder as tells apart files with the
- * same name, like "index.ts" with "src/a" and "src/b".
+ * same name, like "index.ts" with "src/a" and "src/b". A comparison shows both names.
  */
-export function tabLabels(paths: string[]): Record<string, { name: string; detail: string }> {
+export function tabLabels(ids: string[]): Record<string, { name: string; detail: string }> {
+    const labels: Record<string, { name: string; detail: string }> = {};
+    const paths: string[] = [];
+    for (const id of ids) {
+        const tab = parseTabId(id);
+        if (tab.kind === "file") paths.push(id);
+        else if (tab.kind === "changes")
+            labels[id] = { name: fileName(tab.path), detail: "changes" };
+        else labels[id] = { name: `${fileName(tab.left)} ↔ ${fileName(tab.right)}`, detail: "" };
+    }
+
     const byName = new Map<string, string[]>();
     for (const path of paths) {
         const name = path.slice(path.lastIndexOf("/") + 1);
         byName.set(name, [...(byName.get(name) ?? []), path]);
     }
 
-    const labels: Record<string, { name: string; detail: string }> = {};
     for (const [name, group] of byName) {
         const folders = group.map((path) => path.split("/").slice(0, -1));
         const longest = Math.max(...folders.map((parts) => parts.length));

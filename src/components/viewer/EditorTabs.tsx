@@ -9,7 +9,7 @@ import {
     useRef,
     useState
 } from "react";
-import { FileStack, X } from "lucide-react";
+import { FileStack, GitCompareArrows, X } from "lucide-react";
 import {
     ContextMenu,
     ContextMenuContent,
@@ -20,7 +20,7 @@ import {
 import { readTabDrag, TAB_DRAG_TYPE, TabDrag, TREE_DRAG_TYPE } from "@/lib/drag-types";
 import { GroupId, MAX_GROUPS } from "@/lib/editor-groups";
 import { getFileIcon } from "@/lib/file-icons";
-import { tabLabels } from "@/lib/tabs";
+import { parseTabId, tabFile, tabLabels, tabPaths } from "@/lib/tabs";
 import {
     closeAllTabs,
     closeOtherTabs,
@@ -37,9 +37,9 @@ import {
     useEditorStore
 } from "@/store/editor-store";
 import { useSelectionStore } from "@/store/selection-store";
-import { toast } from "@/store/toast-store";
 import { revealInTree } from "@/components/repo/RepoTree";
-import { copyForPrompt } from "./copy-for-prompt";
+import CompareMenuItems from "./CompareMenuItems";
+import { copyForPrompt, copyPath } from "./copy-for-prompt";
 
 type Props = {
     group: GroupId;
@@ -278,15 +278,9 @@ function FileTab({
     const inPrompt = useSelectionStore((s) => s.selected.has(path));
     const toggle = useSelectionStore((s) => s.toggle);
     const other = (1 - group) as GroupId;
-
-    const copyPath = async () => {
-        try {
-            await navigator.clipboard.writeText(path);
-            toast({ key: "copy-path", title: "Path copied", description: path });
-        } catch {
-            toast({ key: "copy-path", tone: "error", title: "Couldn't copy the path" });
-        }
-    };
+    // `path` is the tab's id: a file's path, unless the tab compares files
+    const isFile = parseTabId(path).kind === "file";
+    const shown = tabPaths(path).join(" ↔ ");
 
     return (
         <ContextMenu>
@@ -295,7 +289,7 @@ function FileTab({
                     role="tab"
                     aria-selected={active}
                     tabIndex={active ? 0 : -1}
-                    title={`${path}${temporary ? " (temporary: double-click to keep it open)" : ""}`}
+                    title={`${shown}${temporary ? " (temporary: double-click to keep it open)" : ""}`}
                     draggable
                     onClick={() => openFile(path, { group })}
                     onDoubleClick={() => keepTabOpen(path)}
@@ -316,7 +310,10 @@ function FileTab({
                     {dropBefore && <span className="editor-tab-drop left-0" />}
                     {dropAfter && <span className="editor-tab-drop right-0" />}
 
-                    {createElement(getFileIcon(name), { size: 13, className: "shrink-0" })}
+                    {createElement(isFile ? getFileIcon(name) : GitCompareArrows, {
+                        size: 13,
+                        className: "shrink-0"
+                    })}
                     <span className={`truncate ${temporary ? "italic" : ""}`}>{name}</span>
                     {detail && (
                         <span className="truncate text-[11px] text-[var(--text-secondary)]">
@@ -378,19 +375,28 @@ function FileTab({
                 {temporary && (
                     <ContextMenuItem onSelect={() => keepTabOpen(path)}>Keep open</ContextMenuItem>
                 )}
-                <ContextMenuItem onSelect={() => toggle(path)}>
-                    {inPrompt ? "Remove from prompt" : "Add to prompt"}
-                </ContextMenuItem>
-                {inPrompt && (
-                    <ContextMenuItem onSelect={() => showPrompt(path)}>
-                        Show in prompt
-                    </ContextMenuItem>
+                {isFile && (
+                    <>
+                        <ContextMenuItem onSelect={() => toggle(path)}>
+                            {inPrompt ? "Remove from prompt" : "Add to prompt"}
+                        </ContextMenuItem>
+                        {inPrompt && (
+                            <ContextMenuItem onSelect={() => showPrompt(path)}>
+                                Show in prompt
+                            </ContextMenuItem>
+                        )}
+                        <ContextMenuSeparator />
+                        <CompareMenuItems path={path} />
+                        <ContextMenuSeparator />
+                        <ContextMenuItem onSelect={() => void copyForPrompt(path)}>
+                            Copy file with its path
+                        </ContextMenuItem>
+                        <ContextMenuItem onSelect={() => void copyPath(path)}>
+                            Copy path
+                        </ContextMenuItem>
+                    </>
                 )}
-                <ContextMenuItem onSelect={() => void copyForPrompt(path)}>
-                    Copy file with its path
-                </ContextMenuItem>
-                <ContextMenuItem onSelect={() => void copyPath()}>Copy path</ContextMenuItem>
-                <ContextMenuItem onSelect={() => revealInTree(path)}>
+                <ContextMenuItem onSelect={() => revealInTree(tabFile(path) ?? path)}>
                     Show in file tree
                 </ContextMenuItem>
             </ContextMenuContent>

@@ -13,6 +13,7 @@ import {
     showPromptTab,
     splitRight
 } from "./editor-groups";
+import { changesTabId, compareTabId } from "./tabs";
 
 const tabs = (list: string[], activeTab: string | null, previewTab: string | null = null) => ({
     tabs: list,
@@ -184,6 +185,15 @@ describe("restoreGroups", () => {
         });
     });
 
+    it("drops a comparison when either of its files is gone", () => {
+        const saved: GroupsState = {
+            groups: [tabs([compareTabId("a", "gone"), changesTabId("a")], null)],
+            activeGroup: 0,
+            promptGroup: 0
+        };
+        expect(restoreGroups(saved, exists).groups[0].tabs).toEqual([changesTabId("a")]);
+    });
+
     it("falls back to one empty group for unreadable data", () => {
         expect(restoreGroups(undefined as unknown as GroupsState, exists)).toEqual(ONE_GROUP);
     });
@@ -208,5 +218,10 @@ describe("other helpers", () => {
     it("lists files open in any group once", () => {
         const state = splitRight(oneGroup, "b");
         expect([...openPaths(state)]).toEqual(["a", "b"]);
+    });
+
+    it("counts both files of a comparison as open", () => {
+        const state = openIn(oneGroup, 0, compareTabId("c", "d"));
+        expect([...openPaths(state)]).toEqual(["a", "b", "c", "d"]);
     });
 });

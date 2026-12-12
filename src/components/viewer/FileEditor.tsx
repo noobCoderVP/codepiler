@@ -3,7 +3,7 @@
 import { createElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Editor, { OnMount } from "@monaco-editor/react";
 import type * as Monaco from "monaco-editor";
-import { Check, ChevronRight, Columns2, Plus, RotateCcw } from "lucide-react";
+import { Check, ChevronRight, Columns2, GitCompareArrows, Plus, RotateCcw } from "lucide-react";
 import type { GroupId } from "@/lib/editor-groups";
 import { getFileIcon } from "@/lib/file-icons";
 import {
@@ -21,6 +21,7 @@ import {
     clearPendingReveal,
     editFile,
     flushEdits,
+    openChanges,
     showPrompt,
     splitRight,
     useEditorStore
@@ -224,6 +225,14 @@ export default function FileEditor({ path, group }: { path: string; group: Group
                         >
                             <RotateCcw size={12} />
                             Revert
+                        </button>
+                        <button
+                            onClick={() => openChanges(path)}
+                            title="See your changes next to the file as it was imported"
+                            className="flex items-center gap-1 font-semibold text-[var(--accent)] hover:underline"
+                        >
+                            <GitCompareArrows size={12} />
+                            Changes
                         </button>
                     </span>
                 )}

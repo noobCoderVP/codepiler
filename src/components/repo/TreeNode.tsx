@@ -3,8 +3,17 @@
 import { createElement, memo } from "react";
 import { ChevronRight, ChevronDown, Folder } from "lucide-react";
 import { useSelectionStore } from "@/store/selection-store";
-import { openFile, useEditorStore } from "@/store/editor-store";
+import { openFile, splitRight, useEditorStore } from "@/store/editor-store";
 import Checkbox from "@/components/ui/checkbox";
+import {
+    ContextMenu,
+    ContextMenuContent,
+    ContextMenuItem,
+    ContextMenuSeparator,
+    ContextMenuTrigger
+} from "@/components/ui/context-menu";
+import CompareMenuItems from "@/components/viewer/CompareMenuItems";
+import { copyForPrompt, copyPath } from "@/components/viewer/copy-for-prompt";
 import { TREE_DRAG_TYPE } from "@/lib/drag-types";
 import { getFileIcon } from "@/lib/file-icons";
 import { formatTokenCount } from "@/lib/token-utils";
@@ -25,7 +34,7 @@ type Props = {
 const TreeNode = memo(function TreeNode({ node, depth, isOpen, onToggleOpen, tokens }: Props) {
     const toggle = useSelectionStore((s) => s.toggle);
     const toggleMany = useSelectionStore((s) => s.toggleMany);
-    const isActiveFile = useEditorStore((s) => node.type === "file" && node.path === s.activeTab);
+    const isActiveFile = useEditorStore((s) => node.type === "file" && node.path === s.activeFile);
     const edited = useEditorStore((s) => node.type === "file" && node.path in s.originals);
     const range = useSelectionStore((s) =>
         node.type === "file" ? s.ranges[node.path] : undefined
@@ -44,7 +53,7 @@ const TreeNode = memo(function TreeNode({ node, depth, isOpen, onToggleOpen, tok
     const checked = selectedCount === filePaths.length && filePaths.length > 0;
     const indeterminate = selectedCount > 0 && selectedCount < filePaths.length;
 
-    return (
+    const row = (
         <div
             className={`flex items-center gap-1.5 rounded-md px-2 py-2.5 text-[13px] transition-colors md:py-1 ${
                 isActiveFile ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--surface-subtle)]"
@@ -147,6 +156,34 @@ const TreeNode = memo(function TreeNode({ node, depth, isOpen, onToggleOpen, tok
                 </button>
             )}
         </div>
+    );
+
+    if (node.type !== "file") return row;
+    return (
+        <ContextMenu>
+            <ContextMenuTrigger asChild>{row}</ContextMenuTrigger>
+            <ContextMenuContent>
+                <ContextMenuItem onSelect={() => openFile(node.path, { pin: true })}>
+                    Open
+                </ContextMenuItem>
+                <ContextMenuItem onSelect={() => splitRight(node.path)}>
+                    Open to the side
+                </ContextMenuItem>
+                <ContextMenuSeparator />
+                <ContextMenuItem onSelect={() => toggle(node.path)}>
+                    {checked ? "Remove from prompt" : "Add to prompt"}
+                </ContextMenuItem>
+                <ContextMenuSeparator />
+                <CompareMenuItems path={node.path} />
+                <ContextMenuSeparator />
+                <ContextMenuItem onSelect={() => void copyForPrompt(node.path)}>
+                    Copy file with its path
+                </ContextMenuItem>
+                <ContextMenuItem onSelect={() => void copyPath(node.path)}>
+                    Copy path
+                </ContextMenuItem>
+            </ContextMenuContent>
+        </ContextMenu>
     );
 });
 

@@ -54,16 +54,16 @@ export default function OneFileViewer() {
     const ranges = useDeferredValue(useSelectionStore((s) => s.ranges));
     const selectMany = useSelectionStore((s) => s.selectMany);
     const activePath = useViewerStore((s) => s.activePath);
-    const activeTab = useEditorStore((s) => s.activeTab);
+    const activeFile = useEditorStore((s) => s.activeFile);
     const groupCount = useEditorStore((s) => s.groups.length);
     const activeGroup = useEditorStore((s) => s.activeGroup);
     // the Copy button is in the tab bar while the prompt, with its own button, is hidden
     const promptHidden = useEditorStore((s) => s.groups[s.promptGroup]?.activeTab !== null);
     const narrow = useMediaQuery(NARROW);
-    const activeTabEdited = useEditorStore((s) => !!activeTab && activeTab in s.originals);
+    const activeTabEdited = useEditorStore((s) => !!activeFile && activeFile in s.originals);
     const hasEdits = useEditorStore((s) => Object.keys(s.originals).length > 0);
     // not deferred: the status bar follows the checkbox at once
-    const activeTabInPrompt = useSelectionStore((s) => !!activeTab && s.selected.has(activeTab));
+    const activeTabInPrompt = useSelectionStore((s) => !!activeFile && s.selected.has(activeFile));
     const monacoStatus = useMonacoStatus();
     const mod = useModKey();
 
@@ -453,11 +453,11 @@ export default function OneFileViewer() {
             </Group>
 
             <StatusBar
-                filePath={activeTab}
+                filePath={activeFile}
                 inPrompt={activeTabInPrompt}
                 edited={activeTabEdited}
                 files={selectedFiles.length}
-                tokens={activeTab ? (tokenMap[activeTab] ?? null) : tokens}
+                tokens={activeFile ? (tokenMap[activeFile] ?? null) : tokens}
             />
 
             <QuickOpen

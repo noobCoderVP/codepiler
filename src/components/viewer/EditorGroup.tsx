@@ -4,6 +4,7 @@ import { DragEvent, useEffect, useState } from "react";
 import { isEditorDrag, readTabDrag, TREE_DRAG_TYPE } from "@/lib/drag-types";
 import { GroupId, MAX_GROUPS } from "@/lib/editor-groups";
 import { getMonaco, useMonacoStatus } from "@/lib/monaco-setup";
+import { parseTabId } from "@/lib/tabs";
 import {
     focusGroup,
     moveTabToGroup,
@@ -12,6 +13,7 @@ import {
     splitRight,
     useEditorStore
 } from "@/store/editor-store";
+import DiffView from "./DiffView";
 import EditorTabs from "./EditorTabs";
 import EditorUnavailable from "./EditorUnavailable";
 import FileEditor, { EditorLoading } from "./FileEditor";
@@ -73,6 +75,7 @@ export default function EditorGroup({ group, promptPane, promptFiles, actions }:
     const filePane =
         activeTab ?? (lastFile && tabs?.includes(lastFile) ? lastFile : (tabs?.[0] ?? null));
     const promptShown = hasPrompt && activeTab === null;
+    const paneTab = filePane === null ? null : parseTabId(filePane);
 
     // a drag cancelled with Escape, or dropped elsewhere, doesn't always send dragleave
     useEffect(() => {
@@ -148,13 +151,18 @@ export default function EditorGroup({ group, promptPane, promptFiles, actions }:
                     </div>
                 )}
 
-                {filePane && (
+                {filePane && paneTab && (
                     <div
                         data-pane
                         className={promptShown ? "hidden" : "flex min-h-0 flex-1 flex-col"}
                     >
                         <MonacoGate status={monacoStatus}>
-                            <FileEditor path={filePane} group={group} />
+                            {paneTab.kind === "file" ? (
+                                <FileEditor path={paneTab.path} group={group} />
+                            ) : (
+                                // a new view per tab: the diff editor takes its texts only once
+                                <DiffView key={filePane} tab={paneTab} group={group} />
+                            )}
                         </MonacoGate>
                     </div>
                 )}

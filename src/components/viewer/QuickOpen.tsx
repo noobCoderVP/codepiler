@@ -7,6 +7,7 @@ import { DialogOverlay } from "@/components/ui/dialog";
 import { getFileIcon } from "@/lib/file-icons";
 import { fuzzyMatch } from "@/lib/fuzzy";
 import { useModKey } from "@/lib/use-mod-key";
+import { parseTabId } from "@/lib/tabs";
 import { openFile, useEditorStore } from "@/store/editor-store";
 import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
@@ -111,8 +112,9 @@ function QuickOpenList({
 
         if (!deferredQuery.trim()) {
             // open tabs first, then the rest of the project
-            const open = new Set(tabs);
-            return [...tabs, ...files.map((f) => f.path).filter((path) => !open.has(path))]
+            const fileTabs = tabs.filter((id) => parseTabId(id).kind === "file");
+            const open = new Set(fileTabs);
+            return [...fileTabs, ...files.map((f) => f.path).filter((path) => !open.has(path))]
                 .slice(0, MAX_RESULTS)
                 .map((path) => ({ kind: "file", path, positions: [] }));
         }
