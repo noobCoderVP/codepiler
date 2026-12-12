@@ -54,7 +54,7 @@ export const docsPages: DocPage[] = [
                 heading: "Where your code goes",
                 body: [
                     "Nowhere. CodePiler has no backend. Folders and ZIP files are read by your browser, and the prompt is built on your machine. Your code only leaves your computer when you paste the prompt into an AI tool yourself.",
-                    "Saved sessions are stored in your browser's IndexedDB storage on this device. Clearing site data removes them."
+                    "Saved sessions, and the project you have open (with your edits, selection and tabs, so a reload brings them back), are stored in your browser's IndexedDB storage on this device. Importing another project replaces the open one, and Start over in the “restored” message removes it. Clearing site data removes everything."
                 ]
             },
             {
@@ -163,7 +163,7 @@ export const docsPages: DocPage[] = [
                 body: [
                     "Files open in an editor with syntax highlighting for their language. The Prompt tab highlights each file in its own language too.",
                     "A single click opens a file in a temporary tab, shown in italics, which the next file you click replaces. Double-click the file or its tab, or start typing, to keep the tab open. Drag tabs to reorder them, middle-click to close one, or right-click a tab for more options such as Close others and Copy path.",
-                    "You can edit any file. Edits go straight into the prompt and its token count, and nothing is written to your disk. An edited file shows a dot on its tab and in the file tree; Revert above the editor puts back the imported text. If you leave the page with edits, your browser asks first. Save a session to keep them.",
+                    "You can edit any file. Edits go straight into the prompt and its token count, and nothing is written to your disk. An edited file shows a dot on its tab and in the file tree; Revert above the editor puts back the imported text. Your open project, edits, tabs and cursor positions are kept in this browser, so after a reload or a crash everything comes back; a message offers Start over if you'd rather begin again. If the browser can't store them, for example because storage is full, CodePiler says so and asks before you leave the page.",
                     "Ctrl/⌘+P opens Go to file: type part of a name to jump to any file in the project."
                 ]
             },

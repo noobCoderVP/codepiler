@@ -16,6 +16,7 @@ import {
 } from "@/lib/editor-groups";
 import { TabState } from "@/lib/tabs";
 import { countTokensBatch } from "@/lib/token-count";
+import { clearViewStates } from "@/lib/view-states";
 import { useRepoStore } from "./repo-store";
 import { useViewerStore } from "./viewer-store";
 
@@ -167,9 +168,15 @@ function applyEdit(path: string) {
     });
 }
 
+/** Puts back tabs and the imported text of edited files, read from storage after a reload. */
+export function restoreEditor(groups: GroupsState, originals: Record<string, string>) {
+    useEditorStore.setState({ ...withMirror(groups), originals });
+}
+
 /** Closes every tab and forgets edits, for a newly opened project. */
 export function resetEditor() {
     for (const { timer } of pendingEdits.values()) clearTimeout(timer);
     pendingEdits.clear();
+    clearViewStates();
     useEditorStore.setState({ ...withMirror(ONE_GROUP), originals: {} });
 }

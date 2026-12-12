@@ -32,7 +32,7 @@ export function useEditorShortcuts({ onQuickOpen }: { onQuickOpen: () => void })
                 key: "save",
                 title: "Your edits are already in the prompt",
                 description:
-                    "Edits apply as you type. To keep them after you leave, save a session from the Prompt tab."
+                    "Edits apply as you type and are kept in this browser, so a reload brings them back. To keep this version for later, save a session from the Prompt tab."
             });
         },
         inInputs

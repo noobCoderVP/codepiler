@@ -48,18 +48,31 @@ export default function Toaster() {
 
                         {t.actions && t.actions.length > 0 && (
                             <div className="mt-2.5 flex flex-wrap gap-1.5 pl-[26px]">
-                                {t.actions.map((action) => (
-                                    <a
-                                        key={action.href}
-                                        href={action.href}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="btn btn-secondary btn-sm"
-                                    >
-                                        {action.label}
-                                        <ExternalLink size={11} className="opacity-60" />
-                                    </a>
-                                ))}
+                                {t.actions.map((action) =>
+                                    "href" in action ? (
+                                        <a
+                                            key={action.label}
+                                            href={action.href}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="btn btn-secondary btn-sm"
+                                        >
+                                            {action.label}
+                                            <ExternalLink size={11} className="opacity-60" />
+                                        </a>
+                                    ) : (
+                                        <button
+                                            key={action.label}
+                                            onClick={() => {
+                                                dismiss(t.id);
+                                                action.onClick();
+                                            }}
+                                            className="btn btn-secondary btn-sm"
+                                        >
+                                            {action.label}
+                                        </button>
+                                    )
+                                )}
                             </div>
                         )}
                     </div>

@@ -9,6 +9,7 @@ import { useViewerStore } from "@/store/viewer-store";
 import { usePromptStore } from "@/store/prompt-store";
 import { useUiStore } from "@/store/ui-store";
 import { useEditorStore } from "@/store/editor-store";
+import { useWorkspaceStorage } from "@/store/workspace-persist";
 
 import ViewerHeader from "./ViewerHeader";
 import ViewerTabs from "./ViewerTabs";
@@ -224,18 +225,22 @@ export default function OneFileViewer() {
         };
     }, []);
 
-    // edits live only in this page, so leaving it would lose them
+    // edits are kept in browser storage; if saving them failed, leaving would lose them
+    const storageFailed = useWorkspaceStorage((s) => s.failed);
+    const restoring = useWorkspaceStorage((s) => s.restoring);
     useEffect(() => {
-        if (!hasEdits) return;
+        if (!hasEdits || !storageFailed) return;
         const warn = (event: BeforeUnloadEvent) => event.preventDefault();
         window.addEventListener("beforeunload", warn);
         return () => window.removeEventListener("beforeunload", warn);
-    }, [hasEdits]);
+    }, [hasEdits, storageFailed]);
 
     const exported = exportedContent !== null && exportedContent === finalContent;
     const overBudget = modelLimit !== null && tokens !== null && tokens > modelLimit;
 
     if (files.length === 0) {
+        // blank while the project open before a reload comes back, which takes a moment
+        if (restoring) return <div className="h-full" />;
         return <WorkspaceEmptyState />;
     }
 

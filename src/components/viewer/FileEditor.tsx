@@ -14,6 +14,7 @@ import {
     useEditorTheme
 } from "@/lib/monaco-setup";
 import { formatTokenCount } from "@/lib/token-utils";
+import { rememberViewState, takeRestoredViewState } from "@/lib/view-states";
 import { editFile, flushEdits, showPrompt, splitRight, useEditorStore } from "@/store/editor-store";
 import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
@@ -67,6 +68,7 @@ export default function FileEditor({ path, group }: { path: string; group: Group
             () => useEditorStore.getState().activeGroup === group
         );
         bindWorkspaceKeys(editor, monaco);
+        keepViewState(editor);
     };
 
     const content = file?.content ?? "";
@@ -223,6 +225,32 @@ export default function FileEditor({ path, group }: { path: string; group: Group
             </div>
         </div>
     );
+}
+
+/**
+ * Remembers where the cursor and scroll are in each file, to bring them back after a reload,
+ * and applies a position restored from storage when its file is shown.
+ */
+function keepViewState(editor: Monaco.editor.IStandaloneCodeEditor) {
+    const restore = () => {
+        const model = editor.getModel();
+        const saved = model && takeRestoredViewState(pathFromUri(model.uri));
+        if (saved) editor.restoreViewState(saved as Monaco.editor.ICodeEditorViewState);
+    };
+    restore();
+    editor.onDidChangeModel(restore);
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const remember = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            const model = editor.getModel();
+            if (model) rememberViewState(pathFromUri(model.uri), editor.saveViewState());
+        }, 500);
+    };
+    editor.onDidChangeCursorSelection(remember);
+    editor.onDidScrollChange(remember);
+    editor.onDidDispose(() => clearTimeout(timer));
 }
 
 export function EditorLoading() {

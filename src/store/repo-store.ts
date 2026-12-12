@@ -33,6 +33,8 @@ type RepoState = {
     tree: RepoNode[];
     repoName: string | null;
     tokenMap: Record<string, number>;
+    /** Goes up each time a project is opened, so a new project can be told from an edit. */
+    importId: number;
 
     loading: boolean;
     error: string | null;
@@ -53,6 +55,7 @@ export const useRepoStore = create<RepoState>((set) => ({
     tree: [],
     repoName: null,
     tokenMap: {},
+    importId: 0,
 
     loading: false,
     error: null,
@@ -60,12 +63,13 @@ export const useRepoStore = create<RepoState>((set) => ({
     progress: null,
 
     setRepo: (files, tokenMap) => {
-        set({
+        set((state) => ({
+            importId: state.importId + 1,
             files,
             tree: buildRepoTree(files.map((f) => f.path)),
             repoName: files[0]?.path.split("/")[0] ?? null,
             tokenMap
-        });
+        }));
     },
 
     updateFile: (path, content) => {

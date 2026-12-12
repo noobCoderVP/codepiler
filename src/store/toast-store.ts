@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
-export type ToastAction = { label: string; href: string };
+/** A link opened in a new tab, or a button that runs `onClick` and closes the message. */
+export type ToastAction = { label: string; href: string } | { label: string; onClick: () => void };
 
 export type Toast = {
     id: number;
@@ -9,7 +10,7 @@ export type Toast = {
     tone?: "default" | "error";
     /** A new toast with the same key replaces the old one instead of stacking. */
     key?: string;
-    /** Links shown as buttons, opened in a new tab. */
+    /** Shown as buttons under the message. */
     actions?: ToastAction[];
 };
 

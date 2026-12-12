@@ -22,6 +22,7 @@ import { NARROW, useMediaQuery } from "@/lib/use-media-query";
 import { useModKey } from "@/lib/use-mod-key";
 import { useShortcut } from "@/lib/use-shortcut";
 import { useSelectionStore } from "@/store/selection-store";
+import { initWorkspaceStorage } from "@/store/workspace-persist";
 
 // v2: the file panel's default became a fixed width; sizes saved under the old key held the
 // wider percentage default
@@ -36,6 +37,9 @@ const separatorClass =
 
 export default function MainLayout() {
     const narrow = useMediaQuery(NARROW);
+
+    // brings back the project open before a reload, then keeps it as it changes
+    useEffect(initWorkspaceStorage, []);
 
     return (
         <div className="flex h-screen flex-col" style={{ background: "var(--background)" }}>

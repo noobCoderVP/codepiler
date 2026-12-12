@@ -8,6 +8,7 @@ import {
     ONE_GROUP,
     openIn,
     openPaths,
+    restoreGroups,
     pinEverywhere,
     showPromptTab,
     splitRight
@@ -151,6 +152,40 @@ describe("cycleIn", () => {
 
     it("includes the Prompt tab in its own group", () => {
         expect(cycleIn(oneGroup, 0, 1).groups[0].activeTab).toBeNull();
+    });
+});
+
+describe("restoreGroups", () => {
+    const exists = (path: string) => path !== "gone";
+
+    it("drops files that no longer exist, and groups left empty", () => {
+        const saved: GroupsState = {
+            groups: [tabs(["a", "gone"], "gone", "gone"), tabs(["gone"], "gone")],
+            activeGroup: 1,
+            promptGroup: 0
+        };
+        expect(restoreGroups(saved, exists)).toEqual({
+            groups: [tabs(["a"], "a")],
+            activeGroup: 0,
+            promptGroup: 0
+        });
+    });
+
+    it("keeps the Prompt tab shown, and the group numbers in range", () => {
+        const saved = {
+            groups: [tabs(["a"], null)],
+            activeGroup: 1,
+            promptGroup: 1
+        } as GroupsState;
+        expect(restoreGroups(saved, exists)).toEqual({
+            groups: [tabs(["a"], null)],
+            activeGroup: 0,
+            promptGroup: 0
+        });
+    });
+
+    it("falls back to one empty group for unreadable data", () => {
+        expect(restoreGroups(undefined as unknown as GroupsState, exists)).toEqual(ONE_GROUP);
     });
 });
 

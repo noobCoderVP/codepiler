@@ -166,6 +166,33 @@ export function focusGroup(state: GroupsState, group: GroupId): GroupsState {
         : state;
 }
 
+/**
+ * Groups read back from storage, keeping only files that still exist and fixing anything
+ * that no longer fits (a missing active tab, a group number out of range).
+ */
+export function restoreGroups(saved: GroupsState, exists: (path: string) => boolean): GroupsState {
+    const groups = (Array.isArray(saved?.groups) ? saved.groups : [])
+        .slice(0, MAX_GROUPS)
+        .map((group) => {
+            const tabs = (group.tabs ?? []).filter(exists);
+            const activeTab =
+                group.activeTab && tabs.includes(group.activeTab)
+                    ? group.activeTab
+                    : (tabs[0] ?? null);
+            const previewTab =
+                group.previewTab && tabs.includes(group.previewTab) ? group.previewTab : null;
+            return { tabs, activeTab: group.activeTab === null ? null : activeTab, previewTab };
+        });
+    if (groups.length === 0) return ONE_GROUP;
+
+    const clamp = (group: unknown) => (group === 1 && groups.length > 1 ? 1 : 0) as GroupId;
+    return normalize({
+        groups,
+        activeGroup: clamp(saved.activeGroup),
+        promptGroup: clamp(saved.promptGroup)
+    });
+}
+
 /** Every file open in any group. */
 export function openPaths(state: GroupsState): Set<string> {
     return new Set(state.groups.flatMap((group) => group.tabs));
