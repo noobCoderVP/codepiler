@@ -3,12 +3,16 @@ import { revealInTree } from "@/components/repo/RepoTree";
 import { askNewFile, askRename } from "@/components/repo/FileNameDialog";
 import { openSearch } from "@/components/repo/SearchPanel";
 import { deleteFile } from "@/store/file-actions";
+import { isMarkdown, parseTabId } from "@/lib/tabs";
 import type { ViewerFormat } from "@/lib/viewer-formatters";
 import {
     closeActiveTab,
     closeAllTabs,
     compareWith,
     openChanges,
+    openMarkdownPreview,
+    reopenClosedTab,
+    showRecentTab,
     showPrompt,
     splitRight,
     useEditorStore
@@ -18,6 +22,7 @@ import {
     toggleFollowActiveFile,
     toggleMinimap,
     toggleWordWrap,
+    toggleZen,
     useUiStore
 } from "@/store/ui-store";
 import { pickForCompare } from "./CompareMenuItems";
@@ -83,6 +88,20 @@ export function getCommands(mod: string): Command[] {
             run: () => splitRight()
         },
         {
+            id: "markdown-preview",
+            title: "Open Markdown preview to the side",
+            keys: `${mod}+Shift+V`,
+            available: () => {
+                const { activeTab } = useEditorStore.getState();
+                return (
+                    activeTab !== null &&
+                    parseTabId(activeTab).kind === "file" &&
+                    isMarkdown(activeTab)
+                );
+            },
+            run: () => openMarkdownPreview()
+        },
+        {
             id: "focus-left",
             title: "Go to the left editor group",
             keys: "Alt+1",
@@ -104,6 +123,18 @@ export function getCommands(mod: string): Command[] {
             run: closeActiveTab
         },
         { id: "close-all", title: "Close all tabs", run: () => closeAllTabs() },
+        {
+            id: "recent-tab",
+            title: "Go to the last used tab",
+            keys: "Alt+Shift+PgUp",
+            run: () => showRecentTab(1)
+        },
+        {
+            id: "reopen-tab",
+            title: "Reopen closed tab",
+            keys: "Alt+Shift+T",
+            run: () => void reopenClosedTab()
+        },
         {
             id: "reveal",
             title: "Show open file in file tree",
@@ -156,6 +187,7 @@ export function getCommands(mod: string): Command[] {
             run: () => window.dispatchEvent(new Event(TOGGLE_EXPLORER_EVENT))
         },
         { id: "wrap", title: "Word wrap: on or off", keys: "Alt+Z", run: toggleWordWrap },
+        { id: "zen", title: "Zen mode: on or off", keys: "Alt+Shift+Z", run: toggleZen },
         { id: "minimap", title: "Minimap: on or off", run: toggleMinimap },
         {
             id: "tree",

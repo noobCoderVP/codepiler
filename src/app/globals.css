@@ -351,3 +351,8 @@ body {
     text-decoration: underline dotted;
     text-underline-offset: 3px;
 }
+
+/* Zen mode: only the editor, filling the window */
+[data-zen] .zen-hide {
+    display: none !important;
+}

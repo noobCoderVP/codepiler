@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FolderTree, PanelLeftOpen } from "lucide-react";
+import { FolderTree, Minimize2, PanelLeftOpen } from "lucide-react";
 import {
     Group,
     Panel,
@@ -23,6 +23,7 @@ import { NARROW, useMediaQuery } from "@/lib/use-media-query";
 import { useModKey } from "@/lib/use-mod-key";
 import { useShortcut } from "@/lib/use-shortcut";
 import { useSelectionStore } from "@/store/selection-store";
+import { toggleZen, useZenStore } from "@/store/ui-store";
 import { initWorkspaceStorage } from "@/store/workspace-persist";
 
 // v2: the file panel's default became a fixed width; sizes saved under the old key held the
@@ -38,18 +39,37 @@ const separatorClass =
 
 export default function MainLayout() {
     const narrow = useMediaQuery(NARROW);
+    const zen = useZenStore((s) => s.zen);
 
     // brings back the project open before a reload, then keeps it as it changes
     useEffect(initWorkspaceStorage, []);
+    useShortcut("alt+shift+z", toggleZen, { allowInInputs: true });
 
     return (
-        <div className="flex h-screen flex-col" style={{ background: "var(--background)" }}>
-            <AppHeader />
+        <div
+            data-zen={zen || undefined}
+            className="flex h-screen flex-col"
+            style={{ background: "var(--background)" }}
+        >
+            {/* Zen mode hides these with CSS, so nothing remounts and the layout stays saved */}
+            <div className="zen-hide">
+                <AppHeader />
+            </div>
             <AppTutorial />
 
             <main className="min-h-0 flex-1 bg-[var(--surface)]">
                 {narrow ? <MobileWorkspace /> : <SideBySideWorkspace />}
             </main>
+
+            {zen && (
+                <button
+                    onClick={toggleZen}
+                    className="btn btn-secondary btn-sm fixed bottom-3 right-5 z-40 opacity-60 shadow-md transition hover:opacity-100"
+                >
+                    <Minimize2 size={12} />
+                    Exit Zen (Alt+Shift+Z)
+                </button>
+            )}
         </div>
     );
 }
@@ -123,6 +143,7 @@ function SideBySideWorkspace() {
         >
             <Panel
                 id="explorer"
+                className="zen-hide"
                 panelRef={explorerRef}
                 defaultSize={`${DEFAULT_EXPLORER_PX}px`}
                 minSize={`${MIN_EXPLORER_PX}px`}
@@ -143,7 +164,7 @@ function SideBySideWorkspace() {
             </Panel>
 
             {/* double-clicking the divider restores the default sizes */}
-            <Separator className={`w-px ${separatorClass}`} />
+            <Separator className={`zen-hide w-px ${separatorClass}`} />
 
             <Panel id="prompt" minSize="40%">
                 <div className="flex h-full flex-col">

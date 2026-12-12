@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+    closedTabs,
     closeFile,
     closeIn,
     cycleIn,
@@ -13,9 +14,10 @@ import {
     restoreGroups,
     pinEverywhere,
     showPromptTab,
-    splitRight
+    splitRight,
+    updateRecent
 } from "./editor-groups";
-import { changesTabId, compareTabId } from "./tabs";
+import { changesTabId, compareTabId, markdownTabId } from "./tabs";
 
 const tabs = (list: string[], activeTab: string | null, previewTab: string | null = null) => ({
     tabs: list,
@@ -229,6 +231,40 @@ describe("closeFile and renameFile", () => {
             activeGroup: 1,
             promptGroup: 0
         });
+    });
+
+    it("points a renamed file's preview at its new name", () => {
+        const preview: GroupsState = {
+            groups: [tabs(["a.md", markdownTabId("a.md")], markdownTabId("a.md"))],
+            activeGroup: 0,
+            promptGroup: 0
+        };
+        expect(renameFile(preview, "a.md", "b.md").groups[0]).toEqual(
+            tabs(["b.md", markdownTabId("b.md")], markdownTabId("b.md"))
+        );
+    });
+});
+
+describe("recent and closed tabs", () => {
+    it("puts the shown tab first, and forgets closed ones", () => {
+        let recent = updateRecent([], oneGroup);
+        expect(recent).toEqual([["b"]]);
+        recent = updateRecent(recent, openIn(oneGroup, 0, "a"));
+        expect(recent).toEqual([["a", "b"]]);
+        recent = updateRecent(recent, showPromptTab(openIn(oneGroup, 0, "a")));
+        expect(recent).toEqual([[null, "a", "b"]]);
+        recent = updateRecent(recent, closeIn(showPromptTab(oneGroup), 0, ["a"]));
+        expect(recent).toEqual([[null, "b"]]);
+    });
+
+    it("finds tabs that closed, with their place, but not tabs moved to the other group", () => {
+        expect(closedTabs(twoGroups, closeIn(twoGroups, 0, ["a"]))).toEqual([
+            { id: "a", group: 0, index: 0 }
+        ]);
+        expect(closedTabs(twoGroups, moveToGroup(twoGroups, "c", 1, 0))).toEqual([]);
+        expect(closedTabs(twoGroups, closeIn(twoGroups, 1, ["c"]))).toEqual([
+            { id: "c", group: 1, index: 0 }
+        ]);
     });
 });
 

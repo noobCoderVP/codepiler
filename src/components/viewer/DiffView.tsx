@@ -14,7 +14,7 @@ import { bindWorkspaceKeys } from "./editor-keys";
 import { EditorLoading } from "./FileEditor";
 
 type Props = {
-    tab: Exclude<TabKind, { kind: "file" }>;
+    tab: Extract<TabKind, { kind: "changes" | "compare" }>;
     group: GroupId;
 };
 
@@ -75,6 +75,8 @@ type PaneProps = {
 function DiffPane({ left, right, leftText, rightText, changes, group }: PaneProps) {
     const fontSize = useUiStore((s) => s.fontSize);
     const wordWrap = useUiStore((s) => s.wordWrap);
+    const lineNumbers = useUiStore((s) => s.lineNumbers);
+    const whitespace = useUiStore((s) => s.whitespace);
     const { theme, beforeMount } = useEditorTheme();
     const [diffEditor, setDiffEditor] = useState<Monaco.editor.IStandaloneDiffEditor | null>(null);
     const [changeCount, setChangeCount] = useState<number | null>(null);
@@ -140,10 +142,12 @@ function DiffPane({ left, right, leftText, rightText, changes, group }: PaneProp
             scrollBeyondLastLine: false,
             padding: { top: 8, bottom: 8 },
             lineNumbersMinChars: 3,
+            lineNumbers,
+            renderWhitespace: whitespace,
             fixedOverflowWidgets: true,
             dropIntoEditor: { enabled: false }
         }),
-        [fontSize, wordWrap, changes]
+        [fontSize, wordWrap, changes, lineNumbers, whitespace]
     );
 
     // Revert is an edit like any other, so Ctrl+Z brings the changes back

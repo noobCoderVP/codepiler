@@ -15,6 +15,12 @@ type UiState = {
     minimap: boolean;
     /** Whether the file tree scrolls to each file as it is opened. */
     followActiveFile: boolean;
+    /** How file editors number lines. */
+    lineNumbers: "on" | "relative" | "off";
+    /** Where file editors draw spaces and tabs as dots and arrows. */
+    whitespace: "selection" | "all" | "none";
+    /** The width of an indent in files, or "auto" to take it from each file. */
+    tabSize: "auto" | 2 | 4 | 8;
 };
 
 export const useUiStore = create<UiState>()(
@@ -25,7 +31,10 @@ export const useUiStore = create<UiState>()(
             fontSize: 13,
             wordWrap: true,
             minimap: true,
-            followActiveFile: false
+            followActiveFile: false,
+            lineNumbers: "on",
+            whitespace: "selection",
+            tabSize: "auto"
         }),
         { name: "codepiler_ui" }
     )
@@ -35,3 +44,10 @@ export const toggleWordWrap = () => useUiStore.setState((s) => ({ wordWrap: !s.w
 export const toggleMinimap = () => useUiStore.setState((s) => ({ minimap: !s.minimap }));
 export const toggleFollowActiveFile = () =>
     useUiStore.setState((s) => ({ followActiveFile: !s.followActiveFile }));
+
+/**
+ * Zen mode: only the editor, without the header, file panel and status bar. Not kept, so a
+ * reload always shows the whole workspace.
+ */
+export const useZenStore = create<{ zen: boolean }>(() => ({ zen: false }));
+export const toggleZen = () => useZenStore.setState((s) => ({ zen: !s.zen }));

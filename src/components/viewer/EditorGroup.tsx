@@ -18,6 +18,7 @@ import EditorTabs from "./EditorTabs";
 import EditorUnavailable from "./EditorUnavailable";
 import { addDroppedFiles, isOsFileDrag } from "./drop-files";
 import FileEditor, { EditorLoading } from "./FileEditor";
+import MarkdownPreview from "./MarkdownPreview";
 
 type Props = {
     group: GroupId;
@@ -171,14 +172,18 @@ export default function EditorGroup({ group, promptPane, promptFiles, actions }:
                         data-pane
                         className={promptShown ? "hidden" : "flex min-h-0 flex-1 flex-col"}
                     >
-                        <MonacoGate status={monacoStatus}>
-                            {paneTab.kind === "file" ? (
-                                <FileEditor path={paneTab.path} group={group} />
-                            ) : (
-                                // a new view per tab: the diff editor takes its texts only once
-                                <DiffView key={filePane} tab={paneTab} group={group} />
-                            )}
-                        </MonacoGate>
+                        {paneTab.kind === "markdown" ? (
+                            <MarkdownPreview path={paneTab.path} />
+                        ) : (
+                            <MonacoGate status={monacoStatus}>
+                                {paneTab.kind === "file" ? (
+                                    <FileEditor path={paneTab.path} group={group} />
+                                ) : (
+                                    // a new view per tab: the diff editor takes its texts only once
+                                    <DiffView key={filePane} tab={paneTab} group={group} />
+                                )}
+                            </MonacoGate>
+                        )}
                     </div>
                 )}
 

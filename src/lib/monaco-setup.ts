@@ -52,6 +52,12 @@ export function releaseClosedModels(open: Set<string>) {
     }
 }
 
+/** Sets a file's indent width, or with "auto" takes it from the file's own indentation. */
+export function applyTabSize(model: Monaco.editor.ITextModel, size: "auto" | number) {
+    if (size === "auto") model.detectIndentation(true, 4);
+    else model.updateOptions({ tabSize: size, indentSize: size });
+}
+
 /** One-time setup once the editor has loaded: languages, and checks that suit loose files. */
 function setup(monaco: typeof Monaco) {
     const languages = monaco.languages.getLanguages();

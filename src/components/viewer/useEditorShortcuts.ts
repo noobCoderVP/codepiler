@@ -2,7 +2,15 @@
 
 import { useEffect, useRef } from "react";
 import { useShortcut } from "@/lib/use-shortcut";
-import { closeActiveTab, cycleTabs, flushEdits, splitRight } from "@/store/editor-store";
+import {
+    closeActiveTab,
+    cycleTabs,
+    flushEdits,
+    openMarkdownPreview,
+    reopenClosedTab,
+    showRecentTab,
+    splitRight
+} from "@/store/editor-store";
 import { toast } from "@/store/toast-store";
 import { toggleWordWrap } from "@/store/ui-store";
 import { openSearch } from "@/components/repo/SearchPanel";
@@ -38,6 +46,12 @@ export function useEditorShortcuts({ onQuickOpen }: { onQuickOpen: (text?: strin
     useShortcut("alt+w", closeActiveTab, inInputs);
     useShortcut("alt+pagedown", () => cycleTabs(1), inInputs);
     useShortcut("alt+pageup", () => cycleTabs(-1), inInputs);
+    useShortcut("alt+shift+pageup", () => showRecentTab(1), inInputs);
+    useShortcut("alt+shift+pagedown", () => showRecentTab(-1), inInputs);
+    // Ctrl+Shift+T is the browser's own
+    useShortcut("alt+shift+t", reopenClosedTab, inInputs);
+    // outside text fields only: in them it pastes as plain text (Markdown files bind it themselves)
+    useShortcut("mod+shift+v", () => openMarkdownPreview());
     useShortcut("alt+z", toggleWordWrap, inInputs);
     useShortcut("mod+\\", () => splitRight(), inInputs);
     useShortcut("alt+1", () => focusEditorGroup(0), inInputs);

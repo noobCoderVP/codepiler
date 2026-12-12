@@ -3,10 +3,19 @@
 import { createElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Editor, { OnMount } from "@monaco-editor/react";
 import type * as Monaco from "monaco-editor";
-import { Check, ChevronRight, Columns2, GitCompareArrows, Plus, RotateCcw } from "lucide-react";
+import {
+    Check,
+    ChevronRight,
+    Columns2,
+    Eye,
+    GitCompareArrows,
+    Plus,
+    RotateCcw
+} from "lucide-react";
 import type { GroupId } from "@/lib/editor-groups";
 import { getFileIcon } from "@/lib/file-icons";
 import {
+    applyTabSize,
     fileUri,
     languageForPath,
     pathFromUri,
@@ -14,6 +23,7 @@ import {
     useEditorTheme
 } from "@/lib/monaco-setup";
 import { describeLines, selectionLines } from "@/lib/line-range";
+import { isMarkdown } from "@/lib/tabs";
 import { formatTokenCount } from "@/lib/token-utils";
 import { rememberViewState, takeRestoredViewState } from "@/lib/view-states";
 import { revealInTree } from "@/components/repo/RepoTree";
@@ -22,6 +32,7 @@ import {
     editFile,
     flushEdits,
     openChanges,
+    openMarkdownPreview,
     showPrompt,
     splitRight,
     useEditorStore
@@ -54,6 +65,9 @@ export default function FileEditor({ path, group }: { path: string; group: Group
     const fontSize = useUiStore((s) => s.fontSize);
     const wordWrap = useUiStore((s) => s.wordWrap);
     const minimap = useUiStore((s) => s.minimap);
+    const lineNumbers = useUiStore((s) => s.lineNumbers);
+    const whitespace = useUiStore((s) => s.whitespace);
+    const tabSize = useUiStore((s) => s.tabSize);
     const { theme, beforeMount } = useEditorTheme();
 
     const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null);
@@ -97,6 +111,12 @@ export default function FileEditor({ path, group }: { path: string; group: Group
         );
     }, [range, path, editor]);
 
+    // the indent width from the editor settings, for each file shown
+    useEffect(() => {
+        const model = editor?.getModel();
+        if (model) applyTabSize(model, tabSize);
+    }, [editor, path, tabSize]);
+
     // a place asked for by openFileAt, e.g. a click in the prompt or a search result
     const pendingReveal = useEditorStore((s) => s.pendingReveal);
     useEffect(() => {
@@ -129,6 +149,15 @@ export default function FileEditor({ path, group }: { path: string; group: Group
             () => useEditorStore.getState().activeGroup === group
         );
         bindWorkspaceKeys(editor, monaco);
+        // only in Markdown files, so elsewhere the key still pastes as plain text
+        editor.addCommand(
+            monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyV,
+            () => {
+                const model = editor.getModel();
+                if (model) openMarkdownPreview(pathFromUri(model.uri));
+            },
+            "editorLangId == markdown"
+        );
         keepViewState(editor);
         addPromptActions(editor);
     };
@@ -144,7 +173,8 @@ export default function FileEditor({ path, group }: { path: string; group: Group
             stickyScroll: { enabled: !large },
             bracketPairColorization: { enabled: true },
             guides: { bracketPairs: "active", indentation: true },
-            renderWhitespace: "selection",
+            renderWhitespace: whitespace,
+            lineNumbers,
             scrollBeyondLastLine: false,
             smoothScrolling: true,
             padding: { top: 8, bottom: 8 },
@@ -154,7 +184,7 @@ export default function FileEditor({ path, group }: { path: string; group: Group
             // files and tabs dropped on the editor open in its group instead of being typed in
             dropIntoEditor: { enabled: false }
         }),
-        [fontSize, wordWrap, minimap, large]
+        [fontSize, wordWrap, minimap, large, whitespace, lineNumbers]
     );
 
     // Revert is an edit like any other, so Ctrl+Z brings the changes back
@@ -251,6 +281,17 @@ export default function FileEditor({ path, group }: { path: string; group: Group
                         className="btn btn-ghost btn-icon h-6 w-6 max-md:hidden"
                     >
                         <Columns2 size={13} />
+                    </button>
+                )}
+
+                {isMarkdown(path) && (
+                    <button
+                        onClick={() => openMarkdownPreview(path)}
+                        aria-label="Open preview to the side"
+                        title="Open preview to the side (Ctrl+Shift+V)"
+                        className="btn btn-ghost btn-icon h-6 w-6 max-md:hidden"
+                    >
+                        <Eye size={13} />
                     </button>
                 )}
 

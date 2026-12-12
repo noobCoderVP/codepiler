@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import {
+    ClosedTab,
+    closedTabs,
     closeFile,
     closeIn,
     cycleIn,
@@ -10,13 +12,24 @@ import {
     movePrompt as movePromptIn,
     ONE_GROUP,
     openIn,
+    RecentTabs,
     pinEverywhere,
     renameFile,
     reorderIn,
     showPromptTab,
-    splitRight as splitRightIn
+    splitRight as splitRightIn,
+    updateRecent
 } from "@/lib/editor-groups";
-import { changesTabId, compareTabId, tabFile, TabState } from "@/lib/tabs";
+import {
+    changesTabId,
+    compareTabId,
+    isMarkdown,
+    markdownTabId,
+    parseTabId,
+    tabFile,
+    tabPaths,
+    TabState
+} from "@/lib/tabs";
 import { countTokensBatch } from "@/lib/token-count";
 import { clearViewStates } from "@/lib/view-states";
 import { Changes } from "@/lib/workspace-changes";
@@ -160,6 +173,73 @@ export const updateChanges = (change: (changes: Changes) => Changes) =>
         change({ originals, created, deleted })
     );
 
+// Tabs recently shown, per group, and tabs recently closed, for going back to them. They
+// follow every change to the groups, however it was made.
+let recent: RecentTabs = [[null]];
+let closed: ClosedTab[] = [];
+const MAX_CLOSED = 20;
+/** A walk back through the recent tabs: presses close together go further back. */
+let walk: {
+    group: GroupId;
+    order: (string | null)[];
+    index: number;
+    timer?: ReturnType<typeof setTimeout>;
+} | null = null;
+const WALK_PAUSE_MS = 1000;
+
+useEditorStore.subscribe((state, prev) => {
+    if (state.groups === prev.groups) return;
+    // during a walk the order stays put, so each press goes one step further
+    if (!walk) recent = updateRecent(recent, state);
+    closed = [...closed, ...closedTabs(prev, state)].slice(-MAX_CLOSED);
+});
+
+function endWalk() {
+    walk = null;
+    recent = updateRecent(recent, useEditorStore.getState());
+}
+
+/**
+ * Shows the tab used before this one; pressed again within a second, the one before that,
+ * and so on. `step` -1 walks back the other way.
+ */
+export function showRecentTab(step: 1 | -1) {
+    const group = useEditorStore.getState().activeGroup;
+    if (!walk || walk.group !== group) {
+        walk = { group, order: [...(recent[group] ?? [])], index: 0 };
+    }
+    clearTimeout(walk.timer);
+    walk.timer = setTimeout(endWalk, WALK_PAUSE_MS);
+
+    const index = walk.index + step;
+    const id = walk.order[index];
+    if (id === undefined) return;
+    walk.index = index;
+    if (id === null) showPrompt();
+    else openFile(id, { group });
+}
+
+/** Reopens the tab closed last, where it was, if its files are still there. */
+export function reopenClosedTab() {
+    const exists = new Set(useRepoStore.getState().files.map((file) => file.path));
+    while (closed.length > 0) {
+        const tab = closed.pop()!;
+        const open = useEditorStore.getState().groups.some((group) => group.tabs.includes(tab.id));
+        if (open || !tabPaths(tab.id).every((path) => exists.has(path))) continue;
+        openFile(tab.id, { pin: true, group: tab.group, index: tab.index });
+        return true;
+    }
+    return false;
+}
+
+/** Shows a Markdown file rendered, in the other group: by default the active tab's file. */
+export function openMarkdownPreview(path?: string) {
+    const { activeTab } = useEditorStore.getState();
+    const tab = activeTab === null ? null : parseTabId(activeTab);
+    const file = path ?? (tab?.kind === "file" ? tab.path : null);
+    if (file && isMarkdown(file)) splitRight(markdownTabId(file));
+}
+
 /** Opens a tab showing an edited file next to how it was imported. */
 export const openChanges = (path: string) => openFile(changesTabId(path), { pin: true });
 
@@ -246,4 +326,9 @@ export function resetEditor() {
         deleted: {},
         pendingReveal: null
     });
+    // tabs of the last project mean nothing in the next
+    clearTimeout(walk?.timer);
+    walk = null;
+    recent = [[null]];
+    closed = [];
 }

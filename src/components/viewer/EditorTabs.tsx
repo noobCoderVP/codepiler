@@ -32,6 +32,7 @@ import {
     moveTabToGroup,
     movePrompt,
     openFile,
+    reopenClosedTab,
     showPrompt,
     splitRight,
     useEditorStore
@@ -362,6 +363,9 @@ function FileTab({
                     Close to the right
                 </ContextMenuItem>
                 <ContextMenuItem onSelect={() => closeAllTabs(group)}>Close all</ContextMenuItem>
+                <ContextMenuItem onSelect={() => void reopenClosedTab()} shortcut="Alt+Shift+T">
+                    Reopen closed tab
+                </ContextMenuItem>
                 <ContextMenuSeparator />
                 {groupCount < MAX_GROUPS ? (
                     <ContextMenuItem onSelect={() => splitRight(path)} shortcut="Ctrl+\">

@@ -9,6 +9,8 @@ import {
     TabState,
     changesTabId,
     compareTabId,
+    isMarkdown,
+    markdownTabId,
     parseTabId,
     tabFile,
     tabLabels,
@@ -167,5 +169,23 @@ describe("tab ids", () => {
             [changesTabId("src/a.ts")]: { name: "a.ts", detail: "changes" },
             [compareTabId("x/a.ts", "y/b.ts")]: { name: "a.ts ↔ b.ts", detail: "" }
         });
+    });
+
+    it("makes Markdown previews of Markdown files", () => {
+        expect(parseTabId(markdownTabId("docs/README.md"))).toEqual({
+            kind: "markdown",
+            path: "docs/README.md"
+        });
+        expect(tabPaths(markdownTabId("a.md"))).toEqual(["a.md"]);
+        expect(tabLabels([markdownTabId("docs/README.md")])).toEqual({
+            [markdownTabId("docs/README.md")]: { name: "README.md", detail: "preview" }
+        });
+        expect(["a.md", "b.MDX", "c.markdown", "d.ts", "md"].map(isMarkdown)).toEqual([
+            true,
+            true,
+            true,
+            false,
+            false
+        ]);
     });
 });

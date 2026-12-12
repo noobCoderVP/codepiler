@@ -193,7 +193,8 @@ export const docsPages: DocPage[] = [
                     "The editor can show two groups of tabs side by side, for example a file on the left and the live prompt on the right, so you see your edits land in the prompt as you type.",
                     "Press Ctrl/⌘+\\, click the split button above a file, or right-click a tab and choose Split right to open the file in a second group. Drag the line between the groups to resize them.",
                     "Drag a file from the file tree onto the editor to open it there, or onto the right side of the editor to open it in a new group. Drag tabs between groups the same way. The Prompt tab can move too: drag it, or right-click it and choose Move to the side.",
-                    "Alt+1 and Alt+2 move to the left and right group; the group you're in has a thin coloured line along its tabs, and Alt+W, Alt+PgDn and Go to file act on it. Closing the last tab of a group closes the group. Both groups show the same copy of a file, so an edit in one appears in the other at once. On a phone only one group is shown."
+                    "Alt+1 and Alt+2 move to the left and right group; the group you're in has a thin coloured line along its tabs, and Alt+W, Alt+PgDn and Go to file act on it. Closing the last tab of a group closes the group. Both groups show the same copy of a file, so an edit in one appears in the other at once. On a phone only one group is shown.",
+                    "In a Markdown file, click the eye button above it or press Ctrl/⌘+Shift+V to see it rendered in the group beside it; the preview follows your edits. Scripts in the file never run, links open in a new browser tab, and images or links to other files of the project don't show, because those files exist only in this page."
                 ]
             },
             {
@@ -212,6 +213,15 @@ export const docsPages: DocPage[] = [
                     "Click the new-file button next to the Files and Search tabs, or right-click a folder and choose New file…, to add a file such as notes.md with instructions or context for the AI. Type folders in front of the name, like docs/notes.md, to put it in a folder, new or existing. A new file goes straight into the prompt and has a green dot in the file tree.",
                     "Right-click a file in the tree and choose Rename… to change its name or move it to another folder, or Delete to remove it. A deleted file can be brought back with Undo in the message that follows. These changes are kept after a reload, like your edits.",
                     "Drag files from your computer onto the editor to add them next to the open file. The same rules as an import apply: binaries, secret files such as .env and files over 200 KB are skipped. To add a whole folder, import the project again with it."
+                ]
+            },
+            {
+                id: "editor-settings",
+                heading: "Editor settings, tab history and Zen mode",
+                body: [
+                    "The gear at the right end of the status bar sets how the file editors number lines (on, relative to the cursor, or off), where they show spaces and tabs, and how wide an indent is: as each file has it, or always 2, 4 or 8 spaces. Settings apply at once and are kept in this browser.",
+                    "Alt+Shift+PgUp goes back to the tab you used before; press it again quickly to go further back. Alt+Shift+T, or Reopen closed tab in a tab's menu, reopens the last tab you closed, in its old place.",
+                    "Alt+Shift+Z, or Zen mode in the command list, hides the header, the file panel and the status bar so the editor fills the window. Press it again, or click Exit Zen in the corner, to bring them back as they were."
                 ]
             },
             {
@@ -309,8 +319,12 @@ export const docsPages: DocPage[] = [
                     "Ctrl/⌘+P: go to a file by name.",
                     "Alt+W (Option on a Mac): close the current tab.",
                     "Alt+PgDn / Alt+PgUp: switch to the next or previous tab.",
+                    "Alt+Shift+PgUp: go back to the tab used before; press it again quickly to go further back, and Alt+Shift+PgDn to come forward again.",
+                    "Alt+Shift+T: reopen the last tab you closed, where it was.",
                     "Alt+Z: turn word wrap on or off.",
+                    "Alt+Shift+Z: Zen mode, which hides everything but the editor; press it again, or click Exit Zen, to come back.",
                     "Ctrl/⌘+\\: open the current file in a second editor group beside it.",
+                    "Ctrl/⌘+Shift+V in a Markdown file: show it rendered in the group beside it.",
                     "Alt+1 / Alt+2: move to the left or right editor group.",
                     "F12 in the Prompt tab: open the file under the cursor at the same line.",
                     "Ctrl/⌘+Shift+F: search the text of every file.",

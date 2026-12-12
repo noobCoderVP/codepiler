@@ -2,6 +2,7 @@ import {
     closeTabs,
     compareTabId,
     cycleTab,
+    markdownTabId,
     moveTab,
     NO_TABS,
     openTab,
@@ -224,6 +225,7 @@ export function renameFile(state: GroupsState, from: string, to: string): Groups
         const tab = parseTabId(id);
         if (tab.kind === "file") return tab.path === from ? to : id;
         if (tab.kind === "changes") return id;
+        if (tab.kind === "markdown") return tab.path === from ? markdownTabId(to) : id;
         const swap = (path: string) => (path === from ? to : path);
         return compareTabId(swap(tab.left), swap(tab.right));
     };
@@ -243,6 +245,33 @@ export function renameFile(state: GroupsState, from: string, to: string): Groups
         };
     });
     return normalize({ ...state, groups });
+}
+
+/** Tabs remembered per group, most recently shown first; null is the Prompt tab. */
+export type RecentTabs = (string | null)[][];
+const MAX_REMEMBERED = 20;
+
+/** Puts each group's shown tab first among its recent ones, forgetting tabs that closed. */
+export function updateRecent(recent: RecentTabs, state: GroupsState): RecentTabs {
+    return state.groups.map((group, index) => {
+        const open = new Set<string | null>(group.tabs);
+        if (index === state.promptGroup) open.add(null);
+        const rest = (recent[index] ?? []).filter((id) => open.has(id) && id !== group.activeTab);
+        return [group.activeTab, ...rest].slice(0, MAX_REMEMBERED);
+    });
+}
+
+/** A closed tab and where it was, to reopen it there. */
+export type ClosedTab = { id: string; group: GroupId; index: number };
+
+/** Tabs open in `prev` and in no group of `next`: closed, not moved to the other group. */
+export function closedTabs(prev: GroupsState, next: GroupsState): ClosedTab[] {
+    const open = new Set(next.groups.flatMap((group) => group.tabs));
+    return prev.groups.flatMap((group, groupIndex) =>
+        group.tabs.flatMap((id, index) =>
+            open.has(id) ? [] : [{ id, group: groupIndex as GroupId, index }]
+        )
+    );
 }
 
 /** Every file shown in any group, in a tab of its own or a comparison. */

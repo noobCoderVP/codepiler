@@ -11,22 +11,29 @@ export type TabState = {
 
 export const NO_TABS: TabState = { tabs: [], activeTab: null, previewTab: null };
 
-/** What a tab shows: a file, a file's changes since it was imported, or two files side by side. */
+/**
+ * What a tab shows: a file, a file's changes since it was imported, a Markdown file rendered,
+ * or two files side by side.
+ */
 export type TabKind =
     | { kind: "file"; path: string }
     | { kind: "changes"; path: string }
+    | { kind: "markdown"; path: string }
     | { kind: "compare"; left: string; right: string };
 
 // paths never contain "\0", so these ids can't be mistaken for a file's path
 export const changesTabId = (path: string) => `\0changes\0${path}`;
 export const compareTabId = (left: string, right: string) => `\0compare\0${left}\0${right}`;
+export const markdownTabId = (path: string) => `\0markdown\0${path}`;
+
+/** Whether a file is Markdown, which can be shown rendered. */
+export const isMarkdown = (path: string) => /\.(md|mdx|markdown)$/i.test(path);
 
 export function parseTabId(id: string): TabKind {
     if (!id.startsWith("\0")) return { kind: "file", path: id };
     const [, kind, first = "", second] = id.split("\0");
-    return kind === "compare" && second !== undefined
-        ? { kind: "compare", left: first, right: second }
-        : { kind: "changes", path: first };
+    if (kind === "compare" && second !== undefined) return { kind, left: first, right: second };
+    return { kind: kind === "markdown" ? "markdown" : "changes", path: first };
 }
 
 /** The files a tab shows. */
@@ -121,8 +128,11 @@ export function tabLabels(ids: string[]): Record<string, { name: string; detail:
     for (const id of ids) {
         const tab = parseTabId(id);
         if (tab.kind === "file") paths.push(id);
-        else if (tab.kind === "changes")
-            labels[id] = { name: fileName(tab.path), detail: "changes" };
+        else if (tab.kind === "changes" || tab.kind === "markdown")
+            labels[id] = {
+                name: fileName(tab.path),
+                detail: tab.kind === "changes" ? "changes" : "preview"
+            };
         else labels[id] = { name: `${fileName(tab.left)} ↔ ${fileName(tab.right)}`, detail: "" };
     }
 
