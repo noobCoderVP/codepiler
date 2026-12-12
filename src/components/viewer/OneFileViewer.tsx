@@ -20,6 +20,7 @@ import Composer from "./Composer";
 import StatusBar from "./StatusBar";
 import EditorGroup, { MonacoGate } from "./EditorGroup";
 import QuickOpen from "./QuickOpen";
+import FileNameDialog from "@/components/repo/FileNameDialog";
 import { useEditorShortcuts } from "./useEditorShortcuts";
 import { COPY_PROMPT_EVENT, useExport } from "./useExport";
 import { useShortcut } from "@/lib/use-shortcut";
@@ -460,6 +461,7 @@ export default function OneFileViewer() {
                 tokens={activeFile ? (tokenMap[activeFile] ?? null) : tokens}
             />
 
+            <FileNameDialog />
             <QuickOpen
                 open={quickOpen !== null}
                 initialQuery={quickOpen ?? ""}

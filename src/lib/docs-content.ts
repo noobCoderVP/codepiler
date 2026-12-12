@@ -206,6 +206,24 @@ export const docsPages: DocPage[] = [
                 ]
             },
             {
+                id: "files",
+                heading: "Add, rename and delete files",
+                body: [
+                    "Click the new-file button next to the Files and Search tabs, or right-click a folder and choose New file…, to add a file such as notes.md with instructions or context for the AI. Type folders in front of the name, like docs/notes.md, to put it in a folder, new or existing. A new file goes straight into the prompt and has a green dot in the file tree.",
+                    "Right-click a file in the tree and choose Rename… to change its name or move it to another folder, or Delete to remove it. A deleted file can be brought back with Undo in the message that follows. These changes are kept after a reload, like your edits.",
+                    "Drag files from your computer onto the editor to add them next to the open file. The same rules as an import apply: binaries, secret files such as .env and files over 200 KB are skipped. To add a whole folder, import the project again with it."
+                ]
+            },
+            {
+                id: "take-your-changes",
+                heading: "Take your changes with you",
+                body: [
+                    "Nothing you do in CodePiler touches the files on your disk. To use your changes elsewhere, open the download menu next to the new-file button.",
+                    "Download as ZIP saves the whole project as it is now, with your edits and new files. Files that were skipped at import, such as node_modules, binaries and large files, aren't in it.",
+                    "Copy as a patch, or Download as a patch, gives just your changes in the format git uses. In your copy of the project, apply it with git apply, or check it first with git apply --check."
+                ]
+            },
+            {
                 id: "filters",
                 heading: "Search and filters",
                 body: [

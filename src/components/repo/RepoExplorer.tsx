@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FolderTree, Search } from "lucide-react";
+import { FilePlus, FolderTree, Search } from "lucide-react";
 import { useRepoStore } from "@/store/repo-store";
+import { askNewFile } from "./FileNameDialog";
+import ProjectExportMenu from "./ProjectExportMenu";
 import RepoUpload from "./RepoUpload";
 import RepoTree, { REVEAL_EVENT } from "./RepoTree";
 import SearchPanel, { OPEN_SEARCH_EVENT } from "./SearchPanel";
@@ -49,42 +51,54 @@ export default function RepoExplorer() {
             </div>
 
             {hasFiles && (
-                <div
-                    role="tablist"
-                    aria-label="File panel"
-                    className="flex border-b border-[var(--border)] px-3"
-                >
-                    {(
-                        [
-                            { key: "files", label: "Files", icon: FolderTree, title: "Your files" },
-                            {
-                                key: "search",
-                                label: "Search",
-                                icon: Search,
-                                title: "Search in all files (Ctrl+Shift+F)"
-                            }
-                        ] as const
-                    ).map(({ key, label, icon: Icon, title }) => (
-                        <button
-                            key={key}
-                            role="tab"
-                            aria-selected={shown === key}
-                            title={title}
-                            onClick={() =>
-                                key === "search"
-                                    ? window.dispatchEvent(new Event(OPEN_SEARCH_EVENT))
-                                    : setMode(key)
-                            }
-                            className={`-mb-px flex items-center gap-1.5 border-b-2 px-2.5 py-1.5 text-xs font-semibold transition ${
-                                shown === key
-                                    ? "border-[var(--accent)] text-[var(--text-primary)]"
-                                    : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                            }`}
-                        >
-                            <Icon size={13} />
-                            {label}
-                        </button>
-                    ))}
+                <div className="flex items-center border-b border-[var(--border)] px-3">
+                    <div role="tablist" aria-label="File panel" className="flex flex-1">
+                        {(
+                            [
+                                {
+                                    key: "files",
+                                    label: "Files",
+                                    icon: FolderTree,
+                                    title: "Your files"
+                                },
+                                {
+                                    key: "search",
+                                    label: "Search",
+                                    icon: Search,
+                                    title: "Search in all files (Ctrl+Shift+F)"
+                                }
+                            ] as const
+                        ).map(({ key, label, icon: Icon, title }) => (
+                            <button
+                                key={key}
+                                role="tab"
+                                aria-selected={shown === key}
+                                title={title}
+                                onClick={() =>
+                                    key === "search"
+                                        ? window.dispatchEvent(new Event(OPEN_SEARCH_EVENT))
+                                        : setMode(key)
+                                }
+                                className={`-mb-px flex items-center gap-1.5 border-b-2 px-2.5 py-1.5 text-xs font-semibold transition ${
+                                    shown === key
+                                        ? "border-[var(--accent)] text-[var(--text-primary)]"
+                                        : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                                }`}
+                            >
+                                <Icon size={13} />
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                    <button
+                        onClick={() => askNewFile()}
+                        aria-label="New file"
+                        title="New file: notes or instructions to put in the prompt"
+                        className="btn btn-ghost btn-icon h-7 w-7"
+                    >
+                        <FilePlus size={14} />
+                    </button>
+                    <ProjectExportMenu />
                 </div>
             )}
 

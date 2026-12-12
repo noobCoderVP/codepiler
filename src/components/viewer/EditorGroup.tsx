@@ -16,6 +16,7 @@ import {
 import DiffView from "./DiffView";
 import EditorTabs from "./EditorTabs";
 import EditorUnavailable from "./EditorUnavailable";
+import { addDroppedFiles, isOsFileDrag } from "./drop-files";
 import FileEditor, { EditorLoading } from "./FileEditor";
 
 type Props = {
@@ -26,8 +27,11 @@ type Props = {
     actions?: React.ReactNode;
 };
 
-/** Where a drag over a group will land: in it, or in a new group on its right. */
-type Zone = "center" | "split";
+/**
+ * Where a drag over a group will land: in it, or in a new group on its right; files from the
+ * computer are added to the project.
+ */
+type Zone = "center" | "split" | "add";
 
 /** A dragged file or tab dropped on this much of a group's right side opens a new group. */
 const SPLIT_ZONE = 0.3;
@@ -95,6 +99,12 @@ export default function EditorGroup({ group, promptPane, promptFiles, actions }:
     };
 
     const onDragOver = (event: DragEvent) => {
+        if (isOsFileDrag(event.dataTransfer.types)) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+            if (zone !== "add") setZone("add");
+            return;
+        }
         if (!isEditorDrag(event.dataTransfer.types)) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = event.dataTransfer.types.includes(TREE_DRAG_TYPE)
@@ -106,6 +116,11 @@ export default function EditorGroup({ group, promptPane, promptFiles, actions }:
 
     const onDrop = (event: DragEvent) => {
         setZone(null);
+        if (isOsFileDrag(event.dataTransfer.types)) {
+            event.preventDefault();
+            void addDroppedFiles(event.dataTransfer, group);
+            return;
+        }
         if (!isEditorDrag(event.dataTransfer.types)) return;
         event.preventDefault();
         const split = zoneAt(event) === "split";
@@ -171,7 +186,13 @@ export default function EditorGroup({ group, promptPane, promptFiles, actions }:
                     <div
                         aria-hidden
                         className={`editor-drop-zone ${zone === "split" ? "left-1/2" : "left-0"}`}
-                    />
+                    >
+                        {zone === "add" && (
+                            <span className="absolute inset-x-0 top-1/3 text-center text-sm font-semibold text-[var(--accent)]">
+                                Drop to add to the project
+                            </span>
+                        )}
+                    </div>
                 )}
             </div>
         </div>

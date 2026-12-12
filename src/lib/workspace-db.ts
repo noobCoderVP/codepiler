@@ -21,6 +21,10 @@ export type StateRecord = {
     id: "state";
     /** Current content of each edited file. */
     edits: Record<string, string>;
+    /** Content of each file added since the import. Missing from older records. */
+    created?: Record<string, string>;
+    /** Imported files deleted since. Missing from older records. */
+    deleted?: string[];
     selected: string[];
     /** Missing from records saved before partial files existed. */
     ranges?: Record<string, LineRange>;

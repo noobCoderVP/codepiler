@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import {
+    closeFile,
     closeIn,
     cycleIn,
     focusGroup as focusGroupIn,
@@ -10,6 +11,7 @@ import {
     ONE_GROUP,
     openIn,
     pinEverywhere,
+    renameFile,
     reorderIn,
     showPromptTab,
     splitRight as splitRightIn
@@ -17,6 +19,7 @@ import {
 import { changesTabId, compareTabId, tabFile, TabState } from "@/lib/tabs";
 import { countTokensBatch } from "@/lib/token-count";
 import { clearViewStates } from "@/lib/view-states";
+import { Changes } from "@/lib/workspace-changes";
 import { useRepoStore } from "./repo-store";
 import { useViewerStore } from "./viewer-store";
 
@@ -26,12 +29,11 @@ import { useViewerStore } from "./viewer-store";
  * the file its active tab is about, also when that tab compares files.
  */
 type EditorState = GroupsState &
-    TabState & {
+    TabState &
+    Changes & {
         activeFile: string | null;
         /** A file picked with Select for Compare, waiting for the file to compare it with. */
         compareCandidate: string | null;
-        /** The content each edited file had when it was imported, by path. */
-        originals: Record<string, string>;
         /** A place to show once its file's editor is ready, set by openFileAt. */
         pendingReveal: Reveal | null;
     };
@@ -54,6 +56,8 @@ export const useEditorStore = create<EditorState>(() => ({
     ...withMirror(ONE_GROUP),
     compareCandidate: null,
     originals: {},
+    created: new Set(),
+    deleted: {},
     pendingReveal: null
 }));
 
@@ -144,6 +148,18 @@ export const moveTabToGroup = (path: string, from: GroupId, to: GroupId, index?:
 export const movePrompt = (to: GroupId) => setGroups((state) => movePromptIn(state, to));
 export const focusGroup = (group: GroupId) => setGroups((state) => focusGroupIn(state, group));
 
+/** Closes every tab showing a file, e.g. once it is deleted. */
+export const closeFileTabs = (path: string) => setGroups((state) => closeFile(state, path));
+/** Points tabs showing a renamed file at its new path. */
+export const renameFileTabs = (from: string, to: string) =>
+    setGroups((state) => renameFile(state, from, to));
+
+/** Records files added, deleted or renamed since the import. */
+export const updateChanges = (change: (changes: Changes) => Changes) =>
+    useEditorStore.setState(({ originals, created, deleted }) =>
+        change({ originals, created, deleted })
+    );
+
 /** Opens a tab showing an edited file next to how it was imported. */
 export const openChanges = (path: string) => openFile(changesTabId(path), { pin: true });
 
@@ -193,7 +209,9 @@ function applyEdit(path: string) {
     const file = repo.files.find((f) => f.path === path);
     if (!file || file.content === content) return;
 
-    useEditorStore.setState(({ originals }) => {
+    // a file added since the import has no imported text to compare with
+    useEditorStore.setState(({ originals, created }) => {
+        if (created.has(path)) return {};
         const original = originals[path] ?? file.content;
         const next = { ...originals };
         // typing a file back to how it was imported makes it unedited again
@@ -210,9 +228,9 @@ function applyEdit(path: string) {
     });
 }
 
-/** Puts back tabs and the imported text of edited files, read from storage after a reload. */
-export function restoreEditor(groups: GroupsState, originals: Record<string, string>) {
-    useEditorStore.setState({ ...withMirror(groups), originals });
+/** Puts back tabs and what changed since the import, read from storage after a reload. */
+export function restoreEditor(groups: GroupsState, changes: Changes) {
+    useEditorStore.setState({ ...withMirror(groups), ...changes });
 }
 
 /** Closes every tab and forgets edits, for a newly opened project. */
@@ -224,6 +242,8 @@ export function resetEditor() {
         ...withMirror(ONE_GROUP),
         compareCandidate: null,
         originals: {},
+        created: new Set(),
+        deleted: {},
         pendingReveal: null
     });
 }

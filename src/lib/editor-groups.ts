@@ -1,4 +1,15 @@
-import { closeTabs, cycleTab, moveTab, NO_TABS, openTab, pinTab, TabState, tabPaths } from "./tabs";
+import {
+    closeTabs,
+    compareTabId,
+    cycleTab,
+    moveTab,
+    NO_TABS,
+    openTab,
+    parseTabId,
+    pinTab,
+    TabState,
+    tabPaths
+} from "./tabs";
 
 /**
  * Editor groups: up to two tab rows side by side. The Prompt tab belongs to one group
@@ -191,6 +202,47 @@ export function restoreGroups(saved: GroupsState, exists: (path: string) => bool
         activeGroup: clamp(saved.activeGroup),
         promptGroup: clamp(saved.promptGroup)
     });
+}
+
+/** Closes every tab showing `path`, its own or a comparison, e.g. once the file is deleted. */
+export function closeFile(state: GroupsState, path: string): GroupsState {
+    const groups = state.groups.map((group) =>
+        closeTabs(
+            group,
+            group.tabs.filter((id) => tabPaths(id).includes(path))
+        )
+    );
+    return normalize({ ...state, groups });
+}
+
+/**
+ * Points tabs showing `from` at `to` after a rename, in place. A tab of `from`'s changes
+ * closes: the renamed file counts as new.
+ */
+export function renameFile(state: GroupsState, from: string, to: string): GroupsState {
+    const rename = (id: string) => {
+        const tab = parseTabId(id);
+        if (tab.kind === "file") return tab.path === from ? to : id;
+        if (tab.kind === "changes") return id;
+        const swap = (path: string) => (path === from ? to : path);
+        return compareTabId(swap(tab.left), swap(tab.right));
+    };
+
+    const groups = state.groups.map((group) => {
+        const kept = closeTabs(
+            group,
+            group.tabs.filter((id) => {
+                const tab = parseTabId(id);
+                return tab.kind === "changes" && tab.path === from;
+            })
+        );
+        return {
+            tabs: kept.tabs.map(rename),
+            activeTab: kept.activeTab && rename(kept.activeTab),
+            previewTab: kept.previewTab && rename(kept.previewTab)
+        };
+    });
+    return normalize({ ...state, groups });
 }
 
 /** Every file shown in any group, in a tab of its own or a comparison. */

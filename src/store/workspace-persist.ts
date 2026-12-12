@@ -43,26 +43,41 @@ let queue: Promise<void> = Promise.resolve();
 
 const byteLength = (text: string) => new TextEncoder().encode(text).length;
 
-/** The project's files as they were imported: edited files get their original text back. */
+/**
+ * The project's files as they were imported: edited files get their original text back,
+ * deleted ones return and added ones are left out.
+ */
 function importedFiles(): RepoFile[] {
     const { files } = useRepoStore.getState();
-    const { originals } = useEditorStore.getState();
-    return files.map((file) =>
-        file.path in originals
-            ? { ...file, content: originals[file.path], size: byteLength(originals[file.path]) }
-            : file
-    );
+    const { originals, created, deleted } = useEditorStore.getState();
+    const asImported = (path: string, content: string) => ({
+        path,
+        content,
+        size: byteLength(content)
+    });
+    return [
+        ...files
+            .filter((file) => !created.has(file.path))
+            .map((file) =>
+                file.path in originals ? asImported(file.path, originals[file.path]) : file
+            ),
+        ...Object.entries(deleted).map(([path, content]) => asImported(path, content))
+    ];
 }
 
 function currentState(): StateRecord {
     const contents = new Map(useRepoStore.getState().files.map((f) => [f.path, f.content]));
-    const { groups, activeGroup, promptGroup, originals } = useEditorStore.getState();
+    const { groups, activeGroup, promptGroup, originals, created, deleted } =
+        useEditorStore.getState();
 
-    const edits: Record<string, string> = {};
-    for (const path of Object.keys(originals)) {
-        const content = contents.get(path);
-        if (content !== undefined) edits[path] = content;
-    }
+    const contentsOf = (paths: Iterable<string>) => {
+        const result: Record<string, string> = {};
+        for (const path of paths) {
+            const content = contents.get(path);
+            if (content !== undefined) result[path] = content;
+        }
+        return result;
+    };
 
     // positions only for open files: the rest would never be used
     const open = openPaths({ groups, activeGroup, promptGroup });
@@ -73,7 +88,9 @@ function currentState(): StateRecord {
 
     return {
         id: "state",
-        edits,
+        edits: contentsOf(Object.keys(originals)),
+        created: contentsOf(created),
+        deleted: Object.keys(deleted),
         selected: [...useSelectionStore.getState().selected],
         ranges: useSelectionStore.getState().ranges,
         groups: { groups, activeGroup, promptGroup },
@@ -132,7 +149,14 @@ export function startWorkspacePersistence() {
             if (state.files !== prev.files || state.importId !== prev.importId) scheduleSave();
         }),
         useEditorStore.subscribe((state, prev) => {
-            if (state.groups !== prev.groups || state.originals !== prev.originals) scheduleSave();
+            if (
+                state.groups !== prev.groups ||
+                state.originals !== prev.originals ||
+                state.created !== prev.created ||
+                state.deleted !== prev.deleted
+            ) {
+                scheduleSave();
+            }
         }),
         useSelectionStore.subscribe((state, prev) => {
             if (state.selected !== prev.selected || state.ranges !== prev.ranges) scheduleSave();
@@ -169,33 +193,51 @@ export async function restoreWorkspace(): Promise<boolean> {
     const { project, state } = saved;
     const imported = new Map(project.files.map((file) => [file.path, file.content]));
 
+    // the files as they were left: imported ones minus deleted ones, with edits, plus new ones
+    const deleted: Record<string, string> = {};
+    for (const path of state?.deleted ?? []) {
+        const content = imported.get(path);
+        if (content !== undefined) deleted[path] = content;
+    }
+    const originals: Record<string, string> = {};
+    const files: RepoFile[] = [];
+    for (const file of project.files) {
+        if (file.path in deleted) continue;
+        const edit = state?.edits[file.path];
+        if (edit === undefined || edit === file.content) {
+            files.push(file);
+        } else {
+            originals[file.path] = file.content;
+            files.push({ path: file.path, content: edit, size: byteLength(edit) });
+        }
+    }
+    const created = new Set<string>();
+    for (const [path, content] of Object.entries(state?.created ?? {})) {
+        if (imported.has(path) && !(path in deleted)) continue;
+        created.add(path);
+        files.push({ path, content, size: byteLength(content) });
+    }
+    const current = new Set(files.map((file) => file.path));
+
     resetEditor();
-    repo.setRepo(project.files, project.tokenMap);
-    // these files are already stored; later saves only update the state
+    repo.setRepo(files, project.tokenMap);
+    // the imported files are already stored; later saves only update the state
     storedImport = useRepoStore.getState().importId;
 
-    const originals: Record<string, string> = {};
-    for (const [path, content] of Object.entries(state?.edits ?? {})) {
-        const original = imported.get(path);
-        if (original === undefined || original === content) continue;
-        originals[path] = original;
-        repo.updateFile(path, content);
-    }
-
-    const selected = (state?.selected ?? []).filter((path) => imported.has(path));
+    const selected = (state?.selected ?? []).filter((path) => current.has(path));
     useSelectionStore.getState().setInitialSelection(selected);
     useSelectionStore.getState().setRanges(state?.ranges ?? {});
     restoreEditor(
         restoreGroups(state?.groups ?? { groups: [], activeGroup: 0, promptGroup: 0 }, (path) =>
-            imported.has(path)
+            current.has(path)
         ),
-        originals
+        { originals, created, deleted }
     );
     setRestoredViewStates(state?.viewStates ?? {});
     useViewerStore.setState({ activePath: selected[0] ?? null });
 
-    // edited files were counted as imported
-    const edited = Object.keys(originals);
+    // edited files were counted as imported, and new ones not at all
+    const edited = [...Object.keys(originals), ...created];
     if (edited.length > 0) {
         void countTokensBatch(
             edited.map(

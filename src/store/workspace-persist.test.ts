@@ -15,6 +15,7 @@ import {
     splitRight,
     useEditorStore
 } from "./editor-store";
+import { addFiles, deleteFile, renameFile } from "./file-actions";
 import { useRepoStore } from "./repo-store";
 import { useSelectionStore } from "./selection-store";
 import { restoreWorkspace, startOver, startWorkspacePersistence } from "./workspace-persist";
@@ -85,6 +86,28 @@ describe("workspace persistence", () => {
             ["app/a.ts"]
         ]);
         await vi.waitFor(() => expect(useRepoStore.getState().tokenMap["app/a.ts"]).toBe(13));
+    }, 10_000);
+
+    it("brings back files added, renamed and deleted since the import", async () => {
+        importProject();
+        addFiles([{ path: "app/notes.md", content: "notes" }]);
+        renameFile("app/a.ts", "app/lib/a.ts");
+        deleteFile("app/b.ts");
+        await settle();
+
+        reload();
+        expect(await restoreWorkspace()).toBe(true);
+
+        expect(useRepoStore.getState().files.map((f) => f.path)).toEqual([
+            "app/notes.md",
+            "app/lib/a.ts"
+        ]);
+        const { created, deleted, groups } = useEditorStore.getState();
+        expect([...created].sort()).toEqual(["app/lib/a.ts", "app/notes.md"]);
+        expect(deleted).toEqual({ "app/a.ts": "const a = 1;", "app/b.ts": "const b = 2;" });
+        expect(groups[0].tabs).toEqual(["app/notes.md"]);
+        expect([...useSelectionStore.getState().selected]).toEqual(["app/notes.md"]);
+        await vi.waitFor(() => expect(useRepoStore.getState().tokenMap["app/notes.md"]).toBe(5));
     }, 10_000);
 
     it("keeps only the newest project", async () => {

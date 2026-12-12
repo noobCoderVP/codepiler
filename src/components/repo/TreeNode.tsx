@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, memo } from "react";
+import { createElement, memo, useRef } from "react";
 import { ChevronRight, ChevronDown, Folder } from "lucide-react";
 import { useSelectionStore } from "@/store/selection-store";
 import { openFile, splitRight, useEditorStore } from "@/store/editor-store";
@@ -13,6 +13,8 @@ import {
     ContextMenuTrigger
 } from "@/components/ui/context-menu";
 import CompareMenuItems from "@/components/viewer/CompareMenuItems";
+import { deleteFile } from "@/store/file-actions";
+import { askNewFile, askRename } from "./FileNameDialog";
 import { copyForPrompt, copyPath } from "@/components/viewer/copy-for-prompt";
 import { TREE_DRAG_TYPE } from "@/lib/drag-types";
 import { getFileIcon } from "@/lib/file-icons";
@@ -36,6 +38,17 @@ const TreeNode = memo(function TreeNode({ node, depth, isOpen, onToggleOpen, tok
     const toggleMany = useSelectionStore((s) => s.toggleMany);
     const isActiveFile = useEditorStore((s) => node.type === "file" && node.path === s.activeFile);
     const edited = useEditorStore((s) => node.type === "file" && node.path in s.originals);
+    const created = useEditorStore((s) => node.type === "file" && s.created.has(node.path));
+    // A dialog opened from the menu waits for it to close: the menu gives focus back to the row
+    // as it closes, which would take it from the dialog.
+    const afterClose = useRef<(() => void) | null>(null);
+    const runAfterClose = (event: Event) => {
+        const run = afterClose.current;
+        if (!run) return;
+        afterClose.current = null;
+        event.preventDefault();
+        run();
+    };
     const range = useSelectionStore((s) =>
         node.type === "file" ? s.ranges[node.path] : undefined
     );
@@ -126,6 +139,12 @@ const TreeNode = memo(function TreeNode({ node, depth, isOpen, onToggleOpen, tok
                                 className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[var(--warning)] align-middle"
                             />
                         )}
+                        {created && (
+                            <span
+                                title="New: not in the imported project"
+                                className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[var(--success)] align-middle"
+                            />
+                        )}
                         {range && (
                             <span
                                 title={`Only lines ${range.start}–${range.end} are in the prompt`}
@@ -158,11 +177,24 @@ const TreeNode = memo(function TreeNode({ node, depth, isOpen, onToggleOpen, tok
         </div>
     );
 
-    if (node.type !== "file") return row;
+    if (node.type !== "file") {
+        return (
+            <ContextMenu>
+                <ContextMenuTrigger asChild>{row}</ContextMenuTrigger>
+                <ContextMenuContent onCloseAutoFocus={runAfterClose}>
+                    <ContextMenuItem
+                        onSelect={() => (afterClose.current = () => askNewFile(node.path))}
+                    >
+                        New file…
+                    </ContextMenuItem>
+                </ContextMenuContent>
+            </ContextMenu>
+        );
+    }
     return (
         <ContextMenu>
             <ContextMenuTrigger asChild>{row}</ContextMenuTrigger>
-            <ContextMenuContent>
+            <ContextMenuContent onCloseAutoFocus={runAfterClose}>
                 <ContextMenuItem onSelect={() => openFile(node.path, { pin: true })}>
                     Open
                 </ContextMenuItem>
@@ -182,6 +214,11 @@ const TreeNode = memo(function TreeNode({ node, depth, isOpen, onToggleOpen, tok
                 <ContextMenuItem onSelect={() => void copyPath(node.path)}>
                     Copy path
                 </ContextMenuItem>
+                <ContextMenuSeparator />
+                <ContextMenuItem onSelect={() => (afterClose.current = () => askRename(node.path))}>
+                    Rename…
+                </ContextMenuItem>
+                <ContextMenuItem onSelect={() => deleteFile(node.path)}>Delete</ContextMenuItem>
             </ContextMenuContent>
         </ContextMenu>
     );

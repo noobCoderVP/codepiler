@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+    closeFile,
     closeIn,
     cycleIn,
     GroupsState,
@@ -8,6 +9,7 @@ import {
     ONE_GROUP,
     openIn,
     openPaths,
+    renameFile,
     restoreGroups,
     pinEverywhere,
     showPromptTab,
@@ -196,6 +198,37 @@ describe("restoreGroups", () => {
 
     it("falls back to one empty group for unreadable data", () => {
         expect(restoreGroups(undefined as unknown as GroupsState, exists)).toEqual(ONE_GROUP);
+    });
+});
+
+describe("closeFile and renameFile", () => {
+    const state: GroupsState = {
+        groups: [
+            tabs(["a", changesTabId("a"), compareTabId("a", "b")], "a"),
+            tabs(["c", compareTabId("c", "a")], compareTabId("c", "a"))
+        ],
+        activeGroup: 1,
+        promptGroup: 0
+    };
+
+    it("closes every tab showing a deleted file, and a group left empty", () => {
+        expect(closeFile(state, "a")).toEqual({
+            groups: [tabs([], null), tabs(["c"], "c")],
+            activeGroup: 1,
+            promptGroup: 0
+        });
+        expect(closeFile(twoGroups, "c").groups).toHaveLength(1);
+    });
+
+    it("renames tabs in place, and closes the old file's changes", () => {
+        expect(renameFile(state, "a", "z")).toEqual({
+            groups: [
+                tabs(["z", compareTabId("z", "b")], "z"),
+                tabs(["c", compareTabId("c", "z")], compareTabId("c", "z"))
+            ],
+            activeGroup: 1,
+            promptGroup: 0
+        });
     });
 });
 

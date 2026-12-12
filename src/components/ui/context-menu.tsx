@@ -6,10 +6,20 @@ export const ContextMenu = ContextMenuPrimitive.Root;
 export const ContextMenuTrigger = ContextMenuPrimitive.Trigger;
 
 /** A right-click menu, styled like the dropdown menus. */
-export function ContextMenuContent({ children }: { children: React.ReactNode }) {
+export function ContextMenuContent({
+    children,
+    onCloseAutoFocus
+}: {
+    children: React.ReactNode;
+    /** Called as the menu gives focus back to what was right-clicked; may prevent it. */
+    onCloseAutoFocus?: (event: Event) => void;
+}) {
     return (
         <ContextMenuPrimitive.Portal>
-            <ContextMenuPrimitive.Content className="z-50 min-w-[13rem] overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-1 shadow-[0_8px_32px_rgba(15,23,42,0.16)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95">
+            <ContextMenuPrimitive.Content
+                onCloseAutoFocus={onCloseAutoFocus}
+                className="z-50 min-w-[13rem] overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-1 shadow-[0_8px_32px_rgba(15,23,42,0.16)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+            >
                 {children}
             </ContextMenuPrimitive.Content>
         </ContextMenuPrimitive.Portal>

@@ -1,6 +1,8 @@
 import { SHOW_SHORTCUTS_EVENT, TOGGLE_EXPLORER_EVENT } from "@/components/layout/AppHeader";
 import { revealInTree } from "@/components/repo/RepoTree";
+import { askNewFile, askRename } from "@/components/repo/FileNameDialog";
 import { openSearch } from "@/components/repo/SearchPanel";
+import { deleteFile } from "@/store/file-actions";
 import type { ViewerFormat } from "@/lib/viewer-formatters";
 import {
     closeActiveTab,
@@ -110,6 +112,19 @@ export function getCommands(mod: string): Command[] {
                 const path = useEditorStore.getState().activeFile;
                 if (path) revealInTree(path);
             }
+        },
+        { id: "new-file", title: "New file…", run: () => askNewFile() },
+        {
+            id: "rename-file",
+            title: "Rename the open file…",
+            available: () => activeFile !== null,
+            run: () => activeFile && askRename(activeFile)
+        },
+        {
+            id: "delete-file",
+            title: "Delete the open file",
+            available: () => activeFile !== null,
+            run: () => activeFile && deleteFile(activeFile)
         },
         {
             id: "show-changes",

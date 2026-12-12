@@ -45,6 +45,10 @@ type RepoState = {
     /** Replaces one file's content, e.g. after an edit; the tree stays as it is. */
     updateFile: (path: string, content: string) => void;
     setFileTokens: (path: string, tokens: number) => void;
+    /** Adds files made or dropped in after the import; their tokens come later. */
+    addFiles: (files: RepoFile[]) => void;
+    removeFile: (path: string) => void;
+    renameFile: (from: string, to: string) => void;
     setLoadState: (
         state: Partial<Pick<RepoState, "loading" | "error" | "summary" | "progress">>
     ) => void;
@@ -83,6 +87,31 @@ export const useRepoStore = create<RepoState>((set) => ({
 
     setFileTokens: (path, tokens) =>
         set((state) => ({ tokenMap: { ...state.tokenMap, [path]: tokens } })),
+
+    addFiles: (added) =>
+        set((state) => {
+            const files = [...state.files, ...added];
+            return { files, tree: buildRepoTree(files.map((f) => f.path)) };
+        }),
+
+    removeFile: (path) =>
+        set((state) => {
+            const files = state.files.filter((file) => file.path !== path);
+            const tokenMap = { ...state.tokenMap };
+            delete tokenMap[path];
+            return { files, tokenMap, tree: buildRepoTree(files.map((f) => f.path)) };
+        }),
+
+    renameFile: (from, to) =>
+        set((state) => {
+            // in place, so the file keeps its place in the prompt
+            const files = state.files.map((file) =>
+                file.path === from ? { ...file, path: to } : file
+            );
+            const { [from]: tokens, ...tokenMap } = state.tokenMap;
+            if (tokens !== undefined) tokenMap[to] = tokens;
+            return { files, tokenMap, tree: buildRepoTree(files.map((f) => f.path)) };
+        }),
 
     setLoadState: (state) => set(state)
 }));
