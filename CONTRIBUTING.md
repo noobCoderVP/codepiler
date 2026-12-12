@@ -299,7 +299,7 @@ The output format pipeline is designed to be extended. TypeScript will point at 
 - Assume good intent from other contributors
 - Keep discussion focused on the code, not the person
 
-We follow the [Contributor Covenant](https://www.contributor-covenant.org) v2.1.
+We follow the [Contributor Covenant](https://www.contributor-covenant.org) v2.1: see [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for the full text and how to report a problem.
 
 ---
 

@@ -1,56 +1,25 @@
-**R — Role**
+# Copilot instructions for CodePiler
 
-You are a senior frontend engineer and Next.js expert with deep experience in React, TypeScript, modern UI architecture, performance optimization, and scalable frontend systems. You write clean, maintainable, production-grade code and follow industry best practices.
+CodePiler is a Next.js (App Router) + TypeScript app that turns selected files of a project into one prompt for an AI model. Everything runs in the browser: there is no backend, and imported code must never be sent anywhere.
 
----
+## Code layout
 
-**I — Instructions**
+- `src/lib/` — logic with no React (readers, filters, tree, token counting, prompt formatters, search, persistence). Business logic goes here, not in components.
+- `src/store/` — Zustand stores; subscribe to the smallest slice needed.
+- `src/components/` — presentation: `repo/`, `viewer/`, `layout/`, `ui/` (Radix primitives).
+- Tests sit next to the code as `*.test.ts(x)` and run with Vitest.
 
-Help me design and implement a feature in a Next.js application.
-Focus on:
+## Conventions
 
-- Clean component architecture
-- Reusability
-- Performance
-- Accessibility
-- Type safety
-- Maintainable folder structure
+- Prettier: double quotes, 4-space indent, 100-char lines, no trailing commas. Import with the `@/` alias.
+- TypeScript strict; no `any`. Functional components only.
+- Tailwind for styling; reuse `components/ui/` before adding a dependency.
+- Comments explain _why_, never _what_.
+- Slow work (token counting, search) belongs in Web Workers.
+- State kept in localStorage or IndexedDB must still load after its shape changes.
+- Keep keyboard access and ARIA labels working.
+- Keep changes minimal and focused; don't refactor unrelated code.
 
-Use **modern Next.js practices (App Router, Server Components when appropriate, Client Components when required)**.
+Before finishing: `npm run check-format`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 
----
-
-**S — Steps**
-
-1. Understand the feature requirements carefully.
-2. Propose the **recommended architecture**.
-3. Suggest **folder structure changes if needed**.
-4. Implement the **React/Next.js components with TypeScript**.
-5. Add necessary **hooks, state management, and utilities**.
-6. Ensure **proper separation of client and server components**.
-7. Explain key implementation decisions briefly.
-
----
-
-**E — Expectations**
-
-- Code must be **production ready**
-- Use **TypeScript**
-- Prefer **functional components**
-- Follow **React and Next.js best practices**
-- Ensure **good UX patterns**
-- Avoid unnecessary complexity
-- Provide **clean and readable code**
-
----
-
-**N — Narrowing / Constraints**
-
-- Use **Next.js (App Router)**
-- Use **TypeScript**
-- Prefer **TailwindCSS for styling**
-- Avoid unnecessary external libraries
-- Use **server components when possible**
-- Use **client components only when state or interactivity is required**
-
-If assumptions are required, clearly state them.
+See [CONTRIBUTING.md](../CONTRIBUTING.md) for the architecture, data flow and stores.

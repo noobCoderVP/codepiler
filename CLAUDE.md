@@ -1,70 +1,44 @@
 # CLAUDE.md
 
-Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
+Guidance for AI coding agents working in this repository. Humans: see [CONTRIBUTING.md](CONTRIBUTING.md), which has the full architecture, data flow and store reference.
 
-**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
+## The project
 
-## 1. Think Before Coding
+CodePiler is a Next.js (App Router) + TypeScript app that turns selected files of a project into one prompt for an AI model. **Everything runs in the browser**: there is no backend, and imported code must never be sent anywhere. The main tool is at `/app`; `docs/`, `guides/` and `prompts/` are content pages.
 
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
+## Commands
 
-Before implementing:
-
-- State your assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them - don't pick silently.
-- If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
-
-## 2. Simplicity First
-
-**Minimum code that solves the problem. Nothing speculative.**
-
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- No error handling for impossible scenarios.
-- If you write 200 lines and it could be 50, rewrite it.
-
-Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
-
-## 3. Surgical Changes
-
-**Touch only what you must. Clean up only your own mess.**
-
-When editing existing code:
-
-- Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- If you notice unrelated dead code, mention it - don't delete it.
-
-When your changes create orphans:
-
-- Remove imports/variables/functions that YOUR changes made unused.
-- Don't remove pre-existing dead code unless asked.
-
-The test: Every changed line should trace directly to the user's request.
-
-## 4. Goal-Driven Execution
-
-**Define success criteria. Loop until verified.**
-
-Transform tasks into verifiable goals:
-
-- "Add validation" → "Write tests for invalid inputs, then make them pass"
-- "Fix the bug" → "Write a test that reproduces it, then make it pass"
-- "Refactor X" → "Ensure tests pass before and after"
-
-For multi-step tasks, state a brief plan:
-
-```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
+```bash
+npm run dev           # dev server
+npm run check-format  # Prettier
+npm run lint          # ESLint
+npm run typecheck     # tsc --noEmit
+npm test              # Vitest
+npm run build         # production build
 ```
 
-Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+CI runs all of these on every pull request. Run the ones your change touches before calling it done.
 
----
+## Where things go
 
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+- `src/lib/` — logic with no React: readers, filters, tree, token counting, prompt formatters, search, persistence. Put business logic here, not in components.
+- `src/store/` — Zustand stores. Subscribe to the smallest slice you need.
+- `src/components/` — presentation: `repo/` (import, tree, filters), `viewer/` (editors, prompt, tabs), `layout/`, `ui/` (Radix primitives).
+- Tests sit next to the code as `*.test.ts(x)`. Changes in `lib/` or `store/` come with tests.
+- Slow work (token counting, search) runs in Web Workers; keep the main thread responsive for large projects.
+
+## Conventions
+
+- Prettier: double quotes, 4-space indent, 100-char lines, no trailing commas. Import with the `@/` alias.
+- TypeScript strict; no `any`.
+- Comments explain _why_, never _what_. Doc comments describe behavior in plain words.
+- Styling with Tailwind; reuse the primitives in `components/ui/` before adding a dependency.
+- State kept between visits (localStorage, IndexedDB) must still load after a change to its shape.
+- Keep keyboard access and ARIA labels working; the app is used keyboard-first.
+
+## How to work
+
+- **Think first.** State assumptions; if a request has more than one reading, ask instead of picking silently.
+- **Keep it simple.** The minimum code that solves the problem: no speculative features, options or abstractions.
+- **Stay surgical.** Touch only what the task needs; match the surrounding style; don't refactor or reformat unrelated code. Remove only what your own change made unused.
+- **Verify.** Turn the task into a check (a test, a build, a run of the app) and make it pass before finishing.
