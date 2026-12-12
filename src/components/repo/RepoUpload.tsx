@@ -57,7 +57,7 @@ export default function RepoUpload() {
                     : "border-[var(--border-strong)] bg-[var(--surface-muted)]"
             }`}
         >
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--surface)] text-[var(--accent)] shadow-sm">
                     {loading ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -109,7 +109,8 @@ export default function RepoUpload() {
                         </DropdownMenuContent>
                     </DropdownMenu>
                 ) : (
-                    <div className="flex shrink-0 gap-1.5">
+                    // a row of their own: beside the label they don't fit the narrow file panel
+                    <div className="flex w-full flex-wrap gap-1.5">
                         <button onClick={openFolder} className="btn btn-primary btn-sm">
                             <FolderUp size={13} />
                             Folder

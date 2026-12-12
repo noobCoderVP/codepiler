@@ -279,7 +279,7 @@ export default function RepoTree() {
                                     key={key}
                                     onClick={() => setView(key)}
                                     aria-pressed={view === key}
-                                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+                                    className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-sm font-semibold transition ${
                                         view === key
                                             ? "bg-[var(--control)] text-[var(--accent)] shadow-[var(--shadow-control)] ring-1 ring-[var(--border-strong)]"
                                             : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"

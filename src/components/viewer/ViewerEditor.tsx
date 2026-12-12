@@ -5,6 +5,28 @@ import { useTheme } from "next-themes";
 import Editor, { BeforeMount, OnMount } from "@monaco-editor/react";
 import type * as Monaco from "monaco-editor";
 import { ViewerFormat } from "@/lib/viewer-formatters";
+import { useViewerStore } from "@/store/viewer-store";
+
+/** Publishes the editor's cursor, language, line endings and indentation for the status bar. */
+function reportStatus(editor: Monaco.editor.IStandaloneCodeEditor, monaco: typeof Monaco) {
+    const model = editor.getModel();
+    const position = editor.getPosition();
+    if (!model || !position) return;
+
+    const id = model.getLanguageId();
+    const language = monaco.languages.getLanguages().find((lang) => lang.id === id);
+    const { insertSpaces, tabSize } = model.getOptions();
+
+    useViewerStore.setState({
+        editorStatus: {
+            line: position.lineNumber,
+            column: position.column,
+            language: language?.aliases?.[0] ?? id,
+            eol: model.getEOL() === "\r\n" ? "CRLF" : "LF",
+            indent: insertSpaces ? `Spaces: ${tabSize}` : `Tab size: ${tabSize}`
+        }
+    });
+}
 
 type Props = {
     value: string;
@@ -110,11 +132,20 @@ export default function ViewerEditor({ value, format, language, fontSize, active
 
     // A format change creates a new editor (key={format}). It mounts after the effect below
     // has already run against the old one, so the new editor shows the active line itself.
-    const handleMount: OnMount = (editor) => {
+    const handleMount: OnMount = (editor, monaco) => {
         editorRef.current = editor;
         decorationsRef.current = [];
         showActiveLine(editor, activeLineRef.current);
+
+        const report = () => reportStatus(editor, monaco);
+        report();
+        editor.onDidChangeCursorPosition(report);
+        editor.onDidChangeModelContent(report);
+        editor.onDidChangeModelLanguage(report);
     };
+
+    // the status bar shows nothing once no editor is showing
+    useEffect(() => () => useViewerStore.setState({ editorStatus: null }), []);
 
     // After a theme switch, re-read the tokens once the page has the new theme's class.
     useEffect(() => {

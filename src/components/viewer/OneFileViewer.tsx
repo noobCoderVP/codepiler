@@ -14,6 +14,7 @@ import FontSizeControls from "./FontSizeControls";
 import ViewerEditor from "./ViewerEditor";
 import PromptEditor from "./PromptEditor";
 import Composer from "./Composer";
+import StatusBar from "./StatusBar";
 import { useExport } from "./useExport";
 import { useShortcut } from "@/lib/use-shortcut";
 import { findModelPreset } from "./ViewerChips";
@@ -348,6 +349,12 @@ export default function OneFileViewer() {
                 copyState={copyState}
                 onCopy={() => void copy()}
                 onDownload={download}
+            />
+
+            <StatusBar
+                previewPath={previewFile?.path ?? null}
+                files={selectedFiles.length}
+                tokens={previewFile ? (tokenMap[previewFile.path] ?? null) : tokens}
             />
         </div>
     );

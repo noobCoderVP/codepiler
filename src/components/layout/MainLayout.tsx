@@ -23,10 +23,13 @@ import { useModKey } from "@/lib/use-mod-key";
 import { useShortcut } from "@/lib/use-shortcut";
 import { useSelectionStore } from "@/store/selection-store";
 
-const LAYOUT_STORAGE_KEY = "codepiler_workspace_layout";
-const DEFAULT_EXPLORER_SIZE = "29%";
-/** Below this width the file panel starts wider, so file names stay readable. */
-const COMPACT_WIDTH = 1100;
+// v2: the file panel's default became a fixed width; sizes saved under the old key held the
+// wider percentage default
+const LAYOUT_STORAGE_KEY = "codepiler_workspace_layout_v2";
+/** A fixed width like an editor's sidebar, so the code gets the rest of a wide screen. */
+const DEFAULT_EXPLORER_PX = 260;
+/** Below this the file names and toolbar no longer fit. */
+const MIN_EXPLORER_PX = 220;
 
 const separatorClass =
     "relative bg-[var(--border)] outline-none transition-colors data-[separator=hover]:bg-[var(--accent)] data-[separator=active]:bg-[var(--accent)] focus-visible:bg-[var(--accent)]";
@@ -64,9 +67,6 @@ function SideBySideWorkspace() {
         }
 
         if (saved) groupRef.current?.setLayout(saved);
-        else if (window.innerWidth <= COMPACT_WIDTH) {
-            groupRef.current?.setLayout({ explorer: 35, prompt: 65 });
-        }
         restored.current = true;
     }, [groupRef]);
 
@@ -111,8 +111,8 @@ function SideBySideWorkspace() {
             <Panel
                 id="explorer"
                 panelRef={explorerRef}
-                defaultSize={DEFAULT_EXPLORER_SIZE}
-                minSize="240px"
+                defaultSize={`${DEFAULT_EXPLORER_PX}px`}
+                minSize={`${MIN_EXPLORER_PX}px`}
                 maxSize="50%"
                 collapsible
                 collapsedSize="44px"
@@ -147,7 +147,7 @@ function SideBySideWorkspace() {
  */
 function expandExplorer(panel: PanelImperativeHandle) {
     panel.expand();
-    if (panel.getSize().inPixels < 300) panel.resize(DEFAULT_EXPLORER_SIZE);
+    if (panel.getSize().inPixels <= MIN_EXPLORER_PX + 1) panel.resize(`${DEFAULT_EXPLORER_PX}px`);
 }
 
 /** The slim bar left when the file panel is collapsed; it keeps the selection count visible. */
