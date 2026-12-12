@@ -13,7 +13,7 @@ const features = [
     {
         title: "Preview before you pick",
         description:
-            "Click a file to read it, tick it to include it. Check that a file is relevant before it goes into the prompt.",
+            "Click a file to open it in a tab, tick it to include it. Check that a file is relevant before it goes into the prompt.",
         icon: Eye
     },
     {

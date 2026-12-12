@@ -28,16 +28,18 @@ CodePiler sits in between. You see the whole project with a token count on every
 - **Tree view**: browse folders, tick files or whole folders, expand or collapse everything at once
 - **By size view**: a flat list sorted by tokens (largest first) with a bar per file, sortable by name, size or tokens. The fastest way to find and drop the files that bloat a prompt
 - **Token counts everywhere**: on every file and folder, before you select anything
-- **Preview without selecting**: click a name to read the file; tick the box to include it
+- **Open without selecting**: click a name to open the file in an editor tab; tick the box to include it
 - **Selected files bar**: a collapsible bar at the bottom showing your selection and its total tokens
 
 ### Workspace
 
-- **Two resizable panels** — files on the left, prompt on the right. Sizes are remembered, double-click the divider to reset, and `Ctrl/⌘+B` collapses the file panel to a slim bar
+- **Two resizable panels** — files on the left, editor on the right. Sizes are remembered, double-click the divider to reset, and `Ctrl/⌘+B` collapses the file panel to a slim bar
 - **Question next to Copy** — type your question under the prompt preview and copy with the button beside it or `Ctrl/⌘+Enter`
-- **Phone layout** — Files and Prompt tabs at the bottom, with a full-width Copy button
+- **Editor tabs** — a Prompt tab plus one tab per open file, with syntax highlighting per language (also inside the combined prompt), drag to reorder, temporary tabs like VS Code, and `Ctrl/⌘+P` to go to any file
+- **Edit in the browser** — changes go straight into the prompt and its token count, with an edited dot and Revert; nothing is written to disk
+- **Phone layout** — Files and Editor tabs at the bottom, with a full-width Copy button
 - **Import progress** — "Reading 120 of 840 files…", "Downloading…", "Counting tokens…" with a progress bar
-- **Keyboard shortcuts** — `Ctrl/⌘+Enter` copy, `Ctrl/⌘+B` file panel, `/` search, `?` list of shortcuts
+- **Keyboard shortcuts** — `Ctrl/⌘+Enter` copy, `Ctrl/⌘+B` file panel, `Ctrl/⌘+P` go to file, `Alt+W` close tab, `Alt+PgUp/PgDn` switch tabs, `Alt+Z` word wrap, `/` search, `?` list of shortcuts
 - **Light, dark or system theme**, with the editor matching the site's colors
 
 ### Search and filters
@@ -166,7 +168,7 @@ npm start
 | UI primitives    | Radix UI (Select, DropdownMenu, Tooltip, Dialog) |
 | State management | Zustand                                          |
 | Animations       | Framer Motion                                    |
-| Code editor      | Monaco Editor (read-only viewer)                 |
+| Code editor      | Monaco Editor (file tabs and prompt view)        |
 | Split layout     | react-resizable-panels                           |
 | Tokenization     | gpt-tokenizer (o200k_base)                       |
 | ZIP extraction   | JSZip                                            |

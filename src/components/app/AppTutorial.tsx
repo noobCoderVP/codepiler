@@ -20,7 +20,7 @@ const steps: Step[] = [
     {
         title: "Pick the files the AI should see",
         description:
-            "Tick files or whole folders to include them, and click a name to preview it. Switch to “By size” to see which files use the most tokens, and use the type chips or token range to narrow the list.",
+            "Tick files or whole folders to include them, and click a name to open it in a tab. Switch to “By size” to see which files use the most tokens, and use the type chips or token range to narrow the list.",
         selector: '[data-tour="tree"]'
     },
     {

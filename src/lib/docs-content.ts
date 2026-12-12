@@ -140,9 +140,9 @@ export const docsPages: DocPage[] = [
                 id: "layout",
                 heading: "Layout",
                 body: [
-                    "On a computer the workspace has two panels: your files on the left, the prompt on the right. The prompt panel has a toolbar (files, tokens, model budget, Sessions and System prompt), the format switch, the prompt preview, and at the bottom your question with the Copy button next to it.",
+                    "On a computer the workspace has two panels: your files on the left, the editor on the right. The editor has a row of tabs. The first tab, Prompt, holds the toolbar (files, tokens, model budget, Sessions and System prompt), the format switch, the prompt preview, and at the bottom your question with the Copy button next to it. Every file you open gets a tab of its own after it. A status bar along the bottom shows the cursor position, language, word wrap and token count.",
                     "Drag the line between the panels to resize them, or double-click it to go back to the default. Collapse the file panel to a slim bar with Ctrl/⌘+B or the panel button at the left of the app bar; the bar still shows how many files are selected. Panel sizes are remembered in this browser.",
-                    "On a phone the panels become two tabs at the bottom of the screen, Files and Prompt. The Files tab shows how many files are selected, and opening a file switches to the Prompt tab."
+                    "On a phone the panels become two tabs at the bottom of the screen, Files and Editor. The Files tab shows how many files are selected, and opening a file switches to the Editor tab."
                 ]
             },
             {
@@ -154,7 +154,17 @@ export const docsPages: DocPage[] = [
                 list: [
                     "Tree: your project's folders. Tick a checkbox to include a file or a whole folder. Use the arrow buttons next to the switch to expand or collapse every folder.",
                     "By size: a flat list sorted by tokens, largest first, with a bar showing how heavy each file is. Click the File, Size or Tokens header to sort by that column. This is the quickest way to find and untick the files that bloat your prompt.",
-                    "In either view, click a file name to read it. If the file is selected, the prompt scrolls to it. If not, it opens on its own as a preview, and your selection doesn't change."
+                    "In either view, click a file name to open it in a tab. Opening a file doesn't change your selection: tick its checkbox, or use Add to prompt above the editor, to include it."
+                ]
+            },
+            {
+                id: "editor",
+                heading: "Editor tabs and editing",
+                body: [
+                    "Files open in an editor with syntax highlighting for their language. The Prompt tab highlights each file in its own language too.",
+                    "A single click opens a file in a temporary tab, shown in italics, which the next file you click replaces. Double-click the file or its tab, or start typing, to keep the tab open. Drag tabs to reorder them, middle-click to close one, or right-click a tab for more options such as Close others and Copy path.",
+                    "You can edit any file. Edits go straight into the prompt and its token count, and nothing is written to your disk. An edited file shows a dot on its tab and in the file tree; Revert above the editor puts back the imported text. If you leave the page with edits, your browser asks first. Save a session to keep them.",
+                    "Ctrl/⌘+P opens Go to file: type part of a name to jump to any file in the project."
                 ]
             },
             {
@@ -240,6 +250,11 @@ export const docsPages: DocPage[] = [
                 list: [
                     "Ctrl/⌘+Enter: copy the prompt, also while typing your question.",
                     "Ctrl/⌘+B: show or hide the file panel.",
+                    "Ctrl/⌘+P: go to a file by name.",
+                    "Alt+W (Option on a Mac): close the current tab.",
+                    "Alt+PgDn / Alt+PgUp: switch to the next or previous tab.",
+                    "Alt+Z: turn word wrap on or off.",
+                    "Ctrl/⌘+F, Ctrl/⌘+H, Ctrl/⌘+G: find, replace and go to a line in the editor.",
                     "/: jump to the file search.",
                     "Esc: close a dialog."
                 ]
