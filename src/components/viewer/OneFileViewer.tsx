@@ -8,7 +8,7 @@ import { useSelectionStore } from "@/store/selection-store";
 import { useViewerStore } from "@/store/viewer-store";
 import { usePromptStore } from "@/store/prompt-store";
 import { useUiStore } from "@/store/ui-store";
-import { useEditorStore } from "@/store/editor-store";
+import { openFileAt, useEditorStore } from "@/store/editor-store";
 import { useWorkspaceStorage } from "@/store/workspace-persist";
 
 import ViewerHeader from "./ViewerHeader";
@@ -30,7 +30,8 @@ import { countTokensBatch } from "@/lib/token-count";
 import { showLargestFiles } from "@/components/repo/RepoTree";
 import { findSecrets } from "@/lib/detect-secrets";
 import { releaseClosedModels, useMonacoStatus } from "@/lib/monaco-setup";
-import { openPaths } from "@/lib/editor-groups";
+import { GroupId, openPaths } from "@/lib/editor-groups";
+import { fileLinks } from "@/lib/prompt-links";
 import { NARROW, useMediaQuery } from "@/lib/use-media-query";
 import { useModKey } from "@/lib/use-mod-key";
 
@@ -50,6 +51,7 @@ export default function OneFileViewer() {
     // Rebuilding the prompt from a large selection is slow, so the viewer follows the selection
     // in a background render and the tree's checkboxes update at once.
     const selected = useDeferredValue(useSelectionStore((s) => s.selected));
+    const ranges = useDeferredValue(useSelectionStore((s) => s.ranges));
     const selectMany = useSelectionStore((s) => s.selectMany);
     const activePath = useViewerStore((s) => s.activePath);
     const activeTab = useEditorStore((s) => s.activeTab);
@@ -97,8 +99,8 @@ export default function OneFileViewer() {
     );
 
     const document = useMemo(
-        () => buildDocument(format, selectedFiles, { tree }),
-        [selectedFiles, format, tree]
+        () => buildDocument(format, selectedFiles, { tree, ranges }),
+        [selectedFiles, format, tree, ranges]
     );
 
     const prefix = promptPrefix.trim();
@@ -112,16 +114,16 @@ export default function OneFileViewer() {
     // Copy and download use the selection and files as they are now: right after a click or
     // an edit, the viewer's (deferred) copy may still be catching up.
     const promptFor = (other: ViewerFormat) => {
-        const latest = useSelectionStore.getState().selected;
+        const { selected: latest, ranges: latestRanges } = useSelectionStore.getState();
         const latestFiles = useRepoStore.getState().files;
-        const current = latest === selected && latestFiles === files;
+        const current = latest === selected && latestRanges === ranges && latestFiles === files;
         if (current && other === format) return finalContent;
 
         const chosen = current
             ? selectedFiles
             : latestFiles.filter((file) => latest.has(file.path));
         return assemblePrompt(
-            buildDocument(other, chosen, { tree }).content,
+            buildDocument(other, chosen, { tree, ranges: latestRanges }).content,
             promptPrefix,
             promptSuffix
         );
@@ -142,11 +144,16 @@ export default function OneFileViewer() {
     const deferredContent = useDeferredValue(finalContent);
 
     // Each file's code was counted at import, so only the rest of the prompt (file headers,
-    // tree, instructions) is counted here: a small text instead of the whole prompt. JSON
-    // escapes the code, which changes its count, so there the whole prompt is counted.
+    // tree, instructions, and the lines of partial files) is counted here: a small text
+    // instead of the whole prompt. JSON escapes the code, which changes its count, so there
+    // the whole prompt is counted.
     const codeTokens = useMemo(
-        () => selectedFiles.reduce((sum, file) => sum + (tokenMap[file.path] ?? 0), 0),
-        [selectedFiles, tokenMap]
+        () =>
+            selectedFiles.reduce(
+                (sum, file) => sum + (ranges[file.path] ? 0 : (tokenMap[file.path] ?? 0)),
+                0
+            ),
+        [selectedFiles, tokenMap, ranges]
     );
     const countedText = useMemo(
         () =>
@@ -155,13 +162,15 @@ export default function OneFileViewer() {
                 : assemblePrompt(
                       buildDocument(
                           format,
-                          selectedFiles.map((file) => ({ ...file, content: "" })),
-                          { tree }
+                          selectedFiles.map((file) =>
+                              ranges[file.path] ? file : { ...file, content: "" }
+                          ),
+                          { tree, ranges }
                       ).content,
                       promptPrefix,
                       promptSuffix
                   ),
-        [format, finalContent, selectedFiles, tree, promptPrefix, promptSuffix]
+        [format, finalContent, selectedFiles, tree, ranges, promptPrefix, promptSuffix]
     );
     const countedExtra = format === "json" ? 0 : codeTokens;
 
@@ -187,6 +196,17 @@ export default function OneFileViewer() {
     // the line map is relative to the code block, which starts after the system prompt
     const prefixLines = prefix ? prefix.split("\n").length + 1 : 0;
     const activeLine = focusPath ? (document.lineMap[focusPath] ?? 1) + prefixLines : 1;
+    const links = useMemo(
+        () => fileLinks(document.lineMap, format, prefixLines, ranges),
+        [document.lineMap, format, prefixLines, ranges]
+    );
+
+    // a file opened from the prompt goes beside it when there are two groups
+    const openFromPrompt = (path: string, line: number) => {
+        const { groups, promptGroup } = useEditorStore.getState();
+        const group = (groups.length > 1 ? 1 - promptGroup : promptGroup) as GroupId;
+        openFileAt(path, line, { group });
+    };
 
     const systemPromptLabel = prefix ? (systemLabel ?? "Custom") : null;
 
@@ -380,6 +400,8 @@ export default function OneFileViewer() {
                             fontSize={fontSize}
                             wordWrap={wordWrap}
                             activeLine={activeLine}
+                            links={links}
+                            onOpenFile={openFromPrompt}
                         />
                     </MonacoGate>
                 )}

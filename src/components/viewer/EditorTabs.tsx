@@ -38,6 +38,8 @@ import {
 } from "@/store/editor-store";
 import { useSelectionStore } from "@/store/selection-store";
 import { toast } from "@/store/toast-store";
+import { revealInTree } from "@/components/repo/RepoTree";
+import { copyForPrompt } from "./copy-for-prompt";
 
 type Props = {
     group: GroupId;
@@ -384,7 +386,13 @@ function FileTab({
                         Show in prompt
                     </ContextMenuItem>
                 )}
+                <ContextMenuItem onSelect={() => void copyForPrompt(path)}>
+                    Copy file with its path
+                </ContextMenuItem>
                 <ContextMenuItem onSelect={() => void copyPath()}>Copy path</ContextMenuItem>
+                <ContextMenuItem onSelect={() => revealInTree(path)}>
+                    Show in file tree
+                </ContextMenuItem>
             </ContextMenuContent>
         </ContextMenu>
     );

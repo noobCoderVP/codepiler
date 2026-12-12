@@ -15,7 +15,7 @@ import MobileWorkspace from "./MobileWorkspace";
 
 import AppTutorial from "../app/AppTutorial";
 import RepoExplorer from "../repo/RepoExplorer";
-import { SHOW_LARGEST_EVENT } from "../repo/RepoTree";
+import { REVEAL_EVENT, SHOW_LARGEST_EVENT } from "../repo/RepoTree";
 import OneFileViewer from "../viewer/OneFileViewer";
 
 import { NARROW, useMediaQuery } from "@/lib/use-media-query";
@@ -90,11 +90,17 @@ function SideBySideWorkspace() {
             const panel = explorerRef.current;
             if (panel?.isCollapsed()) expandExplorer(panel);
         };
+        // asking to see a file in the tree opens the panel; following the open file doesn't
+        const onReveal = (event: Event) => {
+            if (!(event as CustomEvent<{ quiet: boolean }>).detail.quiet) onShowLargest();
+        };
         window.addEventListener(TOGGLE_EXPLORER_EVENT, onToggle);
         window.addEventListener(SHOW_LARGEST_EVENT, onShowLargest);
+        window.addEventListener(REVEAL_EVENT, onReveal);
         return () => {
             window.removeEventListener(TOGGLE_EXPLORER_EVENT, onToggle);
             window.removeEventListener(SHOW_LARGEST_EVENT, onShowLargest);
+            window.removeEventListener(REVEAL_EVENT, onReveal);
         };
     }, [explorerRef]);
 

@@ -337,3 +337,17 @@ body {
     border: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
     pointer-events: none;
 }
+
+/* lines of a file that are in the prompt, when only some of them are */
+.codepiler-in-prompt-gutter {
+    margin-left: 3px;
+    width: 3px !important;
+    background: var(--accent);
+}
+
+/* a file's header in the prompt: click it to open the file */
+.codepiler-file-link {
+    cursor: pointer;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+}

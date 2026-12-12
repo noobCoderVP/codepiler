@@ -9,11 +9,13 @@ import {
     ChevronsDownUp,
     ListOrdered,
     X,
-    Undo2
+    Undo2,
+    LocateFixed
 } from "lucide-react";
 import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
-import { useUiStore } from "@/store/ui-store";
+import { toggleFollowActiveFile, useUiStore } from "@/store/ui-store";
+import { useEditorStore } from "@/store/editor-store";
 import { useShortcut } from "@/lib/use-shortcut";
 import { filterTreeByQuery, filterTreeByFile } from "@/lib/filter-tree";
 import { flattenTree, folderPaths } from "@/lib/flatten-tree";
@@ -33,6 +35,18 @@ import {
 } from "./TokenRangeFilter";
 
 type View = "tree" | "list";
+
+/** Dispatched on window, with a file path as detail, to scroll the tree to that file. */
+export const REVEAL_EVENT = "codepiler:reveal";
+
+/**
+ * Scrolls the file tree to `path`, opening its folders. Unless `quiet`, also opens the file
+ * panel and clears filters that hide the file, as an explicit "show me" would.
+ */
+export function revealInTree(path: string, { quiet = false } = {}) {
+    if (!quiet) useUiStore.setState({ mobileTab: "files" });
+    window.dispatchEvent(new CustomEvent(REVEAL_EVENT, { detail: { path, quiet } }));
+}
 
 /** Dispatched on window to switch the explorer to the "By size" list, e.g. when over budget. */
 export const SHOW_LARGEST_EVENT = "codepiler:show-largest";
@@ -97,6 +111,33 @@ export default function RepoTree() {
         }
     };
 
+    // where revealInTree asked to scroll, once the tree shows that row
+    const [revealing, setRevealing] = useState<string | null>(null);
+    const filteringRef = useRef(false);
+
+    useEffect(() => {
+        const onReveal = (event: Event) => {
+            const { path, quiet } = (event as CustomEvent<{ path: string; quiet: boolean }>).detail;
+            if (quiet && filteringRef.current) return;
+            if (!quiet) {
+                setViewState("tree");
+                setQuery("");
+                setTypes(new Set());
+                setRange(NO_RANGE);
+            }
+            // open every folder above the file
+            setOpenFolders((previous) => {
+                const parts = path.split("/");
+                const next = new Set(previous);
+                for (let i = 1; i < parts.length; i++) next.add(parts.slice(0, i).join("/"));
+                return next.size === previous.size ? previous : next;
+            });
+            setRevealing(path);
+        };
+        window.addEventListener(REVEAL_EVENT, onReveal);
+        return () => window.removeEventListener(REVEAL_EVENT, onReveal);
+    }, []);
+
     useEffect(() => {
         const showLargest = () => setViewState("list");
         window.addEventListener(SHOW_LARGEST_EVENT, showLargest);
@@ -144,6 +185,9 @@ export default function RepoTree() {
     const deferredQuery = useDeferredValue(query);
     const q = deferredQuery.trim().toLowerCase();
     const filtering = q !== "" || types.size > 0 || min !== null || max !== null;
+    useEffect(() => {
+        filteringRef.current = filtering;
+    });
 
     // one rule for "is this file shown", shared by the tree, the list and "Select shown"
     const keep = useMemo(() => {
@@ -200,6 +244,25 @@ export default function RepoTree() {
         estimateSize: () => 28,
         overscan: 12
     });
+
+    useEffect(() => {
+        if (!revealing || view !== "tree") return;
+        const index = treeRows.findIndex((row) => row.node.path === revealing);
+        if (index === -1) return;
+        treeVirtualizer.scrollToIndex(index, { align: "auto" });
+        setRevealing(null);
+    }, [revealing, treeRows, view, treeVirtualizer]);
+
+    // with "follow" on, the tree keeps the file being edited in view
+    const follow = useUiStore((s) => s.followActiveFile);
+    useEffect(() => {
+        if (!follow) return;
+        const reveal = (path: string | null) => path && revealInTree(path, { quiet: true });
+        reveal(useEditorStore.getState().activeTab);
+        return useEditorStore.subscribe((state, prev) => {
+            if (state.activeTab !== prev.activeTab) reveal(state.activeTab);
+        });
+    }, [follow]);
 
     const lowerPaths = useMemo(() => files.map((f) => f.path.toLowerCase()), [files]);
 
@@ -309,6 +372,22 @@ export default function RepoTree() {
                                         className="btn btn-secondary btn-icon"
                                     >
                                         <ChevronsDownUp size={14} />
+                                    </button>
+                                </Tooltip>
+                                <Tooltip
+                                    content={
+                                        follow
+                                            ? "Following the open file: click to stop"
+                                            : "Follow the open file in the tree"
+                                    }
+                                >
+                                    <button
+                                        aria-label="Follow the open file"
+                                        aria-pressed={follow}
+                                        onClick={toggleFollowActiveFile}
+                                        className={`btn btn-icon ${follow ? "btn-primary" : "btn-secondary"}`}
+                                    >
+                                        <LocateFixed size={14} />
                                     </button>
                                 </Tooltip>
                             </>

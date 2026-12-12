@@ -9,10 +9,32 @@ export type ViewerDocument = {
     lineMap: Record<string, number>;
 };
 
+/** Lines `start` to `end` of a file, counted from 1, both included. */
+export type LineRange = { start: number; end: number };
+
 export type BuildOptions = {
     /** Project structure drawn by buildProjectTree, placed before the files. */
     tree?: string;
+    /** Files of which only these lines are included, by path. */
+    ranges?: Record<string, LineRange>;
 };
+
+/** What the builders get: each partial file's lines, as "10-50", to show in its header. */
+type BuilderOptions = { tree?: string; lines?: Record<string, string> };
+
+/**
+ * The lines of `content` in `range`, kept within the file, e.g. after the file was shortened
+ * by an edit. Returns the range actually used too.
+ */
+export function sliceLines(content: string, range: LineRange) {
+    const lines = content.split("\n");
+    const start = Math.min(Math.max(1, Math.floor(range.start)), lines.length);
+    const end = Math.min(Math.max(start, Math.floor(range.end)), lines.length);
+    return { content: lines.slice(start - 1, end).join("\n"), start, end };
+}
+
+const linesLabel = (lines: Record<string, string> | undefined, path: string) =>
+    lines?.[path] ? ` (lines ${lines[path]})` : "";
 
 function escapeXmlAttribute(value: string) {
     return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -66,7 +88,10 @@ export function buildProjectTree(paths: string[]): string {
     return lines.join("\n");
 }
 
-export function buildText(files: RepoFile[], { tree }: BuildOptions = {}): ViewerDocument {
+export function buildText(
+    files: RepoFile[],
+    { tree, lines: ranged }: BuilderOptions = {}
+): ViewerDocument {
     const lines: string[] = [];
     const lineMap: Record<string, number> = {};
 
@@ -76,7 +101,7 @@ export function buildText(files: RepoFile[], { tree }: BuildOptions = {}): Viewe
 
     files.forEach((file, index) => {
         lineMap[file.path] = lines.length + 1;
-        lines.push(`===== FILE: ${file.path} =====`);
+        lines.push(`===== FILE: ${file.path}${linesLabel(ranged, file.path)} =====`);
         lines.push(...file.content.split("\n"));
 
         if (index < files.length - 1) {
@@ -90,7 +115,10 @@ export function buildText(files: RepoFile[], { tree }: BuildOptions = {}): Viewe
     };
 }
 
-export function buildJSON(files: RepoFile[], { tree }: BuildOptions = {}): ViewerDocument {
+export function buildJSON(
+    files: RepoFile[],
+    { tree, lines: ranged }: BuilderOptions = {}
+): ViewerDocument {
     const lines: string[] = ["{"];
     const lineMap: Record<string, number> = {};
 
@@ -101,6 +129,7 @@ export function buildJSON(files: RepoFile[], { tree }: BuildOptions = {}): Viewe
         lineMap[file.path] = lines.length + 1;
         lines.push("    {");
         lines.push(`      "path": ${JSON.stringify(file.path)},`);
+        if (ranged?.[file.path]) lines.push(`      "lines": ${JSON.stringify(ranged[file.path])},`);
         lines.push(`      "content": ${JSON.stringify(file.content)}`);
         lines.push(index === files.length - 1 ? "    }" : "    },");
     });
@@ -115,7 +144,10 @@ export function buildJSON(files: RepoFile[], { tree }: BuildOptions = {}): Viewe
 }
 
 // File contents are written unindented: indenting them would change the code and cost tokens.
-export function buildXML(files: RepoFile[], { tree }: BuildOptions = {}): ViewerDocument {
+export function buildXML(
+    files: RepoFile[],
+    { tree, lines: ranged }: BuilderOptions = {}
+): ViewerDocument {
     const lines: string[] = ["<repository>"];
     const lineMap: Record<string, number> = {};
 
@@ -125,7 +157,8 @@ export function buildXML(files: RepoFile[], { tree }: BuildOptions = {}): Viewer
 
     files.forEach((file) => {
         lineMap[file.path] = lines.length + 1;
-        lines.push(`  <file path="${escapeXmlAttribute(file.path)}">`);
+        const range = ranged?.[file.path] ? ` lines="${ranged[file.path]}"` : "";
+        lines.push(`  <file path="${escapeXmlAttribute(file.path)}"${range}>`);
         lines.push(...cdata(file.content).split("\n"));
         lines.push("  </file>");
     });
@@ -138,7 +171,10 @@ export function buildXML(files: RepoFile[], { tree }: BuildOptions = {}): Viewer
     };
 }
 
-export function buildMarkdown(files: RepoFile[], { tree }: BuildOptions = {}): ViewerDocument {
+export function buildMarkdown(
+    files: RepoFile[],
+    { tree, lines: ranged }: BuilderOptions = {}
+): ViewerDocument {
     const lines: string[] = [];
     const lineMap: Record<string, number> = {};
 
@@ -151,7 +187,7 @@ export function buildMarkdown(files: RepoFile[], { tree }: BuildOptions = {}): V
         const fence = fenceFor(file.content);
 
         lineMap[file.path] = lines.length + 1;
-        lines.push(`## ${file.path}`);
+        lines.push(`## ${file.path}${linesLabel(ranged, file.path)}`);
         lines.push("");
         lines.push(`${fence}${getExtension(file.path)}`);
         lines.push(...file.content.split("\n"));
@@ -171,17 +207,30 @@ export function buildMarkdown(files: RepoFile[], { tree }: BuildOptions = {}): V
 export function buildDocument(
     format: ViewerFormat,
     files: RepoFile[],
-    options: BuildOptions = {}
+    { tree, ranges }: BuildOptions = {}
 ): ViewerDocument {
+    // partial files go in with only their chosen lines, and say which in their header
+    const lines: Record<string, string> = {};
+    const chosen = ranges
+        ? files.map((file) => {
+              const range = ranges[file.path];
+              if (!range) return file;
+              const slice = sliceLines(file.content, range);
+              lines[file.path] = `${slice.start}-${slice.end}`;
+              return { ...file, content: slice.content };
+          })
+        : files;
+    const options = { tree, lines };
+
     switch (format) {
         case "json":
-            return buildJSON(files, options);
+            return buildJSON(chosen, options);
         case "xml":
-            return buildXML(files, options);
+            return buildXML(chosen, options);
         case "markdown":
-            return buildMarkdown(files, options);
+            return buildMarkdown(chosen, options);
         default:
-            return buildText(files, options);
+            return buildText(chosen, options);
     }
 }
 

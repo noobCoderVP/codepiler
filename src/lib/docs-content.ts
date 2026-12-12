@@ -168,6 +168,17 @@ export const docsPages: DocPage[] = [
                 ]
             },
             {
+                id: "prompt-from-editor",
+                heading: "Building the prompt from the editor",
+                body: [
+                    "Select some lines in a file, right-click and choose Add Selected Lines to Prompt to send only those lines instead of the whole file: a good way to save tokens on long files. The file's header in the prompt says which lines it holds, for example “(lines 10-50)”, the lines are marked in the editor's margin, and the file tree shows them next to the file's name. Whole file, above the code, sends the whole file again; unticking the file forgets the lines.",
+                    "While text is selected, the status bar shows how many lines it covers and about how many tokens it costs.",
+                    "In the Prompt tab, click a file's underlined header to open that file, or put the cursor anywhere in a file's code and press F12 to open the file at that very line. With two editor groups, the file opens in the group beside the prompt.",
+                    "Click a file's name above the code, or choose Show in file tree in its tab's menu, to find it in the file tree. Turn on the target button next to the expand and collapse buttons to have the tree follow every file you open.",
+                    "To copy one file on its own, right-click its tab and choose Copy file with its path; to copy some lines, select them and choose Copy Selection with Its Path. Either is laid out exactly as it would be in the prompt, in the current format."
+                ]
+            },
+            {
                 id: "split-view",
                 heading: "Side-by-side editors",
                 body: [
@@ -266,6 +277,7 @@ export const docsPages: DocPage[] = [
                     "Alt+Z: turn word wrap on or off.",
                     "Ctrl/⌘+\\: open the current file in a second editor group beside it.",
                     "Alt+1 / Alt+2: move to the left or right editor group.",
+                    "F12 in the Prompt tab: open the file under the cursor at the same line.",
                     "Ctrl/⌘+F, Ctrl/⌘+H, Ctrl/⌘+G: find, replace and go to a line in the editor.",
                     "/: jump to the file search.",
                     "Esc: close a dialog."

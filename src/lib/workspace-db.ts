@@ -1,5 +1,6 @@
 import { RepoFile } from "@/types/repo";
 import type { GroupsState } from "./editor-groups";
+import type { LineRange } from "./viewer-formatters";
 
 // The open project is kept in a database of its own, apart from saved sessions, so that
 // autosaving can never touch them. The project's files are written once per import; the
@@ -21,6 +22,8 @@ export type StateRecord = {
     /** Current content of each edited file. */
     edits: Record<string, string>;
     selected: string[];
+    /** Missing from records saved before partial files existed. */
+    ranges?: Record<string, LineRange>;
     groups: GroupsState;
     /** Monaco view state (cursor, selection, scroll) by path. */
     viewStates: Record<string, unknown>;

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { RepoFile } from "@/types/repo";
-import type { ViewerFormat } from "@/lib/viewer-formatters";
+import type { LineRange, ViewerFormat } from "@/lib/viewer-formatters";
 
 // Sessions hold whole file contents, so they live in IndexedDB: localStorage is capped at
 // about 5 MB, which a single medium-sized project can fill. The list (SESSIONS) is kept apart
@@ -34,6 +34,8 @@ export type SessionSummary = {
     fileCount: number;
     /** Missing from sessions saved before prompt settings were kept. */
     prompt?: SessionPrompt;
+    /** Files of which only some lines were in the prompt; missing from older sessions. */
+    ranges?: Record<string, LineRange>;
 };
 
 export type NewSession = Omit<SessionSummary, "id" | "fileCount"> & { files: RepoFile[] };

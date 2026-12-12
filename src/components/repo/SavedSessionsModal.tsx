@@ -122,6 +122,7 @@ export default function SavedSessionsModal({ onClose, save, startOnSave = false 
             timestamp: Date.now(),
             files: useRepoStore.getState().files,
             selected: Array.from(useSelectionStore.getState().selected),
+            ranges: useSelectionStore.getState().ranges,
             totalTokens: save.totalTokens,
             prompt: { format, modelName, systemPrompt, systemLabel, task, taskLabel, includeTree }
         });
@@ -160,6 +161,7 @@ export default function SavedSessionsModal({ onClose, save, startOnSave = false 
             return;
         }
         if (session.prompt) usePromptStore.setState(session.prompt);
+        if (session.ranges) useSelectionStore.getState().setRanges(session.ranges);
         onClose();
     };
 

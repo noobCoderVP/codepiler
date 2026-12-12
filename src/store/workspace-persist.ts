@@ -75,6 +75,7 @@ function currentState(): StateRecord {
         id: "state",
         edits,
         selected: [...useSelectionStore.getState().selected],
+        ranges: useSelectionStore.getState().ranges,
         groups: { groups, activeGroup, promptGroup },
         viewStates,
         savedAt: Date.now()
@@ -134,7 +135,7 @@ export function startWorkspacePersistence() {
             if (state.groups !== prev.groups || state.originals !== prev.originals) scheduleSave();
         }),
         useSelectionStore.subscribe((state, prev) => {
-            if (state.selected !== prev.selected) scheduleSave();
+            if (state.selected !== prev.selected || state.ranges !== prev.ranges) scheduleSave();
         }),
         onViewStateChange(scheduleSave)
     ];
@@ -183,6 +184,7 @@ export async function restoreWorkspace(): Promise<boolean> {
 
     const selected = (state?.selected ?? []).filter((path) => imported.has(path));
     useSelectionStore.getState().setInitialSelection(selected);
+    useSelectionStore.getState().setRanges(state?.ranges ?? {});
     restoreEditor(
         restoreGroups(state?.groups ?? { groups: [], activeGroup: 0, promptGroup: 0 }, (path) =>
             imported.has(path)

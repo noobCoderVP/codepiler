@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
     assemblePrompt,
+    buildDocument,
     buildJSON,
     buildMarkdown,
     buildProjectTree,
     buildText,
-    buildXML
+    buildXML,
+    sliceLines
 } from "./viewer-formatters";
 
 const file = (path: string, content: string) => ({ path, content, size: content.length });
@@ -97,5 +99,48 @@ describe("assemblePrompt", () => {
             "You are a reviewer.\n\nCODE\n\nFind bugs."
         );
         expect(assemblePrompt("CODE", " ", "")).toBe("CODE");
+    });
+});
+
+describe("line ranges", () => {
+    const code = file("repo/a.ts", "one\ntwo\nthree\nfour\nfive");
+    const ranges = { "repo/a.ts": { start: 2, end: 3 } };
+
+    it("puts only the chosen lines in, and says which in each format's header", () => {
+        expect(buildDocument("text", [code], { ranges }).content).toBe(
+            "===== FILE: repo/a.ts (lines 2-3) =====\ntwo\nthree"
+        );
+        expect(buildDocument("markdown", [code], { ranges }).content).toBe(
+            "## repo/a.ts (lines 2-3)\n\n```ts\ntwo\nthree\n```"
+        );
+        expect(buildDocument("xml", [code], { ranges }).content).toContain(
+            '<file path="repo/a.ts" lines="2-3">\n<![CDATA[\ntwo\nthree\n]]>'
+        );
+        const json = JSON.parse(buildDocument("json", [code], { ranges }).content);
+        expect(json.repository[0]).toEqual({
+            path: "repo/a.ts",
+            lines: "2-3",
+            content: "two\nthree"
+        });
+    });
+
+    it("leaves files without a range whole", () => {
+        const other = file("repo/b.ts", "b");
+        expect(buildDocument("text", [other], { ranges }).content).toBe(
+            "===== FILE: repo/b.ts =====\nb"
+        );
+    });
+
+    it("keeps a range within a file that has since become shorter", () => {
+        expect(sliceLines("one\ntwo", { start: 2, end: 50 })).toEqual({
+            content: "two",
+            start: 2,
+            end: 2
+        });
+        expect(sliceLines("one", { start: 9, end: 3 })).toEqual({
+            content: "one",
+            start: 1,
+            end: 1
+        });
     });
 });

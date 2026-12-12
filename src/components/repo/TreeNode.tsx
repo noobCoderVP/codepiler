@@ -27,6 +27,9 @@ const TreeNode = memo(function TreeNode({ node, depth, isOpen, onToggleOpen, tok
     const toggleMany = useSelectionStore((s) => s.toggleMany);
     const isActiveFile = useEditorStore((s) => node.type === "file" && node.path === s.activeTab);
     const edited = useEditorStore((s) => node.type === "file" && node.path in s.originals);
+    const range = useSelectionStore((s) =>
+        node.type === "file" ? s.ranges[node.path] : undefined
+    );
 
     const filePaths = node.filePaths;
 
@@ -113,6 +116,14 @@ const TreeNode = memo(function TreeNode({ node, depth, isOpen, onToggleOpen, tok
                                 title="Edited"
                                 className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[var(--warning)] align-middle"
                             />
+                        )}
+                        {range && (
+                            <span
+                                title={`Only lines ${range.start}–${range.end} are in the prompt`}
+                                className="ml-1.5 text-[10px] tabular-nums text-[var(--accent)]"
+                            >
+                                L{range.start}–{range.end}
+                            </span>
                         )}
                     </span>
                     {tokens > 0 && (

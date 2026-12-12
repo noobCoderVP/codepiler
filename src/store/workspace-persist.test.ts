@@ -66,6 +66,7 @@ describe("workspace persistence", () => {
     it("brings back the project, edits, selection and tabs after a reload", async () => {
         importProject();
         useSelectionStore.getState().setInitialSelection(["app/b.ts"]);
+        useSelectionStore.getState().setRange("app/b.ts", { start: 1, end: 1 });
         openFile("app/a.ts", { pin: true });
         splitRight();
         editFile("app/a.ts", "const a = 42;");
@@ -78,6 +79,7 @@ describe("workspace persistence", () => {
         expect(content("app/a.ts")).toBe("const a = 42;");
         expect(useEditorStore.getState().originals).toEqual({ "app/a.ts": "const a = 1;" });
         expect([...useSelectionStore.getState().selected]).toEqual(["app/b.ts"]);
+        expect(useSelectionStore.getState().ranges).toEqual({ "app/b.ts": { start: 1, end: 1 } });
         expect(useEditorStore.getState().groups.map((g) => g.tabs)).toEqual([
             ["app/a.ts"],
             ["app/a.ts"]

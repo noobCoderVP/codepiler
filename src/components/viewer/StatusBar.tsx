@@ -60,6 +60,16 @@ export default function StatusBar({ filePath, inPrompt, edited, files, tokens }:
                     <>
                         <span className={itemClass}>
                             Ln {status.line}, Col {status.column}
+                            {status.selection && (
+                                <span title="The selected text's size">
+                                    {" "}
+                                    ({status.selection.lines} line
+                                    {status.selection.lines === 1 ? "" : "s"} selected
+                                    {status.selection.tokens !== null &&
+                                        `, ≈ ${formatTokenCount(status.selection.tokens)} tokens`}
+                                    )
+                                </span>
+                            )}
                         </span>
                         <span className={itemClass}>{status.indent}</span>
                         <span className={itemClass}>{status.eol}</span>

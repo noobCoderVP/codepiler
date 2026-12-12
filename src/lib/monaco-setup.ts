@@ -7,6 +7,11 @@ import type * as Monaco from "monaco-editor";
 import { createLanguageDetector, createPathMatchers } from "./languages";
 import { buildPromptLanguages } from "./prompt-languages";
 import { EditorStatus, EditorStatusMap, useViewerStore } from "@/store/viewer-store";
+import { selectionLines } from "./line-range";
+import { countTokensBatch } from "./token-count";
+
+/** Selections longer than this (in characters) show their size but aren't counted. */
+const MAX_COUNTED_SELECTION = 1_000_000;
 
 /** Models of open files use this scheme, so they can be told apart from the prompt's model. */
 export const FILE_SCHEME = "codepiler";
@@ -204,11 +209,19 @@ export function trackStatus(
     source: keyof EditorStatusMap,
     reports: () => boolean = () => true
 ) {
+    let countTimer: ReturnType<typeof setTimeout> | undefined;
+
     const report = () => {
         if (!reports()) return;
         const model = editor.getModel();
         const position = editor.getPosition();
         if (!model || !position) return;
+
+        const range = editor.getSelection();
+        const chars = range && !range.isEmpty() ? model.getValueLengthInRange(range) : 0;
+        const lines = range && selectionLines(range);
+        const selection =
+            chars && lines ? { lines: lines.end - lines.start + 1, chars, tokens: null } : null;
 
         const id = model.getLanguageId();
         const language = monaco.languages.getLanguages().find((lang) => lang.id === id);
@@ -218,23 +231,45 @@ export function trackStatus(
             column: position.column,
             language: id.startsWith("codepiler-") ? "Prompt" : (language?.aliases?.[0] ?? id),
             eol: model.getEOL() === "\r\n" ? "CRLF" : "LF",
-            indent: insertSpaces ? `Spaces: ${tabSize}` : `Tab size: ${tabSize}`
+            indent: insertSpaces ? `Spaces: ${tabSize}` : `Tab size: ${tabSize}`,
+            selection
         };
 
         useViewerStore.setState((state) => ({
             editorStatus: { ...state.editorStatus, [source]: status }
         }));
+
+        // the selection's tokens, counted in the background once it stops changing
+        clearTimeout(countTimer);
+        if (!selection || chars > MAX_COUNTED_SELECTION) return;
+        countTimer = setTimeout(() => {
+            const text = model.getValueInRange(range!);
+            void countTokensBatch([text]).then(([tokens]) => {
+                useViewerStore.setState((state) => {
+                    const current = state.editorStatus[source];
+                    // a later selection has replaced this one meanwhile
+                    if (current?.selection !== selection) return state;
+                    return {
+                        editorStatus: {
+                            ...state.editorStatus,
+                            [source]: { ...current, selection: { ...selection, tokens } }
+                        }
+                    };
+                });
+            });
+        }, 200);
     };
 
     report();
     const subscriptions = [
-        editor.onDidChangeCursorPosition(report),
+        editor.onDidChangeCursorSelection(report),
         editor.onDidChangeModel(report),
         editor.onDidChangeModelLanguage(report),
         editor.onDidChangeModelOptions(report)
     ];
 
     const stop = () => {
+        clearTimeout(countTimer);
         subscriptions.forEach((subscription) => subscription.dispose());
         if (!reports()) return;
         useViewerStore.setState((state) => ({

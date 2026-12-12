@@ -28,7 +28,12 @@ type EditorState = GroupsState &
     TabState & {
         /** The content each edited file had when it was imported, by path. */
         originals: Record<string, string>;
+        /** A place to show once its file's editor is ready, set by openFileAt. */
+        pendingReveal: Reveal | null;
     };
+
+/** Text to select and scroll to in a file: `length` characters from line, column (from 1). */
+export type Reveal = { path: string; line: number; column: number; length: number };
 
 const withMirror = (state: GroupsState): GroupsState & TabState => ({
     groups: state.groups,
@@ -39,7 +44,8 @@ const withMirror = (state: GroupsState): GroupsState & TabState => ({
 
 export const useEditorStore = create<EditorState>(() => ({
     ...withMirror(ONE_GROUP),
-    originals: {}
+    originals: {},
+    pendingReveal: null
 }));
 
 const setGroups = (change: (state: GroupsState) => GroupsState) =>
@@ -57,6 +63,19 @@ export function openFile(
 ) {
     setGroups((state) => openIn(state, groupOr(state, group), path, { pin, index }));
 }
+
+/** Opens a file, kept open, at a line, selecting `length` characters from `column`. */
+export function openFileAt(
+    path: string,
+    line: number,
+    { column = 1, length = 0, group }: { column?: number; length?: number; group?: GroupId } = {}
+) {
+    openFile(path, { pin: true, group });
+    useEditorStore.setState({ pendingReveal: { path, line, column, length } });
+}
+
+/** Called by the editor that showed the pending place. */
+export const clearPendingReveal = () => useEditorStore.setState({ pendingReveal: null });
 
 /** Shows the Prompt tab, scrolled to `path` when it is given. */
 export function showPrompt(path?: string) {
@@ -178,5 +197,5 @@ export function resetEditor() {
     for (const { timer } of pendingEdits.values()) clearTimeout(timer);
     pendingEdits.clear();
     clearViewStates();
-    useEditorStore.setState({ ...withMirror(ONE_GROUP), originals: {} });
+    useEditorStore.setState({ ...withMirror(ONE_GROUP), originals: {}, pendingReveal: null });
 }

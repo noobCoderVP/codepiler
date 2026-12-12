@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useCallback, useEffect, useMemo, useRef } from "react";
+import { createElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Editor, { OnMount } from "@monaco-editor/react";
 import type * as Monaco from "monaco-editor";
 import { Check, ChevronRight, Columns2, Plus, RotateCcw } from "lucide-react";
@@ -13,14 +13,25 @@ import {
     trackStatus,
     useEditorTheme
 } from "@/lib/monaco-setup";
+import { describeLines, selectionLines } from "@/lib/line-range";
 import { formatTokenCount } from "@/lib/token-utils";
 import { rememberViewState, takeRestoredViewState } from "@/lib/view-states";
-import { editFile, flushEdits, showPrompt, splitRight, useEditorStore } from "@/store/editor-store";
+import { revealInTree } from "@/components/repo/RepoTree";
+import {
+    clearPendingReveal,
+    editFile,
+    flushEdits,
+    showPrompt,
+    splitRight,
+    useEditorStore
+} from "@/store/editor-store";
+import { toast } from "@/store/toast-store";
 import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
 import { useUiStore } from "@/store/ui-store";
 import FontSizeControls from "./FontSizeControls";
 import { bindWorkspaceKeys } from "./editor-keys";
+import { copyForPrompt } from "./copy-for-prompt";
 
 /** Files this large (in characters) open without the minimap and other costly extras. */
 const LARGE_FILE = 500_000;
@@ -35,7 +46,9 @@ export default function FileEditor({ path, group }: { path: string; group: Group
     const tokens = useRepoStore((s) => s.tokenMap[path]);
     const original = useEditorStore((s) => s.originals[path]);
     const inPrompt = useSelectionStore((s) => s.selected.has(path));
+    const range = useSelectionStore((s) => s.ranges[path]);
     const toggle = useSelectionStore((s) => s.toggle);
+    const clearRange = useSelectionStore((s) => s.clearRange);
 
     const fontSize = useUiStore((s) => s.fontSize);
     const wordWrap = useUiStore((s) => s.wordWrap);
@@ -43,6 +56,8 @@ export default function FileEditor({ path, group }: { path: string; group: Group
     const { theme, beforeMount } = useEditorTheme();
 
     const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null);
+    const [editor, setEditor] = useState<Monaco.editor.IStandaloneCodeEditor | null>(null);
+    const decorations = useRef<Monaco.editor.IEditorDecorationsCollection | null>(null);
     const status = useRef<ReturnType<typeof trackStatus> | null>(null);
     useEffect(() => () => status.current?.stop(), []);
 
@@ -59,8 +74,53 @@ export default function FileEditor({ path, group }: { path: string; group: Group
         if (model) editFile(pathFromUri(model.uri), model.getValue());
     }, []);
 
+    // the lines of this file that are in the prompt, marked in the gutter
+    useEffect(() => {
+        decorations.current?.set(
+            range
+                ? [
+                      {
+                          range: {
+                              startLineNumber: range.start,
+                              startColumn: 1,
+                              endLineNumber: range.end,
+                              endColumn: 1
+                          },
+                          options: {
+                              isWholeLine: true,
+                              linesDecorationsClassName: "codepiler-in-prompt-gutter"
+                          }
+                      }
+                  ]
+                : []
+        );
+    }, [range, path, editor]);
+
+    // a place asked for by openFileAt, e.g. a click in the prompt or a search result
+    const pendingReveal = useEditorStore((s) => s.pendingReveal);
+    useEffect(() => {
+        if (!editor || !pendingReveal || pendingReveal.path !== path || !activeGroup) return;
+        const model = editor.getModel();
+        if (!model || pathFromUri(model.uri) !== path) return;
+
+        const line = Math.min(Math.max(1, pendingReveal.line), model.getLineCount());
+        const column = Math.max(1, pendingReveal.column);
+        const target = {
+            startLineNumber: line,
+            startColumn: column,
+            endLineNumber: line,
+            endColumn: column + pendingReveal.length
+        };
+        editor.setSelection(target);
+        editor.revealRangeInCenter(target);
+        editor.focus();
+        clearPendingReveal();
+    }, [editor, pendingReveal, path, activeGroup]);
+
     const handleMount: OnMount = (editor, monaco) => {
         editorRef.current = editor;
+        decorations.current = editor.createDecorationsCollection();
+        setEditor(editor);
         status.current = trackStatus(
             editor,
             monaco,
@@ -69,6 +129,7 @@ export default function FileEditor({ path, group }: { path: string; group: Group
         );
         bindWorkspaceKeys(editor, monaco);
         keepViewState(editor);
+        addPromptActions(editor);
     };
 
     const content = file?.content ?? "";
@@ -132,7 +193,13 @@ export default function FileEditor({ path, group }: { path: string; group: Group
                                             size: 13,
                                             className: "shrink-0"
                                         })}
-                                        <span className="truncate">{segment}</span>
+                                        <button
+                                            onClick={() => revealInTree(path)}
+                                            title="Show in the file tree"
+                                            className="truncate hover:underline"
+                                        >
+                                            {segment}
+                                        </button>
                                     </span>
                                 ) : (
                                     <>
@@ -186,8 +253,17 @@ export default function FileEditor({ path, group }: { path: string; group: Group
                             className="flex items-center gap-1 font-semibold text-[var(--success)] hover:underline"
                         >
                             <Check size={12} />
-                            In prompt
+                            {range ? `${capitalize(describeLines(range))} in prompt` : "In prompt"}
                         </button>
+                        {range && (
+                            <button
+                                onClick={() => clearRange(path)}
+                                title="Put the whole file in the prompt instead of these lines"
+                                className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
+                            >
+                                Whole file
+                            </button>
+                        )}
                         <button
                             onClick={() => toggle(path)}
                             className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
@@ -225,6 +301,51 @@ export default function FileEditor({ path, group }: { path: string; group: Group
             </div>
         </div>
     );
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Right-click actions that send the selected lines to the prompt or the clipboard. */
+function addPromptActions(editor: Monaco.editor.IStandaloneCodeEditor) {
+    const selected = () => {
+        const model = editor.getModel();
+        const selection = editor.getSelection();
+        return model && selection
+            ? { path: pathFromUri(model.uri), lines: selectionLines(selection) }
+            : null;
+    };
+
+    editor.addAction({
+        id: "codepiler.addLinesToPrompt",
+        label: "Add Selected Lines to Prompt",
+        contextMenuGroupId: "0_codepiler",
+        contextMenuOrder: 1,
+        precondition: "editorHasSelection",
+        run: () => {
+            const target = selected();
+            if (!target) return;
+            useSelectionStore.getState().setRange(target.path, target.lines);
+            const name = target.path.slice(target.path.lastIndexOf("/") + 1);
+            toast({
+                key: "add-lines",
+                title: `Added ${describeLines(target.lines)} of ${name} to the prompt`,
+                description:
+                    "Only these lines go in. Use the whole file again from the bar above the code."
+            });
+        }
+    });
+
+    editor.addAction({
+        id: "codepiler.copySelectionForPrompt",
+        label: "Copy Selection with Its Path",
+        contextMenuGroupId: "0_codepiler",
+        contextMenuOrder: 2,
+        precondition: "editorHasSelection",
+        run: () => {
+            const target = selected();
+            if (target) void copyForPrompt(target.path, target.lines);
+        }
+    });
 }
 
 /**

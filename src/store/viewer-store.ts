@@ -7,6 +7,8 @@ export type EditorStatus = {
     language: string;
     eol: "LF" | "CRLF";
     indent: string;
+    /** The selected text's size, if any is selected; tokens are null until counted. */
+    selection: { lines: number; chars: number; tokens: number | null } | null;
 };
 
 /** The prompt's editor and the file editor each report here; null while one isn't showing. */

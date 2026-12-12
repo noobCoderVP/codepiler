@@ -13,6 +13,8 @@ type UiState = {
     wordWrap: boolean;
     /** Whether the file editor shows a minimap beside the code. */
     minimap: boolean;
+    /** Whether the file tree scrolls to each file as it is opened. */
+    followActiveFile: boolean;
 };
 
 export const useUiStore = create<UiState>()(
@@ -22,7 +24,8 @@ export const useUiStore = create<UiState>()(
             mobileTab: "prompt",
             fontSize: 13,
             wordWrap: true,
-            minimap: true
+            minimap: true,
+            followActiveFile: false
         }),
         { name: "codepiler_ui" }
     )
@@ -30,3 +33,5 @@ export const useUiStore = create<UiState>()(
 
 export const toggleWordWrap = () => useUiStore.setState((s) => ({ wordWrap: !s.wordWrap }));
 export const toggleMinimap = () => useUiStore.setState((s) => ({ minimap: !s.minimap }));
+export const toggleFollowActiveFile = () =>
+    useUiStore.setState((s) => ({ followActiveFile: !s.followActiveFile }));
