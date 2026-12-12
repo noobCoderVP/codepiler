@@ -4,6 +4,7 @@ import { FileStack, Pencil } from "lucide-react";
 import { useViewerStore } from "@/store/viewer-store";
 import { toggleMinimap, toggleWordWrap, useUiStore } from "@/store/ui-store";
 import { formatTokenCount } from "@/lib/token-utils";
+import DependencyStatus from "@/components/deps/DependencyStatus";
 import EditorSettingsMenu from "./EditorSettingsMenu";
 
 type Props = {
@@ -55,6 +56,7 @@ export default function StatusBar({ filePath, inPrompt, edited, files, tokens }:
                     </>
                 )}
             </span>
+            {filePath && <DependencyStatus path={filePath} />}
 
             <span className="ml-auto flex items-center tabular-nums">
                 {status && (

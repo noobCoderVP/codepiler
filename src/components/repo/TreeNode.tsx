@@ -13,6 +13,7 @@ import {
     ContextMenuTrigger
 } from "@/components/ui/context-menu";
 import CompareMenuItems from "@/components/viewer/CompareMenuItems";
+import DependencyMenuItems from "@/components/deps/DependencyMenuItems";
 import { deleteFile } from "@/store/file-actions";
 import { askNewFile, askRename } from "./FileNameDialog";
 import { copyForPrompt, copyPath } from "@/components/viewer/copy-for-prompt";
@@ -205,6 +206,7 @@ const TreeNode = memo(function TreeNode({ node, depth, isOpen, onToggleOpen, tok
                 <ContextMenuItem onSelect={() => toggle(node.path)}>
                     {checked ? "Remove from prompt" : "Add to prompt"}
                 </ContextMenuItem>
+                <DependencyMenuItems path={node.path} />
                 <ContextMenuSeparator />
                 <CompareMenuItems path={node.path} />
                 <ContextMenuSeparator />

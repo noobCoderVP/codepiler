@@ -198,6 +198,15 @@ export const docsPages: DocPage[] = [
                 ]
             },
             {
+                id: "imports",
+                heading: "Add a file's imports, or the files that use it",
+                body: [
+                    "Right-click a file in the tree and choose Add its imports to put the project files it imports into the prompt, or Add files that use it for the files that import it. Add imports 2 levels deep also takes what those files import. Each shows how many files it adds, only files not yet in the prompt are added, and Undo in the message that follows takes them out again.",
+                    "With a file open, the status bar shows how many files it imports and how many use it. Click it for the list: click a file to open it, or Add all to prompt. Imports of packages and anything else outside the project, such as react or os, are listed by name.",
+                    "Imports are read in JavaScript, TypeScript, Vue, Svelte, CSS, HTML, Python, Go, Rust, C/C++, PHP and Ruby files, including tsconfig path aliases such as @/, Python packages, Go modules and packages of a monorepo. For other files the menu says their imports aren't read, but you can still add the files that use them. Imports are found by reading the import lines, not by running a compiler, so an import built at runtime, or a file that a language loads without an import (such as other files of the same Go or Java package), isn't found. Like everything else, this happens in your browser."
+                ]
+            },
+            {
                 id: "compare",
                 heading: "Compare your edits, or two files",
                 body: [

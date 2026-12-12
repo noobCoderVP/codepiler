@@ -19,6 +19,7 @@ import { REVEAL_EVENT, SHOW_LARGEST_EVENT } from "../repo/RepoTree";
 import { OPEN_SEARCH_EVENT } from "../repo/SearchPanel";
 import OneFileViewer from "../viewer/OneFileViewer";
 
+import { startDepsSync } from "@/lib/deps/deps";
 import { NARROW, useMediaQuery } from "@/lib/use-media-query";
 import { useModKey } from "@/lib/use-mod-key";
 import { useShortcut } from "@/lib/use-shortcut";
@@ -43,6 +44,8 @@ export default function MainLayout() {
 
     // brings back the project open before a reload, then keeps it as it changes
     useEffect(initWorkspaceStorage, []);
+    // finds what each file imports, for the tree's right-click menu and the status bar
+    useEffect(startDepsSync, []);
     useShortcut("alt+shift+z", toggleZen, { allowInInputs: true });
 
     return (

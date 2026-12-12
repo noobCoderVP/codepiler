@@ -31,6 +31,7 @@ CodePiler sits in between. You see the whole project with a token count on every
 - **By size view**: a flat list sorted by tokens (largest first) with a bar per file, sortable by name, size or tokens. The fastest way to find and drop the files that bloat a prompt
 - **Token counts everywhere**: on every file and folder, before you select anything
 - **Open without selecting**: click a name to open the file in an editor tab; tick the box to include it
+- **Imports and the files that use them**: right-click a file to add the project files it imports (1 or 2 levels deep) or the files that import it, with Undo. The status bar lists both for the open file. Reads JavaScript, TypeScript (with `tsconfig` path aliases), Vue, Svelte, CSS, HTML, Python, Go, Rust, C/C++, PHP and Ruby in a Web Worker
 - **Selected files bar**: a collapsible bar at the bottom showing your selection and its total tokens
 
 ### Workspace
