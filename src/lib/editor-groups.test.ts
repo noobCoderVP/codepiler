@@ -1,0 +1,177 @@
+import { describe, expect, it } from "vitest";
+import {
+    closeIn,
+    cycleIn,
+    GroupsState,
+    moveToGroup,
+    movePrompt,
+    ONE_GROUP,
+    openIn,
+    openPaths,
+    pinEverywhere,
+    showPromptTab,
+    splitRight
+} from "./editor-groups";
+
+const tabs = (list: string[], activeTab: string | null, previewTab: string | null = null) => ({
+    tabs: list,
+    activeTab,
+    previewTab
+});
+
+/** One group with a and b open, b active. */
+const oneGroup: GroupsState = { ...ONE_GROUP, groups: [tabs(["a", "b"], "b")] };
+/** a, b on the left; c on the right, which is active. */
+const twoGroups: GroupsState = {
+    groups: [tabs(["a", "b"], "b"), tabs(["c"], "c")],
+    activeGroup: 1,
+    promptGroup: 0
+};
+
+describe("splitRight", () => {
+    it("opens the file in a new group on the right and makes it active", () => {
+        expect(splitRight(oneGroup, "b")).toEqual({
+            groups: [tabs(["a", "b"], "b"), tabs(["b"], "b")],
+            activeGroup: 1,
+            promptGroup: 0
+        });
+    });
+
+    it("uses the other group when there are already two", () => {
+        const state = splitRight(twoGroups, "c");
+        expect(state.groups).toHaveLength(2);
+        expect(state.groups[0]).toEqual(tabs(["a", "b", "c"], "c"));
+        expect(state.activeGroup).toBe(0);
+    });
+});
+
+describe("openIn", () => {
+    it("opens at a given position", () => {
+        expect(openIn(oneGroup, 0, "x", { pin: true, index: 0 }).groups[0].tabs).toEqual([
+            "x",
+            "a",
+            "b"
+        ]);
+    });
+
+    it("falls back to the active group past the second group", () => {
+        const state = openIn(twoGroups, 0, "x");
+        expect(openIn(state, 1, "y").groups).toHaveLength(2);
+    });
+});
+
+describe("closeIn", () => {
+    it("closes a group once its last tab closes", () => {
+        expect(closeIn(twoGroups, 1, ["c"])).toEqual({
+            groups: [tabs(["a", "b"], "b")],
+            activeGroup: 0,
+            promptGroup: 0
+        });
+    });
+
+    it("keeps the Prompt's group and shows the Prompt tab", () => {
+        const state = closeIn(twoGroups, 0, ["a", "b"]);
+        expect(state.groups).toEqual([tabs([], null), tabs(["c"], "c")]);
+        expect(state.promptGroup).toBe(0);
+    });
+
+    it("renumbers the groups when the left one closes", () => {
+        const promptRight: GroupsState = { ...twoGroups, promptGroup: 1, activeGroup: 0 };
+        expect(closeIn(promptRight, 0, ["a", "b"])).toEqual({
+            groups: [tabs(["c"], "c")],
+            activeGroup: 0,
+            promptGroup: 0
+        });
+    });
+});
+
+describe("moveToGroup", () => {
+    it("moves a tab to the other group, at a position", () => {
+        const state = moveToGroup(twoGroups, "a", 0, 1, 0);
+        expect(state.groups).toEqual([tabs(["b"], "b"), tabs(["a", "c"], "a")]);
+        expect(state.activeGroup).toBe(1);
+    });
+
+    it("closes the group it leaves empty", () => {
+        const state = moveToGroup(twoGroups, "c", 1, 0);
+        expect(state.groups).toEqual([tabs(["a", "b", "c"], "c")]);
+        expect(state.activeGroup).toBe(0);
+    });
+
+    it("splits when moved to a new group", () => {
+        const state = moveToGroup(oneGroup, "a", 0, 1);
+        expect(state.groups).toEqual([tabs(["b"], "b"), tabs(["a"], "a")]);
+    });
+
+    it("reorders within the same group", () => {
+        expect(moveToGroup(oneGroup, "b", 0, 0, 0).groups[0].tabs).toEqual(["b", "a"]);
+    });
+
+    it("ignores a tab that isn't in the source group", () => {
+        expect(moveToGroup(twoGroups, "zzz", 0, 1)).toBe(twoGroups);
+    });
+});
+
+describe("movePrompt", () => {
+    it("moves the Prompt tab to the other group and shows it there", () => {
+        const state = movePrompt(twoGroups, 1);
+        expect(state.promptGroup).toBe(1);
+        expect(state.groups[1].activeTab).toBeNull();
+        expect(state.groups[0].activeTab).toBe("b");
+    });
+
+    it("closes the old group if it had only the Prompt tab", () => {
+        const promptAlone: GroupsState = {
+            groups: [tabs([], null), tabs(["c"], "c")],
+            activeGroup: 0,
+            promptGroup: 0
+        };
+        expect(movePrompt(promptAlone, 1)).toEqual({
+            groups: [tabs(["c"], null)],
+            activeGroup: 0,
+            promptGroup: 0
+        });
+    });
+
+    it("can split off the Prompt tab into a new group", () => {
+        const state = movePrompt(oneGroup, 1);
+        expect(state.groups).toEqual([tabs(["a", "b"], "b"), tabs([], null)]);
+        expect(state.promptGroup).toBe(1);
+    });
+});
+
+describe("cycleIn", () => {
+    it("skips the Prompt tab in the group without it", () => {
+        const state: GroupsState = {
+            ...twoGroups,
+            groups: [tabs(["a"], "a"), tabs(["c", "d"], "d")]
+        };
+        expect(cycleIn(state, 1, 1).groups[1].activeTab).toBe("c");
+    });
+
+    it("includes the Prompt tab in its own group", () => {
+        expect(cycleIn(oneGroup, 0, 1).groups[0].activeTab).toBeNull();
+    });
+});
+
+describe("other helpers", () => {
+    it("shows the Prompt tab and makes its group active", () => {
+        const state = showPromptTab(twoGroups);
+        expect(state.activeGroup).toBe(0);
+        expect(state.groups[0].activeTab).toBeNull();
+    });
+
+    it("pins a temporary tab in any group", () => {
+        const state: GroupsState = {
+            ...twoGroups,
+            groups: [tabs(["a"], "a"), tabs(["c"], "c", "c")]
+        };
+        expect(pinEverywhere(state, "c").groups[1].previewTab).toBeNull();
+        expect(pinEverywhere(state, "zzz")).toBe(state);
+    });
+
+    it("lists files open in any group once", () => {
+        const state = splitRight(oneGroup, "b");
+        expect([...openPaths(state)]).toEqual(["a", "b"]);
+    });
+});

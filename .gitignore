@@ -46,6 +46,7 @@ dist
 seo/
 # local plans
 /docs/performance-plan
+/docs/editor-plan
 
 # performance test fixture
 /.perf-fixture

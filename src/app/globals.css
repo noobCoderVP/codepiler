@@ -307,3 +307,33 @@ body {
     background: var(--accent);
     pointer-events: none;
 }
+
+/* with two editor groups, the one keys and the status bar follow */
+.editor-group-active {
+    box-shadow: inset 0 1px 0 var(--accent);
+}
+
+.editor-group-separator {
+    position: relative;
+    background: var(--border);
+    outline: none;
+    transition: background-color 0.15s;
+}
+
+.editor-group-separator[data-separator="hover"],
+.editor-group-separator[data-separator="active"],
+.editor-group-separator:focus-visible {
+    background: var(--accent);
+}
+
+/* where a file or tab dragged over an editor group will open */
+.editor-drop-zone {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    border: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    pointer-events: none;
+}

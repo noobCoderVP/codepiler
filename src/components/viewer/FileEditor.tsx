@@ -3,7 +3,8 @@
 import { createElement, useCallback, useEffect, useMemo, useRef } from "react";
 import Editor, { OnMount } from "@monaco-editor/react";
 import type * as Monaco from "monaco-editor";
-import { Check, ChevronRight, Plus, RotateCcw } from "lucide-react";
+import { Check, ChevronRight, Columns2, Plus, RotateCcw } from "lucide-react";
+import type { GroupId } from "@/lib/editor-groups";
 import { getFileIcon } from "@/lib/file-icons";
 import {
     fileUri,
@@ -13,7 +14,7 @@ import {
     useEditorTheme
 } from "@/lib/monaco-setup";
 import { formatTokenCount } from "@/lib/token-utils";
-import { editFile, flushEdits, showPrompt, useEditorStore } from "@/store/editor-store";
+import { editFile, flushEdits, showPrompt, splitRight, useEditorStore } from "@/store/editor-store";
 import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
 import { useUiStore } from "@/store/ui-store";
@@ -26,8 +27,9 @@ const LARGE_FILE = 500_000;
 /**
  * An open file, editable. Each file keeps its own model, so undo history, cursor and scroll
  * survive switching tabs; edits go to the project (and so the prompt) after a short pause.
+ * Editors in both groups showing one file share its model, so they stay in step.
  */
-export default function FileEditor({ path }: { path: string }) {
+export default function FileEditor({ path, group }: { path: string; group: GroupId }) {
     const file = useRepoStore((s) => s.files.find((f) => f.path === path));
     const tokens = useRepoStore((s) => s.tokenMap[path]);
     const original = useEditorStore((s) => s.originals[path]);
@@ -40,8 +42,15 @@ export default function FileEditor({ path }: { path: string }) {
     const { theme, beforeMount } = useEditorTheme();
 
     const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null);
-    const untrack = useRef<(() => void) | null>(null);
-    useEffect(() => () => untrack.current?.(), []);
+    const status = useRef<ReturnType<typeof trackStatus> | null>(null);
+    useEffect(() => () => status.current?.stop(), []);
+
+    // only the active group's editor shows its cursor and language in the status bar
+    const activeGroup = useEditorStore((s) => s.activeGroup === group);
+    const singleGroup = useEditorStore((s) => s.groups.length === 1);
+    useEffect(() => {
+        if (activeGroup) status.current?.report();
+    }, [activeGroup]);
 
     // the model's path, not the prop, so an edit is never filed under a tab switched to since
     const onChange = useCallback(() => {
@@ -51,7 +60,12 @@ export default function FileEditor({ path }: { path: string }) {
 
     const handleMount: OnMount = (editor, monaco) => {
         editorRef.current = editor;
-        untrack.current = trackStatus(editor, monaco, "file");
+        status.current = trackStatus(
+            editor,
+            monaco,
+            "file",
+            () => useEditorStore.getState().activeGroup === group
+        );
         bindWorkspaceKeys(editor, monaco);
     };
 
@@ -72,7 +86,9 @@ export default function FileEditor({ path }: { path: string }) {
             padding: { top: 8, bottom: 8 },
             lineNumbersMinChars: 3,
             // menus and hovers may overflow the editor's box instead of being clipped by it
-            fixedOverflowWidgets: true
+            fixedOverflowWidgets: true,
+            // files and tabs dropped on the editor open in its group instead of being typed in
+            dropIntoEditor: { enabled: false }
         }),
         [fontSize, wordWrap, minimap, large]
     );
@@ -149,6 +165,17 @@ export default function FileEditor({ path }: { path: string }) {
                     </span>
                 )}
 
+                {singleGroup && (
+                    <button
+                        onClick={() => splitRight(path)}
+                        aria-label="Open to the side"
+                        title={"Open to the side (Ctrl+\\)"}
+                        className="btn btn-ghost btn-icon h-6 w-6 max-md:hidden"
+                    >
+                        <Columns2 size={13} />
+                    </button>
+                )}
+
                 {inPrompt ? (
                     <span className="flex items-center gap-2">
                         <button
@@ -189,6 +216,8 @@ export default function FileEditor({ path }: { path: string }) {
                     onMount={handleMount}
                     onChange={onChange}
                     options={options}
+                    // another group may still show this model; closed files are released elsewhere
+                    keepCurrentModel
                     loading={<EditorLoading />}
                 />
             </div>

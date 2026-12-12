@@ -35,6 +35,18 @@ export function getMonaco() {
     return monacoInstance;
 }
 
+/**
+ * Disposes the models of files no longer open anywhere, with their undo history. File editors
+ * keep their models when they unmount, since another editor may still be showing the same one.
+ */
+export function releaseClosedModels(open: Set<string>) {
+    for (const model of monacoInstance?.editor.getModels() ?? []) {
+        if (model.uri.scheme === FILE_SCHEME && !open.has(pathFromUri(model.uri))) {
+            model.dispose();
+        }
+    }
+}
+
 /** One-time setup once the editor has loaded: languages, and checks that suit loose files. */
 function setup(monaco: typeof Monaco) {
     const languages = monaco.languages.getLanguages();
@@ -181,13 +193,19 @@ export function useEditorTheme() {
     return { theme: themeName(dark), beforeMount };
 }
 
-/** Publishes an editor's cursor, language, line endings and indentation for the status bar. */
+/**
+ * Publishes an editor's cursor, language, line endings and indentation for the status bar.
+ * `reports` tells whether this editor speaks for `source` right now, when several could.
+ * Returns a function to call when it starts to, and one to stop tracking.
+ */
 export function trackStatus(
     editor: Monaco.editor.IStandaloneCodeEditor,
     monaco: typeof Monaco,
-    source: keyof EditorStatusMap
+    source: keyof EditorStatusMap,
+    reports: () => boolean = () => true
 ) {
     const report = () => {
+        if (!reports()) return;
         const model = editor.getModel();
         const position = editor.getPosition();
         if (!model || !position) return;
@@ -216,10 +234,13 @@ export function trackStatus(
         editor.onDidChangeModelOptions(report)
     ];
 
-    return () => {
+    const stop = () => {
         subscriptions.forEach((subscription) => subscription.dispose());
+        if (!reports()) return;
         useViewerStore.setState((state) => ({
             editorStatus: { ...state.editorStatus, [source]: null }
         }));
     };
+
+    return { report, stop };
 }

@@ -64,7 +64,7 @@ export default function ViewerEditor({ value, format, fontSize, wordWrap, active
         showActiveLine(editor, activeLineRef.current);
 
         untrack.current?.();
-        untrack.current = trackStatus(editor, monaco, "prompt");
+        untrack.current = trackStatus(editor, monaco, "prompt").stop;
         bindWorkspaceKeys(editor, monaco);
     };
 
@@ -86,7 +86,8 @@ export default function ViewerEditor({ value, format, fontSize, wordWrap, active
             smoothScrolling: true,
             renderLineHighlight: "line",
             cursorStyle: "line-thin",
-            fixedOverflowWidgets: true
+            fixedOverflowWidgets: true,
+            dropIntoEditor: { enabled: false }
         }),
         [fontSize, wordWrap]
     );

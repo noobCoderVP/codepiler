@@ -168,6 +168,16 @@ export const docsPages: DocPage[] = [
                 ]
             },
             {
+                id: "split-view",
+                heading: "Side-by-side editors",
+                body: [
+                    "The editor can show two groups of tabs side by side, for example a file on the left and the live prompt on the right, so you see your edits land in the prompt as you type.",
+                    "Press Ctrl/⌘+\\, click the split button above a file, or right-click a tab and choose Split right to open the file in a second group. Drag the line between the groups to resize them.",
+                    "Drag a file from the file tree onto the editor to open it there, or onto the right side of the editor to open it in a new group. Drag tabs between groups the same way. The Prompt tab can move too: drag it, or right-click it and choose Move to the side.",
+                    "Alt+1 and Alt+2 move to the left and right group; the group you're in has a thin coloured line along its tabs, and Alt+W, Alt+PgDn and Go to file act on it. Closing the last tab of a group closes the group. Both groups show the same copy of a file, so an edit in one appears in the other at once. On a phone only one group is shown."
+                ]
+            },
+            {
                 id: "filters",
                 heading: "Search and filters",
                 body: [
@@ -254,6 +264,8 @@ export const docsPages: DocPage[] = [
                     "Alt+W (Option on a Mac): close the current tab.",
                     "Alt+PgDn / Alt+PgUp: switch to the next or previous tab.",
                     "Alt+Z: turn word wrap on or off.",
+                    "Ctrl/⌘+\\: open the current file in a second editor group beside it.",
+                    "Alt+1 / Alt+2: move to the left or right editor group.",
                     "Ctrl/⌘+F, Ctrl/⌘+H, Ctrl/⌘+G: find, replace and go to a line in the editor.",
                     "/: jump to the file search.",
                     "Esc: close a dialog."

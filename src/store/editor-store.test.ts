@@ -5,13 +5,16 @@ vi.mock("@/lib/token-count", () => ({
 }));
 
 import {
+    closeActiveTab,
     closeOtherTabs,
     closeTabsToRight,
     editFile,
     flushEdits,
+    moveTabToGroup,
     openFile,
     resetEditor,
     showPrompt,
+    splitRight,
     useEditorStore
 } from "./editor-store";
 import { useRepoStore } from "./repo-store";
@@ -64,6 +67,14 @@ describe("editing a file", () => {
         await vi.waitFor(() => expect(useRepoStore.getState().tokenMap["app/a.ts"]).toBe(14));
     });
 
+    it("takes the same change reported by two editors once", () => {
+        editFile("app/a.ts", "same");
+        vi.advanceTimersByTime(200);
+        editFile("app/a.ts", "same");
+        vi.advanceTimersByTime(60);
+        expect(content("app/a.ts")).toBe("same");
+    });
+
     it("counts as unedited again once typed back to the original", () => {
         editFile("app/a.ts", "changed");
         flushEdits();
@@ -102,6 +113,43 @@ describe("tab actions", () => {
         expect(useEditorStore.getState()).toMatchObject({
             tabs: ["app/a.ts"],
             activeTab: "app/a.ts"
+        });
+    });
+
+    it("splits the active file into a second group, which then takes the keys", () => {
+        openFile("app/a.ts", { pin: true });
+        splitRight();
+
+        const state = useEditorStore.getState();
+        expect(state.groups.map((g) => g.tabs)).toEqual([["app/a.ts"], ["app/a.ts"]]);
+        expect(state).toMatchObject({ activeGroup: 1, activeTab: "app/a.ts" });
+
+        closeActiveTab();
+        expect(useEditorStore.getState().groups).toHaveLength(1);
+        expect(useEditorStore.getState()).toMatchObject({ activeGroup: 0, activeTab: "app/a.ts" });
+    });
+
+    it("moves a tab between groups and mirrors the active group", () => {
+        openFile("app/a.ts", { pin: true });
+        openFile("app/b.ts", { pin: true });
+        moveTabToGroup("app/b.ts", 0, 1);
+
+        expect(useEditorStore.getState()).toMatchObject({
+            tabs: ["app/b.ts"],
+            activeTab: "app/b.ts",
+            activeGroup: 1
+        });
+        expect(useEditorStore.getState().groups[0].tabs).toEqual(["app/a.ts"]);
+    });
+
+    it("goes back to one group for a new project", () => {
+        openFile("app/a.ts", { pin: true });
+        splitRight();
+        resetEditor();
+        expect(useEditorStore.getState()).toMatchObject({
+            groups: [{ tabs: [], activeTab: null, previewTab: null }],
+            activeGroup: 0,
+            promptGroup: 0
         });
     });
 

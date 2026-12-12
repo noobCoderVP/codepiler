@@ -1,57 +1,119 @@
 import { create } from "zustand";
-import { closeTabs, cycleTab, moveTab, NO_TABS, openTab, pinTab, TabState } from "@/lib/tabs";
+import {
+    closeIn,
+    cycleIn,
+    focusGroup as focusGroupIn,
+    GroupId,
+    GroupsState,
+    moveToGroup,
+    movePrompt as movePromptIn,
+    ONE_GROUP,
+    openIn,
+    pinEverywhere,
+    reorderIn,
+    showPromptTab,
+    splitRight as splitRightIn
+} from "@/lib/editor-groups";
+import { TabState } from "@/lib/tabs";
 import { countTokensBatch } from "@/lib/token-count";
 import { useRepoStore } from "./repo-store";
 import { useViewerStore } from "./viewer-store";
 
-type EditorState = TabState & {
-    /** The content each edited file had when it was imported, by path. */
-    originals: Record<string, string>;
-};
+/**
+ * Editor groups, plus `tabs`, `activeTab` and `previewTab`: a copy of the active group's,
+ * for the places that only care about the editor the user is working in.
+ */
+type EditorState = GroupsState &
+    TabState & {
+        /** The content each edited file had when it was imported, by path. */
+        originals: Record<string, string>;
+    };
 
-export const useEditorStore = create<EditorState>(() => ({ ...NO_TABS, originals: {} }));
+const withMirror = (state: GroupsState): GroupsState & TabState => ({
+    groups: state.groups,
+    activeGroup: state.activeGroup,
+    promptGroup: state.promptGroup,
+    ...state.groups[state.activeGroup]
+});
 
-const setTabs = (change: (state: TabState) => TabState) =>
-    useEditorStore.setState((state) => change(state));
+export const useEditorStore = create<EditorState>(() => ({
+    ...withMirror(ONE_GROUP),
+    originals: {}
+}));
+
+const setGroups = (change: (state: GroupsState) => GroupsState) =>
+    useEditorStore.setState((state) => {
+        const next = change(state);
+        return next === state ? state : withMirror(next);
+    });
+
+const groupOr = (state: GroupsState, group?: GroupId) => group ?? state.activeGroup;
 
 /** Shows a file in a tab: a temporary one, unless `pin` keeps it open. */
-export function openFile(path: string, { pin = false } = {}) {
-    setTabs((state) => openTab(state, path, pin));
+export function openFile(
+    path: string,
+    { pin = false, group, index }: { pin?: boolean; group?: GroupId; index?: number } = {}
+) {
+    setGroups((state) => openIn(state, groupOr(state, group), path, { pin, index }));
 }
 
 /** Shows the Prompt tab, scrolled to `path` when it is given. */
 export function showPrompt(path?: string) {
-    useEditorStore.setState({ activeTab: null });
+    setGroups(showPromptTab);
     if (path) useViewerStore.setState({ activePath: path });
 }
 
-export const keepTabOpen = (path: string) => setTabs((state) => pinTab(state, path));
-export const closeTab = (path: string) => setTabs((state) => closeTabs(state, [path]));
+export const keepTabOpen = (path: string) => setGroups((state) => pinEverywhere(state, path));
+export const closeTab = (path: string, group?: GroupId) =>
+    setGroups((state) => closeIn(state, groupOr(state, group), [path]));
 export function closeActiveTab() {
     const { activeTab } = useEditorStore.getState();
     if (activeTab) closeTab(activeTab);
 }
 
-export const closeAllTabs = () => setTabs((state) => closeTabs(state, state.tabs));
-export const moveTabTo = (path: string, index: number) =>
-    setTabs((state) => moveTab(state, path, index));
-export const cycleTabs = (step: number) => setTabs((state) => cycleTab(state, step));
+export const closeAllTabs = (group?: GroupId) =>
+    setGroups((state) => {
+        const at = groupOr(state, group);
+        return closeIn(state, at, state.groups[at]?.tabs ?? []);
+    });
+export const moveTabTo = (path: string, index: number, group?: GroupId) =>
+    setGroups((state) => reorderIn(state, groupOr(state, group), path, index));
+export const cycleTabs = (step: number) =>
+    setGroups((state) => cycleIn(state, state.activeGroup, step));
 
-export function closeOtherTabs(path: string) {
-    setTabs((state) =>
-        closeTabs(
-            { ...state, activeTab: path },
-            state.tabs.filter((tab) => tab !== path)
-        )
-    );
-}
-
-export function closeTabsToRight(path: string) {
-    setTabs((state) => {
-        const index = state.tabs.indexOf(path);
-        return closeTabs(state, state.tabs.slice(index + 1));
+export function closeOtherTabs(path: string, group?: GroupId) {
+    setGroups((state) => {
+        const at = groupOr(state, group);
+        const tabs = state.groups[at];
+        if (!tabs) return state;
+        // the kept tab is shown, so closing the active one doesn't jump elsewhere first
+        const groups = state.groups.map((g, i) => (i === at ? { ...g, activeTab: path } : g));
+        return closeIn(
+            { ...state, groups },
+            at,
+            tabs.tabs.filter((tab) => tab !== path)
+        );
     });
 }
+
+export function closeTabsToRight(path: string, group?: GroupId) {
+    setGroups((state) => {
+        const at = groupOr(state, group);
+        const tabs = state.groups[at]?.tabs ?? [];
+        return closeIn(state, at, tabs.slice(tabs.indexOf(path) + 1));
+    });
+}
+
+/** Opens `path`, by default the active file, in a group to the right. */
+export function splitRight(path?: string | null) {
+    const file = path ?? useEditorStore.getState().activeTab;
+    if (file) setGroups((state) => splitRightIn(state, file));
+}
+
+export const moveTabToGroup = (path: string, from: GroupId, to: GroupId, index?: number) =>
+    setGroups((state) => moveToGroup(state, path, from, to, index));
+export const movePrompt = (to: GroupId) => setGroups((state) => movePromptIn(state, to));
+export const focusGroup = (group: GroupId) => setGroups((state) => focusGroupIn(state, group));
 
 /** Edits wait this long after the last keystroke before the prompt is rebuilt with them. */
 const EDIT_DELAY_MS = 250;
@@ -65,6 +127,8 @@ export function editFile(path: string, content: string) {
     keepTabOpen(path);
 
     const pending = pendingEdits.get(path);
+    // two editors showing the same file both report each change
+    if (pending?.content === content) return;
     if (pending) clearTimeout(pending.timer);
     const timer = setTimeout(() => applyEdit(path), EDIT_DELAY_MS);
     pendingEdits.set(path, { content, timer });
@@ -107,5 +171,5 @@ function applyEdit(path: string) {
 export function resetEditor() {
     for (const { timer } of pendingEdits.values()) clearTimeout(timer);
     pendingEdits.clear();
-    useEditorStore.setState({ ...NO_TABS, originals: {} });
+    useEditorStore.setState({ ...withMirror(ONE_GROUP), originals: {} });
 }

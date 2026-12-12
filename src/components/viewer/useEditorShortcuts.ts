@@ -1,13 +1,15 @@
 "use client";
 
 import { useShortcut } from "@/lib/use-shortcut";
-import { closeActiveTab, cycleTabs, flushEdits } from "@/store/editor-store";
+import { closeActiveTab, cycleTabs, flushEdits, splitRight } from "@/store/editor-store";
 import { toast } from "@/store/toast-store";
 import { toggleWordWrap } from "@/store/ui-store";
+import { focusEditorGroup } from "./EditorGroup";
 
 /**
  * Editor shortcuts. Browsers keep Ctrl+W, Ctrl+Tab and Ctrl+PageUp/PageDown for their own
- * tabs, so open files use Alt instead. All of them work while typing in the editor.
+ * tabs, so open files use Alt instead; Ctrl+1 to 9 switch browser tabs, so groups use Alt+1
+ * and Alt+2. All of them work while typing in the editor.
  */
 export function useEditorShortcuts({ onQuickOpen }: { onQuickOpen: () => void }) {
     const inInputs = { allowInInputs: true };
@@ -17,6 +19,9 @@ export function useEditorShortcuts({ onQuickOpen }: { onQuickOpen: () => void })
     useShortcut("alt+pagedown", () => cycleTabs(1), inInputs);
     useShortcut("alt+pageup", () => cycleTabs(-1), inInputs);
     useShortcut("alt+z", toggleWordWrap, inInputs);
+    useShortcut("mod+\\", () => splitRight(), inInputs);
+    useShortcut("alt+1", () => focusEditorGroup(0), inInputs);
+    useShortcut("alt+2", () => focusEditorGroup(1), inInputs);
 
     // out of habit people press Ctrl+S, which would save the web page instead
     useShortcut(

@@ -13,7 +13,13 @@ export function matchesCombo(event: KeyState, combo: string) {
     const parts = combo.toLowerCase().split("+");
     const key = parts.pop() ?? "";
 
-    const letter = /^Key[A-Z]$/.test(event.code ?? "") ? event.code!.slice(3).toLowerCase() : null;
+    // with Alt, macOS types another character (Alt+1 is "¡"), so the physical key decides
+    const code = event.code ?? "";
+    const letter = /^Key[A-Z]$/.test(code)
+        ? code.slice(3).toLowerCase()
+        : /^Digit[0-9]$/.test(code)
+          ? code.slice(5)
+          : null;
     if (event.key.toLowerCase() !== key && !(event.altKey && letter === key)) return false;
     if (parts.includes("mod") !== (event.ctrlKey || event.metaKey)) return false;
     if (parts.includes("alt") !== event.altKey) return false;

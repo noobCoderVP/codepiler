@@ -32,6 +32,15 @@ describe("matchesCombo", () => {
         expect(matchesCombo(press("PageDown", { alt: true }), "alt+pagedown")).toBe(true);
     });
 
+    it("matches Alt+digit by key position too", () => {
+        expect(matchesCombo({ ...press("¡", { alt: true }), code: "Digit1" }, "alt+1")).toBe(true);
+        expect(matchesCombo({ ...press("™", { alt: true }), code: "Digit2" }, "alt+1")).toBe(false);
+    });
+
+    it("matches the backslash key", () => {
+        expect(matchesCombo(press("\\", { ctrl: true }), "mod+\\")).toBe(true);
+    });
+
     it("ignores Shift for symbol keys", () => {
         expect(matchesCombo(press("?", { shift: true }), "?")).toBe(true);
         expect(matchesCombo(press("/"), "/")).toBe(true);

@@ -5,6 +5,7 @@ import { ChevronRight, ChevronDown, Folder } from "lucide-react";
 import { useSelectionStore } from "@/store/selection-store";
 import { openFile, useEditorStore } from "@/store/editor-store";
 import Checkbox from "@/components/ui/checkbox";
+import { TREE_DRAG_TYPE } from "@/lib/drag-types";
 import { getFileIcon } from "@/lib/file-icons";
 import { formatTokenCount } from "@/lib/token-utils";
 import { RepoNode } from "@/types/repo";
@@ -46,6 +47,12 @@ const TreeNode = memo(function TreeNode({ node, depth, isOpen, onToggleOpen, tok
                 isActiveFile ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--surface-subtle)]"
             }`}
             style={{ paddingLeft: depth * 12 }}
+            // files can be dragged into the editor, or onto its right side to open beside it
+            draggable={node.type === "file"}
+            onDragStart={(event) => {
+                event.dataTransfer.setData(TREE_DRAG_TYPE, node.path);
+                event.dataTransfer.effectAllowed = "copy";
+            }}
         >
             {node.type === "folder" ? (
                 <button

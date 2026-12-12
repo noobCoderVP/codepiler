@@ -16,6 +16,8 @@ const SHORTCUTS = [
     { keys: ["Alt", "W"], action: "Close the open file" },
     { keys: ["Alt", "PgUp / PgDn"], action: "Switch tabs" },
     { keys: ["Alt", "Z"], action: "Wrap long lines" },
+    { keys: ["Ctrl / ⌘", "\\"], action: "Open the file to the side" },
+    { keys: ["Alt", "1 / 2"], action: "Move to the left or right editor group" },
     { keys: ["Ctrl / ⌘", "F"], action: "Find in the editor" },
     { keys: ["Ctrl / ⌘", "H"], action: "Replace in a file" },
     { keys: ["Ctrl / ⌘", "G"], action: "Go to a line" },

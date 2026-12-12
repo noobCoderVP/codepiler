@@ -17,6 +17,8 @@ import {
     ContextMenuSeparator,
     ContextMenuTrigger
 } from "@/components/ui/context-menu";
+import { readTabDrag, TAB_DRAG_TYPE, TabDrag, TREE_DRAG_TYPE } from "@/lib/drag-types";
+import { GroupId, MAX_GROUPS } from "@/lib/editor-groups";
 import { getFileIcon } from "@/lib/file-icons";
 import { tabLabels } from "@/lib/tabs";
 import {
@@ -27,30 +29,45 @@ import {
     cycleTabs,
     keepTabOpen,
     moveTabTo,
+    moveTabToGroup,
+    movePrompt,
     openFile,
     showPrompt,
+    splitRight,
     useEditorStore
 } from "@/store/editor-store";
 import { useSelectionStore } from "@/store/selection-store";
 import { toast } from "@/store/toast-store";
 
-/** The drag payload type, so only tabs can be dropped on the tab bar. */
-const TAB_DRAG_TYPE = "application/x-codepiler-tab";
-
 type Props = {
+    group: GroupId;
     /** Files in the prompt, shown on the Prompt tab. */
     promptFiles: number;
     /** Buttons at the right end of the bar. */
     actions?: React.ReactNode;
 };
 
-/** The editor's tab row: the Prompt tab, always first, then one tab per open file. */
-export default function EditorTabs({ promptFiles, actions }: Props) {
-    const tabs = useEditorStore((s) => s.tabs);
-    const activeTab = useEditorStore((s) => s.activeTab);
-    const previewTab = useEditorStore((s) => s.previewTab);
+const accepts = (event: DragEvent) =>
+    event.dataTransfer.types.includes(TAB_DRAG_TYPE) ||
+    event.dataTransfer.types.includes(TREE_DRAG_TYPE);
+
+const startTabDrag = (event: DragEvent, drag: TabDrag) => {
+    event.dataTransfer.setData(TAB_DRAG_TYPE, JSON.stringify(drag));
+    event.dataTransfer.effectAllowed = "copyMove";
+};
+
+/** A group's tab row: the Prompt tab first, if this group has it, then one tab per open file. */
+export default function EditorTabs({ group, promptFiles, actions }: Props) {
+    const tabs = useEditorStore((s) => s.groups[group]?.tabs ?? NO_PATHS);
+    const activeTab = useEditorStore((s) => s.groups[group]?.activeTab ?? null);
+    const previewTab = useEditorStore((s) => s.groups[group]?.previewTab ?? null);
+    const hasPrompt = useEditorStore((s) => s.promptGroup === group);
+    const isActiveGroup = useEditorStore((s) => s.activeGroup === group);
+    const groupCount = useEditorStore((s) => s.groups.length);
     const originals = useEditorStore((s) => s.originals);
     const labels = useMemo(() => tabLabels(tabs), [tabs]);
+    const promptShown = hasPrompt && activeTab === null;
+    const other = (groupCount < MAX_GROUPS ? 1 : 1 - group) as GroupId;
 
     const listRef = useRef<HTMLDivElement>(null);
     const [drop, setDrop] = useState<{ index: number } | null>(null);
@@ -76,85 +93,121 @@ export default function EditorTabs({ promptFiles, actions }: Props) {
         } else if (event.key === "Home" || event.key === "End") {
             event.preventDefault();
             focusActive.current = true;
-            if (event.key === "Home" || tabs.length === 0) showPrompt();
-            else openFile(tabs[tabs.length - 1]);
+            if (event.key === "Home" && hasPrompt) showPrompt();
+            else if (tabs.length > 0)
+                openFile(event.key === "Home" ? tabs[0] : tabs[tabs.length - 1], { group });
         } else if (event.key === "Delete" && path) {
             event.preventDefault();
             focusActive.current = true;
-            closeTab(path);
+            closeTab(path, group);
         }
     };
 
-    // a tab dropped on the left half of another goes before it, on the right half after it
+    // something dropped on the left half of a tab goes before it, on the right half after it
     const dropIndex = (event: DragEvent, index: number) => {
         const box = event.currentTarget.getBoundingClientRect();
         return event.clientX < box.left + box.width / 2 ? index : index + 1;
     };
 
-    const onDragOver = (event: DragEvent, index: number) => {
-        if (!event.dataTransfer.types.includes(TAB_DRAG_TYPE)) return;
+    const onDragOver = (event: DragEvent, at: number) => {
+        if (!accepts(event)) return;
         event.preventDefault();
-        event.dataTransfer.dropEffect = "move";
-        const at = dropIndex(event, index);
+        event.stopPropagation();
+        event.dataTransfer.dropEffect = event.dataTransfer.types.includes(TREE_DRAG_TYPE)
+            ? "copy"
+            : "move";
         if (drop?.index !== at) setDrop({ index: at });
     };
 
-    const onDrop = (event: DragEvent, index: number) => {
-        const path = event.dataTransfer.getData(TAB_DRAG_TYPE);
+    const dropAt = (event: DragEvent, at: number) => {
         setDrop(null);
-        if (!path) return;
+        if (!accepts(event)) return;
         event.preventDefault();
+        event.stopPropagation();
 
-        // the tab leaves its old place first, which shifts later positions left by one
-        const at = dropIndex(event, index);
-        const from = tabs.indexOf(path);
-        moveTabTo(path, from < at ? at - 1 : at);
+        const treePath = event.dataTransfer.getData(TREE_DRAG_TYPE);
+        if (treePath) {
+            openFile(treePath, { pin: true, group, index: at });
+            return;
+        }
+
+        const drag = readTabDrag(event.dataTransfer);
+        if (!drag) return;
+        if (drag.path === null) {
+            movePrompt(group);
+        } else if (drag.from === group) {
+            // the tab leaves its old place first, which shifts later positions left by one
+            const from = tabs.indexOf(drag.path);
+            moveTabTo(drag.path, from < at ? at - 1 : at, group);
+        } else {
+            moveTabToGroup(drag.path, drag.from, group, at);
+        }
     };
 
     return (
-        <div className="flex h-9 shrink-0 items-stretch border-b border-[var(--border)] bg-[var(--surface-muted)]">
+        <div
+            className={`flex h-9 shrink-0 items-stretch border-b border-[var(--border)] bg-[var(--surface-muted)] ${
+                groupCount > 1 && isActiveGroup ? "editor-group-active" : ""
+            }`}
+        >
             <div
                 ref={listRef}
                 role="tablist"
-                aria-label="Open files"
+                aria-label={groupCount > 1 ? `Open files, group ${group + 1}` : "Open files"}
                 className="editor-tabs flex min-w-0 flex-1 items-stretch overflow-x-auto overflow-y-hidden"
+                // the empty space after the last tab puts a tab at the end
+                onDragOver={(event) => onDragOver(event, tabs.length)}
+                onDrop={(event) => dropAt(event, tabs.length)}
                 onDragLeave={(event) => {
                     if (!event.currentTarget.contains(event.relatedTarget as Node)) setDrop(null);
                 }}
             >
-                <button
-                    role="tab"
-                    aria-selected={activeTab === null}
-                    tabIndex={activeTab === null ? 0 : -1}
-                    onClick={() => showPrompt()}
-                    onKeyDown={(event) => onKeyDown(event, null)}
-                    // dropping on the Prompt tab moves a tab to the front
-                    onDragOver={(event) => {
-                        if (!event.dataTransfer.types.includes(TAB_DRAG_TYPE)) return;
-                        event.preventDefault();
-                        if (drop?.index !== 0) setDrop({ index: 0 });
-                    }}
-                    onDrop={(event) => {
-                        const path = event.dataTransfer.getData(TAB_DRAG_TYPE);
-                        setDrop(null);
-                        if (path) moveTabTo(path, 0);
-                    }}
-                    title="All selected files as one prompt"
-                    className={`editor-tab relative flex shrink-0 items-center gap-1.5 border-r border-[var(--border)] px-3 text-xs ${
-                        activeTab === null ? "editor-tab-active font-semibold" : ""
-                    }`}
-                >
-                    <FileStack size={13} className="shrink-0 text-[var(--accent)]" />
-                    Prompt
-                    <span className="rounded-full bg-[var(--accent-soft)] px-1.5 text-[10px] font-semibold tabular-nums text-[var(--accent)]">
-                        {promptFiles}
-                    </span>
-                </button>
+                {hasPrompt && (
+                    <ContextMenu>
+                        <ContextMenuTrigger asChild>
+                            <button
+                                role="tab"
+                                aria-selected={promptShown}
+                                tabIndex={promptShown ? 0 : -1}
+                                onClick={() => showPrompt()}
+                                onKeyDown={(event) => onKeyDown(event, null)}
+                                draggable
+                                onDragStart={(event) =>
+                                    startTabDrag(event, { path: null, from: group })
+                                }
+                                onDragEnd={() => setDrop(null)}
+                                // dropping on the Prompt tab moves a tab to the front
+                                onDragOver={(event) => onDragOver(event, 0)}
+                                onDrop={(event) => dropAt(event, 0)}
+                                title="All selected files as one prompt (drag to move it to the other side)"
+                                className={`editor-tab relative flex shrink-0 items-center gap-1.5 border-r border-[var(--border)] px-3 text-xs ${
+                                    promptShown ? "editor-tab-active font-semibold" : ""
+                                }`}
+                            >
+                                <FileStack size={13} className="shrink-0 text-[var(--accent)]" />
+                                Prompt
+                                <span className="rounded-full bg-[var(--accent-soft)] px-1.5 text-[10px] font-semibold tabular-nums text-[var(--accent)]">
+                                    {promptFiles}
+                                </span>
+                            </button>
+                        </ContextMenuTrigger>
+                        <ContextMenuContent>
+                            <ContextMenuItem
+                                onSelect={() => movePrompt(other)}
+                                disabled={groupCount === 1 && tabs.length === 0}
+                            >
+                                {groupCount === 1 ? "Move to the side" : "Move to the other side"}
+                            </ContextMenuItem>
+                        </ContextMenuContent>
+                    </ContextMenu>
+                )}
 
                 {tabs.map((path, index) => (
                     <FileTab
                         key={path}
                         path={path}
+                        group={group}
+                        groupCount={groupCount}
                         index={index}
                         total={tabs.length}
                         name={labels[path]?.name ?? path}
@@ -165,8 +218,8 @@ export default function EditorTabs({ promptFiles, actions }: Props) {
                         dropBefore={drop?.index === index}
                         dropAfter={drop?.index === index + 1 && index === tabs.length - 1}
                         onKeyDown={(event) => onKeyDown(event, path)}
-                        onDragOver={(event) => onDragOver(event, index)}
-                        onDrop={(event) => onDrop(event, index)}
+                        onDragOver={(event) => onDragOver(event, dropIndex(event, index))}
+                        onDrop={(event) => dropAt(event, dropIndex(event, index))}
                         onDragEnd={() => setDrop(null)}
                     />
                 ))}
@@ -181,8 +234,12 @@ export default function EditorTabs({ promptFiles, actions }: Props) {
     );
 }
 
+const NO_PATHS: string[] = [];
+
 type FileTabProps = {
     path: string;
+    group: GroupId;
+    groupCount: number;
     index: number;
     total: number;
     name: string;
@@ -200,6 +257,8 @@ type FileTabProps = {
 
 function FileTab({
     path,
+    group,
+    groupCount,
     index,
     total,
     name,
@@ -216,6 +275,7 @@ function FileTab({
 }: FileTabProps) {
     const inPrompt = useSelectionStore((s) => s.selected.has(path));
     const toggle = useSelectionStore((s) => s.toggle);
+    const other = (1 - group) as GroupId;
 
     const copyPath = async () => {
         try {
@@ -235,18 +295,15 @@ function FileTab({
                     tabIndex={active ? 0 : -1}
                     title={`${path}${temporary ? " (temporary: double-click to keep it open)" : ""}`}
                     draggable
-                    onClick={() => openFile(path)}
+                    onClick={() => openFile(path, { group })}
                     onDoubleClick={() => keepTabOpen(path)}
                     // a middle-click closes, as in editors and browsers; mousedown would start autoscroll
                     onMouseDown={(event) => event.button === 1 && event.preventDefault()}
                     onAuxClick={(event) => {
-                        if (event.button === 1) closeTab(path);
+                        if (event.button === 1) closeTab(path, group);
                     }}
                     onKeyDown={onKeyDown}
-                    onDragStart={(event) => {
-                        event.dataTransfer.setData(TAB_DRAG_TYPE, path);
-                        event.dataTransfer.effectAllowed = "move";
-                    }}
+                    onDragStart={(event) => startTabDrag(event, { path, from: group })}
                     onDragOver={onDragOver}
                     onDrop={onDrop}
                     onDragEnd={onDragEnd}
@@ -272,7 +329,7 @@ function FileTab({
                         title={edited ? "Edited · Close (Alt+W)" : "Close (Alt+W)"}
                         onClick={(event) => {
                             event.stopPropagation();
-                            closeTab(path);
+                            closeTab(path, group);
                         }}
                         className={`relative flex h-5 w-5 shrink-0 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] ${
                             active || edited
@@ -290,20 +347,32 @@ function FileTab({
             </ContextMenuTrigger>
 
             <ContextMenuContent>
-                <ContextMenuItem onSelect={() => closeTab(path)} shortcut="Alt+W">
+                <ContextMenuItem onSelect={() => closeTab(path, group)} shortcut="Alt+W">
                     Close
                 </ContextMenuItem>
-                <ContextMenuItem onSelect={() => closeOtherTabs(path)} disabled={total === 1}>
+                <ContextMenuItem
+                    onSelect={() => closeOtherTabs(path, group)}
+                    disabled={total === 1}
+                >
                     Close others
                 </ContextMenuItem>
                 <ContextMenuItem
-                    onSelect={() => closeTabsToRight(path)}
+                    onSelect={() => closeTabsToRight(path, group)}
                     disabled={index === total - 1}
                 >
                     Close to the right
                 </ContextMenuItem>
-                <ContextMenuItem onSelect={closeAllTabs}>Close all</ContextMenuItem>
+                <ContextMenuItem onSelect={() => closeAllTabs(group)}>Close all</ContextMenuItem>
                 <ContextMenuSeparator />
+                {groupCount < MAX_GROUPS ? (
+                    <ContextMenuItem onSelect={() => splitRight(path)} shortcut="Ctrl+\">
+                        Split right
+                    </ContextMenuItem>
+                ) : (
+                    <ContextMenuItem onSelect={() => moveTabToGroup(path, group, other)}>
+                        Move to the other side
+                    </ContextMenuItem>
+                )}
                 {temporary && (
                     <ContextMenuItem onSelect={() => keepTabOpen(path)}>Keep open</ContextMenuItem>
                 )}
