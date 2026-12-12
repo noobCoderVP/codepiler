@@ -7,12 +7,26 @@ type UiState = {
     hasExportedOnce: boolean;
     /** The tab shown on phones, where files and prompt don't fit side by side. */
     mobileTab: "files" | "prompt";
-    /** Font size of the prompt viewer. */
+    /** Font size of the editors. */
     fontSize: number;
+    /** Whether long lines wrap in the editors. */
+    wordWrap: boolean;
+    /** Whether the file editor shows a minimap beside the code. */
+    minimap: boolean;
 };
 
 export const useUiStore = create<UiState>()(
-    persist((): UiState => ({ hasExportedOnce: false, mobileTab: "prompt", fontSize: 13 }), {
-        name: "codepiler_ui"
-    })
+    persist(
+        (): UiState => ({
+            hasExportedOnce: false,
+            mobileTab: "prompt",
+            fontSize: 13,
+            wordWrap: true,
+            minimap: true
+        }),
+        { name: "codepiler_ui" }
+    )
 );
+
+export const toggleWordWrap = () => useUiStore.setState((s) => ({ wordWrap: !s.wordWrap }));
+export const toggleMinimap = () => useUiStore.setState((s) => ({ minimap: !s.minimap }));

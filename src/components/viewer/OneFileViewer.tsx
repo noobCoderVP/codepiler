@@ -1,12 +1,13 @@
 "use client";
 
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Eye, KeyRound, ListChecks } from "lucide-react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, Check, Copy, KeyRound, ListChecks, Search } from "lucide-react";
 import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
 import { useViewerStore } from "@/store/viewer-store";
 import { usePromptStore } from "@/store/prompt-store";
 import { useUiStore } from "@/store/ui-store";
+import { useEditorStore } from "@/store/editor-store";
 
 import ViewerHeader from "./ViewerHeader";
 import ViewerTabs from "./ViewerTabs";
@@ -15,7 +16,12 @@ import ViewerEditor from "./ViewerEditor";
 import PromptEditor from "./PromptEditor";
 import Composer from "./Composer";
 import StatusBar from "./StatusBar";
-import { useExport } from "./useExport";
+import EditorTabs from "./EditorTabs";
+import FileEditor, { EditorLoading } from "./FileEditor";
+import EditorUnavailable from "./EditorUnavailable";
+import QuickOpen from "./QuickOpen";
+import { useEditorShortcuts } from "./useEditorShortcuts";
+import { COPY_PROMPT_EVENT, useExport } from "./useExport";
 import { useShortcut } from "@/lib/use-shortcut";
 import { findModelPreset } from "./ViewerChips";
 import WorkspaceEmptyState from "./WorkspaceEmptyState";
@@ -23,7 +29,8 @@ import { formatTokenCount } from "@/lib/token-utils";
 import { countTokensBatch } from "@/lib/token-count";
 import { showLargestFiles } from "@/components/repo/RepoTree";
 import { findSecrets } from "@/lib/detect-secrets";
-import { getExtension } from "@/lib/paths";
+import { useMonacoStatus } from "@/lib/monaco-setup";
+import { useModKey } from "@/lib/use-mod-key";
 
 import {
     ViewerFormat,
@@ -43,7 +50,14 @@ export default function OneFileViewer() {
     const selected = useDeferredValue(useSelectionStore((s) => s.selected));
     const selectMany = useSelectionStore((s) => s.selectMany);
     const activePath = useViewerStore((s) => s.activePath);
-    const previewPath = useViewerStore((s) => s.previewPath);
+    const tabs = useEditorStore((s) => s.tabs);
+    const activeTab = useEditorStore((s) => s.activeTab);
+    const activeTabEdited = useEditorStore((s) => !!activeTab && activeTab in s.originals);
+    const hasEdits = useEditorStore((s) => Object.keys(s.originals).length > 0);
+    // not deferred: the status bar follows the checkbox at once
+    const activeTabInPrompt = useSelectionStore((s) => !!activeTab && s.selected.has(activeTab));
+    const monacoStatus = useMonacoStatus();
+    const mod = useModKey();
 
     const format = usePromptStore((s) => s.format);
     const modelName = usePromptStore((s) => s.modelName);
@@ -55,28 +69,27 @@ export default function OneFileViewer() {
     const modelLimit = findModelPreset(modelName).limit;
 
     const fontSize = useUiStore((s) => s.fontSize);
+    const wordWrap = useUiStore((s) => s.wordWrap);
     const setFontSize = (size: number) => useUiStore.setState({ fontSize: size });
     // null until the first count arrives; later recounts keep showing the previous total
     const [tokens, setTokens] = useState<number | null>(null);
     const [showPromptEditor, setShowPromptEditor] = useState(false);
     const [exportedContent, setExportedContent] = useState<string | null>(null);
+    const [quickOpen, setQuickOpen] = useState(false);
+
+    // The file editor stays mounted while the Prompt tab is shown, so switching back is
+    // instant; it keeps showing the file last opened, if that tab is still open.
+    const [lastFile, setLastFile] = useState<string | null>(null);
+    if (activeTab && activeTab !== lastFile) setLastFile(activeTab);
+    const filePane =
+        activeTab ?? (lastFile && tabs.includes(lastFile) ? lastFile : (tabs[0] ?? null));
 
     const selectedFiles = useMemo(() => {
         return files.filter((file) => selected.has(file.path));
     }, [files, selected]);
 
-    // A file clicked in the tree that isn't part of the prompt is shown on its own.
-    const previewFile =
-        previewPath && !selected.has(previewPath)
-            ? (files.find((file) => file.path === previewPath) ?? null)
-            : null;
-
     const focusPath =
-        previewPath && selected.has(previewPath)
-            ? previewPath
-            : activePath && selected.has(activePath)
-              ? activePath
-              : (selectedFiles[0]?.path ?? null);
+        activePath && selected.has(activePath) ? activePath : (selectedFiles[0]?.path ?? null);
 
     // the outline covers every imported file, not just the selected ones
     const tree = useMemo(
@@ -97,14 +110,17 @@ export default function OneFileViewer() {
         [document.content, promptPrefix, promptSuffix]
     );
 
-    // Copy and download use the selection as it is now: right after a click, the viewer's
-    // (deferred) selection may still be catching up.
+    // Copy and download use the selection and files as they are now: right after a click or
+    // an edit, the viewer's (deferred) copy may still be catching up.
     const promptFor = (other: ViewerFormat) => {
         const latest = useSelectionStore.getState().selected;
-        if (latest === selected && other === format) return finalContent;
+        const latestFiles = useRepoStore.getState().files;
+        const current = latest === selected && latestFiles === files;
+        if (current && other === format) return finalContent;
 
-        const chosen =
-            latest === selected ? selectedFiles : files.filter((file) => latest.has(file.path));
+        const chosen = current
+            ? selectedFiles
+            : latestFiles.filter((file) => latest.has(file.path));
         return assemblePrompt(
             buildDocument(other, chosen, { tree }).content,
             promptPrefix,
@@ -177,10 +193,29 @@ export default function OneFileViewer() {
 
     // works from anywhere, including while typing the question; off while the presets dialog
     // is open, since Ctrl+Enter there would copy a prompt the user can't see
-    useShortcut("mod+enter", () => void copy(), {
-        allowInInputs: true,
-        enabled: selectedFiles.length > 0 && !showPromptEditor
+    const canCopy = selectedFiles.length > 0 && !showPromptEditor;
+    useShortcut("mod+enter", () => void copy(), { allowInInputs: true, enabled: canCopy });
+
+    const copyRef = useRef(copy);
+    useEffect(() => {
+        copyRef.current = copy;
     });
+    useEffect(() => {
+        if (!canCopy) return;
+        const onCopy = () => void copyRef.current();
+        window.addEventListener(COPY_PROMPT_EVENT, onCopy);
+        return () => window.removeEventListener(COPY_PROMPT_EVENT, onCopy);
+    }, [canCopy]);
+
+    useEditorShortcuts({ onQuickOpen: () => setQuickOpen(true) });
+
+    // edits live only in this page, so leaving it would lose them
+    useEffect(() => {
+        if (!hasEdits) return;
+        const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+        window.addEventListener("beforeunload", warn);
+        return () => window.removeEventListener("beforeunload", warn);
+    }, [hasEdits]);
 
     const exported = exportedContent !== null && exportedContent === finalContent;
     const overBudget = modelLimit !== null && tokens !== null && tokens > modelLimit;
@@ -189,208 +224,196 @@ export default function OneFileViewer() {
         return <WorkspaceEmptyState />;
     }
 
+    const copyButton = activeTab !== null && (
+        <button
+            onClick={() => void copy()}
+            disabled={selectedFiles.length === 0}
+            title={`Copy the full prompt (${mod}+Enter)`}
+            className="btn btn-primary btn-sm"
+        >
+            {copyState === "copied" ? <Check size={12} /> : <Copy size={12} />}
+            {copyState === "copied" ? "Copied!" : "Copy prompt"}
+        </button>
+    );
+
     return (
         <div className="flex h-full flex-col">
-            <ViewerHeader
-                repoName={repoName}
-                files={selectedFiles.length}
-                tokens={tokens}
-                modelName={modelName}
-                onModelChange={(name) => setPrompt({ modelName: name })}
-                systemPromptLabel={systemPromptLabel}
-                hasQuestion={!!suffix}
-                exported={exported}
-                onTogglePromptEditor={() => setShowPromptEditor((v) => !v)}
+            <EditorTabs
+                promptFiles={selectedFiles.length}
+                actions={
+                    <>
+                        <button
+                            onClick={() => setQuickOpen(true)}
+                            aria-label={`Go to file (${mod}+P)`}
+                            title={`Go to file (${mod}+P)`}
+                            className="btn btn-ghost btn-icon h-7 w-7"
+                        >
+                            <Search size={14} />
+                        </button>
+                        {copyButton}
+                    </>
+                }
             />
 
-            {overBudget && (
-                <div
-                    role="alert"
-                    className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] bg-[rgba(239,68,68,0.08)] px-6 py-2 text-xs text-[var(--text-primary)]"
-                >
-                    <AlertTriangle size={14} className="shrink-0 text-[var(--danger)]" />
-                    <span>
-                        This prompt is{" "}
-                        <strong>{formatTokenCount(tokens! - modelLimit!)} tokens over</strong> the
-                        selected model&apos;s context window. Untick some files to make it fit.
-                    </span>
-                    <button
-                        onClick={showLargestFiles}
-                        className="font-semibold text-[var(--accent)] hover:underline"
-                    >
-                        Find the largest files
-                    </button>
-                </div>
-            )}
-
-            {secrets.length > 0 && (
-                <div
-                    role="alert"
-                    className="flex items-start gap-2 border-b border-[var(--border)] bg-[rgba(245,158,11,0.1)] px-6 py-2 text-xs text-[var(--text-primary)]"
-                >
-                    <KeyRound size={14} className="mt-0.5 shrink-0 text-[var(--warning)]" />
-                    <span className="min-w-0">
-                        <strong>
-                            {secrets.length === 1
-                                ? "A selected file looks like it contains a secret"
-                                : `${secrets.length} selected files look like they contain secrets`}
-                        </strong>
-                        : {secrets.map((s) => `${s.path} (${s.kind})`).join(", ")}. Untick{" "}
-                        {secrets.length === 1 ? "it" : "them"} or remove the values before you share
-                        the prompt.
-                    </span>
-                </div>
-            )}
-
-            {showPromptEditor && (
-                <PromptEditor
-                    prefix={promptPrefix}
-                    suffix={promptSuffix}
-                    onPrefixChange={(value) => setPrompt({ systemPrompt: value })}
-                    onSuffixChange={(value) => setPrompt({ task: value })}
-                    selectedSystem={systemLabel}
-                    selectedTask={taskLabel}
-                    onSelectedSystemChange={(label) => setPrompt({ systemLabel: label })}
-                    onSelectedTaskChange={(label) => setPrompt({ taskLabel: label })}
-                    onClose={() => setShowPromptEditor(false)}
+            <div className={activeTab === null ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+                <ViewerHeader
+                    repoName={repoName}
+                    files={selectedFiles.length}
+                    tokens={tokens}
+                    modelName={modelName}
+                    onModelChange={(name) => setPrompt({ modelName: name })}
+                    systemPromptLabel={systemPromptLabel}
+                    hasQuestion={!!suffix}
+                    exported={exported}
+                    onTogglePromptEditor={() => setShowPromptEditor((v) => !v)}
                 />
-            )}
 
-            <ViewerTabs
-                value={format}
-                onChange={(value) => setPrompt({ format: value })}
-                includeTree={includeTree}
-                onIncludeTreeChange={(value) => setPrompt({ includeTree: value })}
-            />
-
-            {previewFile && (
-                <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] bg-[var(--accent-soft)] px-6 py-2 text-xs text-[var(--text-primary)]">
-                    <Eye size={14} className="shrink-0 text-[var(--accent)]" />
-                    <span className="min-w-0 truncate">
-                        Previewing <strong>{previewFile.path}</strong>. It is not in your prompt.
-                    </span>
-                    <div className="ml-auto flex gap-2">
+                {overBudget && (
+                    <div
+                        role="alert"
+                        className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] bg-[rgba(239,68,68,0.08)] px-6 py-2 text-xs text-[var(--text-primary)]"
+                    >
+                        <AlertTriangle size={14} className="shrink-0 text-[var(--danger)]" />
+                        <span>
+                            This prompt is{" "}
+                            <strong>{formatTokenCount(tokens! - modelLimit!)} tokens over</strong>{" "}
+                            the selected model&apos;s context window. Untick some files to make it
+                            fit.
+                        </span>
                         <button
-                            onClick={() => {
-                                selectMany([previewFile.path]);
-                                useViewerStore.setState({
-                                    activePath: previewFile.path,
-                                    previewPath: null
-                                });
-                            }}
-                            className="btn btn-primary btn-sm"
+                            onClick={showLargestFiles}
+                            className="font-semibold text-[var(--accent)] hover:underline"
                         >
-                            Add to prompt
-                        </button>
-                        <button
-                            onClick={() => useViewerStore.setState({ previewPath: null })}
-                            className="btn btn-secondary btn-sm"
-                        >
-                            Back to prompt
+                            Find the largest files
                         </button>
                     </div>
+                )}
+
+                {secrets.length > 0 && (
+                    <div
+                        role="alert"
+                        className="flex items-start gap-2 border-b border-[var(--border)] bg-[rgba(245,158,11,0.1)] px-6 py-2 text-xs text-[var(--text-primary)]"
+                    >
+                        <KeyRound size={14} className="mt-0.5 shrink-0 text-[var(--warning)]" />
+                        <span className="min-w-0">
+                            <strong>
+                                {secrets.length === 1
+                                    ? "A selected file looks like it contains a secret"
+                                    : `${secrets.length} selected files look like they contain secrets`}
+                            </strong>
+                            : {secrets.map((s) => `${s.path} (${s.kind})`).join(", ")}. Untick{" "}
+                            {secrets.length === 1 ? "it" : "them"} or remove the values before you
+                            share the prompt.
+                        </span>
+                    </div>
+                )}
+
+                {showPromptEditor && (
+                    <PromptEditor
+                        prefix={promptPrefix}
+                        suffix={promptSuffix}
+                        onPrefixChange={(value) => setPrompt({ systemPrompt: value })}
+                        onSuffixChange={(value) => setPrompt({ task: value })}
+                        selectedSystem={systemLabel}
+                        selectedTask={taskLabel}
+                        onSelectedSystemChange={(label) => setPrompt({ systemLabel: label })}
+                        onSelectedTaskChange={(label) => setPrompt({ taskLabel: label })}
+                        onClose={() => setShowPromptEditor(false)}
+                    />
+                )}
+
+                <ViewerTabs
+                    value={format}
+                    onChange={(value) => setPrompt({ format: value })}
+                    includeTree={includeTree}
+                    onIncludeTreeChange={(value) => setPrompt({ includeTree: value })}
+                />
+
+                <div className="relative min-h-0 flex-1 overflow-hidden">
+                    {selectedFiles.length > 0 && (
+                        // phones have pinch-zoom, and there the control would cover the code
+                        <div className="absolute right-5 top-2 z-10 hidden md:block">
+                            <FontSizeControls fontSize={fontSize} setFontSize={setFontSize} />
+                        </div>
+                    )}
+                    {selectedFiles.length === 0 ? (
+                        <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
+                            <ListChecks className="h-8 w-8 text-[var(--text-secondary)] opacity-70" />
+                            <p className="text-sm font-semibold text-[var(--text-primary)]">
+                                No files in your prompt yet
+                            </p>
+                            <p className="max-w-sm text-xs text-[var(--text-secondary)]">
+                                Tick files or folders in the left panel. Each one shows its token
+                                cost, so you can keep the prompt small.
+                            </p>
+                            <button
+                                onClick={() => selectMany(files.map((f) => f.path))}
+                                className="btn btn-secondary"
+                            >
+                                Select all {files.length} files (
+                                {formatTokenCount(
+                                    files.reduce((sum, f) => sum + (tokenMap[f.path] ?? 0), 0)
+                                )}{" "}
+                                tokens)
+                            </button>
+                        </div>
+                    ) : (
+                        <MonacoGate status={monacoStatus}>
+                            <ViewerEditor
+                                value={deferredContent}
+                                format={format}
+                                fontSize={fontSize}
+                                wordWrap={wordWrap}
+                                activeLine={activeLine}
+                            />
+                        </MonacoGate>
+                    )}
                 </div>
-            )}
 
-            <div className="relative min-h-0 flex-1 overflow-hidden">
-                {(previewFile || selectedFiles.length > 0) && (
-                    // phones have pinch-zoom, and there the control would cover the code
-                    <div className="absolute right-5 top-2 z-10 hidden md:block">
-                        <FontSizeControls fontSize={fontSize} setFontSize={setFontSize} />
-                    </div>
-                )}
-                {previewFile ? (
-                    <ViewerEditor
-                        value={previewFile.content}
-                        format="text"
-                        language={getLanguageForPath(previewFile.path)}
-                        fontSize={fontSize}
-                        activeLine={1}
-                    />
-                ) : selectedFiles.length === 0 ? (
-                    <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-                        <ListChecks className="h-8 w-8 text-[var(--text-secondary)] opacity-70" />
-                        <p className="text-sm font-semibold text-[var(--text-primary)]">
-                            No files in your prompt yet
-                        </p>
-                        <p className="max-w-sm text-xs text-[var(--text-secondary)]">
-                            Tick files or folders in the left panel. Each one shows its token cost,
-                            so you can keep the prompt small.
-                        </p>
-                        <button
-                            onClick={() => selectMany(files.map((f) => f.path))}
-                            className="btn btn-secondary"
-                        >
-                            Select all {files.length} files (
-                            {formatTokenCount(
-                                files.reduce((sum, f) => sum + (tokenMap[f.path] ?? 0), 0)
-                            )}{" "}
-                            tokens)
-                        </button>
-                    </div>
-                ) : (
-                    <ViewerEditor
-                        value={deferredContent}
-                        format={format}
-                        fontSize={fontSize}
-                        activeLine={activeLine}
-                    />
-                )}
+                <Composer
+                    question={promptSuffix}
+                    presetLabel={taskLabel}
+                    onQuestionChange={(value) =>
+                        setPrompt(value.trim() ? { task: value } : { task: value, taskLabel: null })
+                    }
+                    onOpenPresets={() => setShowPromptEditor(true)}
+                    disabled={selectedFiles.length === 0}
+                    copyState={copyState}
+                    onCopy={() => void copy()}
+                    onDownload={download}
+                />
             </div>
 
-            <Composer
-                question={promptSuffix}
-                presetLabel={taskLabel}
-                onQuestionChange={(value) =>
-                    setPrompt(value.trim() ? { task: value } : { task: value, taskLabel: null })
-                }
-                onOpenPresets={() => setShowPromptEditor(true)}
-                disabled={selectedFiles.length === 0}
-                copyState={copyState}
-                onCopy={() => void copy()}
-                onDownload={download}
-            />
+            {filePane && (
+                <div className={activeTab !== null ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+                    <MonacoGate status={monacoStatus}>
+                        <FileEditor path={filePane} />
+                    </MonacoGate>
+                </div>
+            )}
 
             <StatusBar
-                previewPath={previewFile?.path ?? null}
+                filePath={activeTab}
+                inPrompt={activeTabInPrompt}
+                edited={activeTabEdited}
                 files={selectedFiles.length}
-                tokens={previewFile ? (tokenMap[previewFile.path] ?? null) : tokens}
+                tokens={activeTab ? (tokenMap[activeTab] ?? null) : tokens}
             />
+
+            <QuickOpen open={quickOpen} onOpenChange={setQuickOpen} />
         </div>
     );
 }
 
-const LANGUAGE_BY_EXT: Record<string, string> = {
-    ts: "typescript",
-    tsx: "typescript",
-    js: "javascript",
-    jsx: "javascript",
-    mjs: "javascript",
-    cjs: "javascript",
-    json: "json",
-    md: "markdown",
-    css: "css",
-    scss: "scss",
-    html: "html",
-    xml: "xml",
-    py: "python",
-    go: "go",
-    rs: "rust",
-    java: "java",
-    kt: "kotlin",
-    swift: "swift",
-    rb: "ruby",
-    php: "php",
-    c: "c",
-    h: "c",
-    cpp: "cpp",
-    cs: "csharp",
-    sql: "sql",
-    sh: "shell",
-    yml: "yaml",
-    yaml: "yaml"
-};
-
-function getLanguageForPath(path: string) {
-    return LANGUAGE_BY_EXT[getExtension(path)] ?? "plaintext";
+/** Editors wait for the editor code (and the languages set up for it) to load. */
+function MonacoGate({
+    status,
+    children
+}: {
+    status: ReturnType<typeof useMonacoStatus>;
+    children: React.ReactNode;
+}) {
+    if (status === "failed") return <EditorUnavailable />;
+    if (status === "loading") return <EditorLoading />;
+    return children;
 }

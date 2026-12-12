@@ -10,8 +10,15 @@ import {
 
 const SHORTCUTS = [
     { keys: ["Ctrl / ⌘", "Enter"], action: "Copy the prompt" },
+    { keys: ["Ctrl / ⌘", "P"], action: "Go to a file by name" },
     { keys: ["Ctrl / ⌘", "B"], action: "Show or hide the file panel" },
     { keys: ["/"], action: "Search files" },
+    { keys: ["Alt", "W"], action: "Close the open file" },
+    { keys: ["Alt", "PgUp / PgDn"], action: "Switch tabs" },
+    { keys: ["Alt", "Z"], action: "Wrap long lines" },
+    { keys: ["Ctrl / ⌘", "F"], action: "Find in the editor" },
+    { keys: ["Ctrl / ⌘", "H"], action: "Replace in a file" },
+    { keys: ["Ctrl / ⌘", "G"], action: "Go to a line" },
     { keys: ["?"], action: "Show these shortcuts" },
     { keys: ["Esc"], action: "Close a dialog" }
 ];
@@ -32,11 +39,12 @@ export default function KeyboardShortcutsDialog({
                 <DialogHeader>
                     <DialogTitle>Keyboard shortcuts</DialogTitle>
                     <DialogDescription>
-                        Ctrl/⌘+Enter works while typing your question.
+                        Ctrl/⌘+Enter and the Alt shortcuts also work while typing. On a Mac, Alt is
+                        Option.
                     </DialogDescription>
                 </DialogHeader>
 
-                <ul className="divide-y divide-[var(--border)] px-6 py-2">
+                <ul className="max-h-[65vh] divide-y divide-[var(--border)] overflow-y-auto px-6 py-2">
                     {SHORTCUTS.map(({ keys, action }) => (
                         <li key={action} className="flex items-center justify-between gap-4 py-2.5">
                             <span className="text-sm text-[var(--text-primary)]">{action}</span>

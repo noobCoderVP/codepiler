@@ -40,6 +40,9 @@ type RepoState = {
     progress: LoadProgress | null;
 
     setRepo: (files: RepoFile[], tokenMap: Record<string, number>) => void;
+    /** Replaces one file's content, e.g. after an edit; the tree stays as it is. */
+    updateFile: (path: string, content: string) => void;
+    setFileTokens: (path: string, tokens: number) => void;
     setLoadState: (
         state: Partial<Pick<RepoState, "loading" | "error" | "summary" | "progress">>
     ) => void;
@@ -64,6 +67,18 @@ export const useRepoStore = create<RepoState>((set) => ({
             tokenMap
         });
     },
+
+    updateFile: (path, content) => {
+        const size = new TextEncoder().encode(content).length;
+        set((state) => ({
+            files: state.files.map((file) =>
+                file.path === path ? { ...file, content, size } : file
+            )
+        }));
+    },
+
+    setFileTokens: (path, tokens) =>
+        set((state) => ({ tokenMap: { ...state.tokenMap, [path]: tokens } })),
 
     setLoadState: (state) => set(state)
 }));

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FORMAT_EXTENSIONS, ViewerFormat } from "@/lib/viewer-formatters";
 import { toast } from "@/store/toast-store";
 import { countTokensBatch } from "@/lib/token-count";
+import { flushEdits } from "@/store/editor-store";
 
 // Where people paste the prompt; opened in a new tab from the "copied" message.
 const CHAT_APPS = [
@@ -13,6 +14,12 @@ const CHAT_APPS = [
 ];
 
 export type CopyState = "idle" | "copied" | "failed";
+
+/**
+ * Dispatched on window to copy the prompt, by the code editor: it keeps Ctrl+Enter for
+ * itself, so the page-wide shortcut never sees it there.
+ */
+export const COPY_PROMPT_EVENT = "codepiler:copy-prompt";
 
 type Options = {
     /** Builds the prompt in the format shown on screen, at the moment it is exported. */
@@ -29,6 +36,8 @@ export function useExport({ content, contentFor, repoName, onExported }: Options
     const [copyState, setCopyState] = useState<CopyState>("idle");
 
     const copy = async () => {
+        // the last keystrokes in the editor may still be waiting to reach the prompt
+        flushEdits();
         const text = content();
         try {
             await navigator.clipboard.writeText(text);
@@ -56,6 +65,7 @@ export function useExport({ content, contentFor, repoName, onExported }: Options
     };
 
     const download = (format: ViewerFormat) => {
+        flushEdits();
         const ts = new Date().toISOString().replace(/T/, "_").replace(/:/g, "-").split(".")[0];
         const name = `${repoName ?? "repo"}_${ts}.${FORMAT_EXTENSIONS[format]}`;
         const blob = new Blob([contentFor(format)], { type: "text/plain" });

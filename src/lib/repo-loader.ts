@@ -8,6 +8,7 @@ import {
 } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
 import { useViewerStore } from "@/store/viewer-store";
+import { resetEditor } from "@/store/editor-store";
 import { filterGitignore } from "./gitignore-filter";
 import { getInitialSelection } from "./initial-selection";
 import { preFilterFiles, FileEntry, withCommonRoot } from "./pre-filter";
@@ -83,7 +84,9 @@ export async function applyRepo(
     // ended by RepoTree once the new tree has painted
     perfStart("render");
     useSelectionStore.getState().setInitialSelection(selected);
-    useViewerStore.setState({ activePath: selected[0] ?? null, previewPath: null });
+    // tabs and edits belong to the project being replaced
+    resetEditor();
+    useViewerStore.setState({ activePath: selected[0] ?? null });
 }
 
 /**

@@ -3,7 +3,7 @@
 import { createElement, memo } from "react";
 import { ChevronRight, ChevronDown, Folder } from "lucide-react";
 import { useSelectionStore } from "@/store/selection-store";
-import { showFile, useViewerStore } from "@/store/viewer-store";
+import { openFile, useEditorStore } from "@/store/editor-store";
 import Checkbox from "@/components/ui/checkbox";
 import { getFileIcon } from "@/lib/file-icons";
 import { formatTokenCount } from "@/lib/token-utils";
@@ -24,9 +24,8 @@ type Props = {
 const TreeNode = memo(function TreeNode({ node, depth, isOpen, onToggleOpen, tokens }: Props) {
     const toggle = useSelectionStore((s) => s.toggle);
     const toggleMany = useSelectionStore((s) => s.toggleMany);
-    const isActiveFile = useViewerStore(
-        (s) => node.type === "file" && node.path === (s.previewPath ?? s.activePath)
-    );
+    const isActiveFile = useEditorStore((s) => node.type === "file" && node.path === s.activeTab);
+    const edited = useEditorStore((s) => node.type === "file" && node.path in s.originals);
 
     const filePaths = node.filePaths;
 
@@ -41,16 +40,12 @@ const TreeNode = memo(function TreeNode({ node, depth, isOpen, onToggleOpen, tok
     const checked = selectedCount === filePaths.length && filePaths.length > 0;
     const indeterminate = selectedCount > 0 && selectedCount < filePaths.length;
 
-    const handleFileClick = () => {
-        if (node.type === "file") showFile(node.path, checked);
-    };
-
     return (
         <div
-            className={`flex items-center gap-2 rounded-md px-2 py-2.5 text-[14px] font-medium transition-colors md:py-1.5 ${
+            className={`flex items-center gap-1.5 rounded-md px-2 py-2.5 text-[13px] transition-colors md:py-1 ${
                 isActiveFile ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--surface-subtle)]"
             }`}
-            style={{ paddingLeft: depth * 16 }}
+            style={{ paddingLeft: depth * 12 }}
         >
             {node.type === "folder" ? (
                 <button
@@ -84,26 +79,34 @@ const TreeNode = memo(function TreeNode({ node, depth, isOpen, onToggleOpen, tok
             />
 
             {node.type === "folder" ? (
-                <Folder size={18} color="#f59e0b" />
+                <Folder size={16} color="#f59e0b" className="shrink-0" />
             ) : (
                 createElement(getFileIcon(node.name), {
-                    size: 18,
+                    size: 16,
+                    className: "shrink-0",
                     color: isActiveFile ? "#2563eb" : "#64748b"
                 })
             )}
 
             {node.type === "file" ? (
                 <button
-                    onClick={handleFileClick}
-                    title={checked ? "Jump to this file in the prompt" : "Preview this file"}
+                    onClick={() => openFile(node.path)}
+                    onDoubleClick={() => openFile(node.path, { pin: true })}
+                    title={`Open ${node.name} (double-click to keep it open)`}
                     className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left transition hover:text-[var(--accent)]"
                 >
                     <span
-                        className={`truncate text-[14px] font-medium ${
+                        className={`truncate ${
                             checked ? "text-[var(--text-primary)]" : "text-[var(--text-secondary)]"
                         }`}
                     >
                         {node.name}
+                        {edited && (
+                            <span
+                                title="Edited"
+                                className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[var(--warning)] align-middle"
+                            />
+                        )}
                     </span>
                     {tokens > 0 && (
                         <span className="shrink-0 rounded-full bg-[var(--surface-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
@@ -117,9 +120,7 @@ const TreeNode = memo(function TreeNode({ node, depth, isOpen, onToggleOpen, tok
                     aria-expanded={isOpen}
                     className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
                 >
-                    <span className="truncate text-[14px] font-medium text-[var(--text-primary)]">
-                        {node.name}
-                    </span>
+                    <span className="truncate text-[var(--text-primary)]">{node.name}</span>
                     {tokens > 0 && (
                         <span className="shrink-0 rounded-full bg-[var(--surface-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
                             {formatTokenCount(tokens)}

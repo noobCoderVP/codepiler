@@ -7,10 +7,12 @@ import OneFileViewer from "../viewer/OneFileViewer";
 import { useSelectionStore } from "@/store/selection-store";
 import { useUiStore } from "@/store/ui-store";
 import { useViewerStore } from "@/store/viewer-store";
+import { useEditorStore } from "@/store/editor-store";
 
+// "prompt" is the stored id from before open files had tabs; the panel is the whole editor
 const TABS = [
     { id: "files", label: "Files", icon: FolderTree },
-    { id: "prompt", label: "Prompt", icon: FileCode2 }
+    { id: "prompt", label: "Editor", icon: FileCode2 }
 ] as const;
 
 /**
@@ -21,17 +23,20 @@ export default function MobileWorkspace() {
     const tab = useUiStore((s) => s.mobileTab);
     const selectedCount = useSelectionStore((s) => s.selected.size);
 
-    // opening a file from the list, or importing a project, shows it in the Prompt tab
-    useEffect(
-        () =>
-            useViewerStore.subscribe((state, prev) => {
-                const opened =
-                    (state.previewPath && state.previewPath !== prev.previewPath) ||
-                    state.activePath !== prev.activePath;
-                if (opened) useUiStore.setState({ mobileTab: "prompt" });
-            }),
-        []
-    );
+    // opening a file from the list, or importing a project, shows the editor
+    useEffect(() => {
+        const showEditor = () => useUiStore.setState({ mobileTab: "prompt" });
+        const unsubscribeTabs = useEditorStore.subscribe((state, prev) => {
+            if (state.activeTab && state.activeTab !== prev.activeTab) showEditor();
+        });
+        const unsubscribeViewer = useViewerStore.subscribe((state, prev) => {
+            if (state.activePath !== prev.activePath) showEditor();
+        });
+        return () => {
+            unsubscribeTabs();
+            unsubscribeViewer();
+        };
+    }, []);
 
     return (
         <div className="flex h-full flex-col">

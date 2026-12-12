@@ -26,6 +26,12 @@ describe("matchesCombo", () => {
         expect(matchesCombo(press("b", { ctrl: true, alt: true }), "mod+b")).toBe(false);
     });
 
+    it("matches Alt+letter by key position, for Option on a Mac", () => {
+        expect(matchesCombo({ ...press("∑", { alt: true }), code: "KeyW" }, "alt+w")).toBe(true);
+        expect(matchesCombo({ ...press("∑"), code: "KeyW" }, "w")).toBe(false);
+        expect(matchesCombo(press("PageDown", { alt: true }), "alt+pagedown")).toBe(true);
+    });
+
     it("ignores Shift for symbol keys", () => {
         expect(matchesCombo(press("?", { shift: true }), "?")).toBe(true);
         expect(matchesCombo(press("/"), "/")).toBe(true);

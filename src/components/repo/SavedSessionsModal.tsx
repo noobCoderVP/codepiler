@@ -18,6 +18,7 @@ import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
 import { usePromptStore } from "@/store/prompt-store";
 import { loadSaved } from "@/lib/repo-loader";
+import { flushEdits } from "@/store/editor-store";
 import { formatTokenCount } from "@/lib/token-utils";
 
 type Props = {
@@ -111,6 +112,8 @@ export default function SavedSessionsModal({ onClose, save, startOnSave = false 
         if (!save || !repoName || !sessionName.trim() || saving) return;
         setSaving(true);
 
+        // the session keeps the files as edited, including the last keystrokes
+        flushEdits();
         const { format, modelName, systemPrompt, systemLabel, task, taskLabel, includeTree } =
             usePromptStore.getState();
         const ok = await saveSession({

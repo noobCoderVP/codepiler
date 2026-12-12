@@ -5,7 +5,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
-import { showFile, useViewerStore } from "@/store/viewer-store";
+import { openFile, useEditorStore } from "@/store/editor-store";
 import Checkbox from "@/components/ui/checkbox";
 import { formatBytes, formatTokenCount } from "@/lib/token-utils";
 
@@ -18,9 +18,10 @@ export type FileRow = {
 type SortKey = "name" | "size" | "tokens";
 
 const COLUMNS: { key: SortKey; label: string; className: string }[] = [
-    { key: "name", label: "File", className: "flex-1 justify-start" },
-    { key: "size", label: "Size", className: "w-16 justify-end" },
-    { key: "tokens", label: "Tokens", className: "w-24 justify-end" }
+    { key: "name", label: "File", className: "flex flex-1 justify-start" },
+    // a narrow panel has no room for the size column, so it is hidden there
+    { key: "size", label: "Size", className: "hidden w-16 justify-end @xs:flex" },
+    { key: "tokens", label: "Tokens", className: "flex w-16 justify-end @xs:w-24" }
 ];
 
 /** Flat, sortable list of files: the quickest way to spot and drop the heavy ones. */
@@ -35,8 +36,7 @@ export default function FileListView({
 }) {
     const selected = useSelectionStore((s) => s.selected);
     const toggle = useSelectionStore((s) => s.toggle);
-    const activePath = useViewerStore((s) => s.activePath);
-    const previewPath = useViewerStore((s) => s.previewPath);
+    const activeTab = useEditorStore((s) => s.activeTab);
     const repoName = useRepoStore((s) => s.repoName);
 
     const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({
@@ -88,7 +88,7 @@ export default function FileListView({
         );
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col">
+        <div className="@container flex min-h-0 flex-1 flex-col">
             {/* Summary of what is shown */}
             <p className="mb-2 px-1 text-xs text-[var(--text-secondary)]">
                 <span className="font-semibold text-[var(--text-primary)]">
@@ -102,7 +102,7 @@ export default function FileListView({
             </p>
 
             {/* Column header */}
-            <div className="flex items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+            <div className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
                 <Checkbox
                     checked={allSelected}
                     indeterminate={someSelected}
@@ -117,7 +117,7 @@ export default function FileListView({
                             key={col.key}
                             onClick={() => changeSort(col.key)}
                             title={`Sort by ${col.label.toLowerCase()}`}
-                            className={`${col.className} flex items-center gap-1 uppercase transition hover:text-[var(--text-primary)] ${
+                            className={`${col.className} items-center gap-1 uppercase transition hover:text-[var(--text-primary)] ${
                                 active ? "text-[var(--accent)]" : ""
                             }`}
                         >
@@ -141,7 +141,7 @@ export default function FileListView({
                     {virtualizer.getVirtualItems().map((item) => {
                         const row = sorted[item.index];
                         const isSelected = selected.has(row.path);
-                        const isActive = row.path === (previewPath ?? activePath);
+                        const isActive = row.path === activeTab;
                         const share = stats.total ? (row.tokens / stats.total) * 100 : 0;
                         // every path starts with the project folder, so leave it out of the label
                         const shown =
@@ -162,7 +162,7 @@ export default function FileListView({
                                 style={{ transform: `translateY(${item.start}px)` }}
                             >
                                 <div
-                                    className={`flex items-center gap-3 rounded-lg border px-2 py-2.5 transition-colors md:py-1.5 ${
+                                    className={`flex items-center gap-2 rounded-lg border px-2 py-2.5 transition-colors md:py-1.5 ${
                                         isActive
                                             ? "border-[var(--accent)] bg-[var(--accent-soft)]"
                                             : isSelected
@@ -179,12 +179,9 @@ export default function FileListView({
                                     />
 
                                     <button
-                                        onClick={() => showFile(row.path, isSelected)}
-                                        title={
-                                            isSelected
-                                                ? `${shown}: jump to this file in the prompt`
-                                                : `${shown}: preview this file`
-                                        }
+                                        onClick={() => openFile(row.path)}
+                                        onDoubleClick={() => openFile(row.path, { pin: true })}
+                                        title={`Open ${shown} (double-click to keep it open)`}
                                         className="min-w-0 flex-1 text-left"
                                     >
                                         <span
@@ -203,13 +200,13 @@ export default function FileListView({
                                         )}
                                     </button>
 
-                                    <span className="w-16 shrink-0 text-right text-xs tabular-nums text-[var(--text-secondary)]">
+                                    <span className="hidden w-16 shrink-0 text-right text-xs tabular-nums @xs:block text-[var(--text-secondary)]">
                                         {formatBytes(row.size)}
                                     </span>
 
                                     <span
-                                        className="w-24 shrink-0"
-                                        title={`${row.tokens.toLocaleString()} tokens · ${share.toFixed(1)}% of shown`}
+                                        className="w-16 shrink-0 @xs:w-24"
+                                        title={`${row.tokens.toLocaleString()} tokens · ${formatBytes(row.size)} · ${share.toFixed(1)}% of shown`}
                                     >
                                         <span
                                             className={`block text-right text-xs font-semibold tabular-nums ${

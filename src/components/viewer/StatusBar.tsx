@@ -1,34 +1,51 @@
 "use client";
 
-import { Eye, FileStack } from "lucide-react";
+import { FileStack, Pencil } from "lucide-react";
 import { useViewerStore } from "@/store/viewer-store";
+import { toggleMinimap, toggleWordWrap, useUiStore } from "@/store/ui-store";
 import { formatTokenCount } from "@/lib/token-utils";
 
 type Props = {
-    /** The file shown on its own, or null while the combined prompt is shown. */
-    previewPath: string | null;
+    /** The open file shown, or null while the Prompt tab is shown. */
+    filePath: string | null;
+    inPrompt: boolean;
+    edited: boolean;
     files: number;
     /** Tokens of the file or prompt on screen; null while still counting. */
     tokens: number | null;
 };
 
 const itemClass = "whitespace-nowrap px-2";
+const buttonClass = `${itemClass} rounded transition hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)]`;
 
 /** An editor-style bar along the bottom: what is open on the left, the cursor and file details on the right. */
-export default function StatusBar({ previewPath, files, tokens }: Props) {
-    const status = useViewerStore((s) => s.editorStatus);
+export default function StatusBar({ filePath, inPrompt, edited, files, tokens }: Props) {
+    const status = useViewerStore((s) => s.editorStatus[filePath ? "file" : "prompt"]);
+    const wordWrap = useUiStore((s) => s.wordWrap);
+    const minimap = useUiStore((s) => s.minimap);
 
     return (
         <div
-            role="status"
+            role="region"
+            aria-label="Status bar"
+            data-statusbar
             className="hidden h-6 shrink-0 items-center border-t border-[var(--border)] bg-[var(--surface-muted)] px-2 text-[11px] text-[var(--text-secondary)] md:flex"
         >
             <span className={`flex min-w-0 items-center gap-1.5 ${itemClass}`}>
-                {previewPath ? (
+                {filePath ? (
                     <>
-                        <Eye size={12} className="shrink-0" />
-                        <span className="truncate">{previewPath}</span>
-                        <span className="text-[var(--warning)]">· Not in prompt</span>
+                        <span className="truncate">{filePath}</span>
+                        {edited && (
+                            <span className="flex shrink-0 items-center gap-1">
+                                <Pencil size={11} />
+                                Edited
+                            </span>
+                        )}
+                        <span
+                            className={`shrink-0 ${inPrompt ? "text-[var(--success)]" : "text-[var(--warning)]"}`}
+                        >
+                            · {inPrompt ? "In prompt" : "Not in prompt"}
+                        </span>
                     </>
                 ) : (
                     <>
@@ -48,6 +65,24 @@ export default function StatusBar({ previewPath, files, tokens }: Props) {
                         <span className={itemClass}>{status.eol}</span>
                         <span className={itemClass}>{status.language}</span>
                     </>
+                )}
+                <button
+                    onClick={toggleWordWrap}
+                    title="Wrap long lines (Alt+Z)"
+                    aria-pressed={wordWrap}
+                    className={buttonClass}
+                >
+                    Wrap: {wordWrap ? "On" : "Off"}
+                </button>
+                {filePath && (
+                    <button
+                        onClick={toggleMinimap}
+                        title="Show a minimap beside the code"
+                        aria-pressed={minimap}
+                        className={buttonClass}
+                    >
+                        Minimap: {minimap ? "On" : "Off"}
+                    </button>
                 )}
                 {tokens !== null && (
                     <span className={itemClass}>{formatTokenCount(tokens)} tokens</span>

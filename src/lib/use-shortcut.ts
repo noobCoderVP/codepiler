@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 
-type KeyState = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">;
+type KeyState = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey"> & {
+    code?: string;
+};
 
 /**
  * Whether a key press matches a combo such as "mod+enter", "mod+shift+c", "/" or "?".
@@ -11,7 +13,8 @@ export function matchesCombo(event: KeyState, combo: string) {
     const parts = combo.toLowerCase().split("+");
     const key = parts.pop() ?? "";
 
-    if (event.key.toLowerCase() !== key) return false;
+    const letter = /^Key[A-Z]$/.test(event.code ?? "") ? event.code!.slice(3).toLowerCase() : null;
+    if (event.key.toLowerCase() !== key && !(event.altKey && letter === key)) return false;
     if (parts.includes("mod") !== (event.ctrlKey || event.metaKey)) return false;
     if (parts.includes("alt") !== event.altKey) return false;
 
@@ -19,10 +22,18 @@ export function matchesCombo(event: KeyState, combo: string) {
     return symbol || parts.includes("shift") === event.shiftKey;
 }
 
-/** Whether an event came from a text field, where keys and pastes belong to the field. */
+/**
+ * Whether an event came from a text field, where keys and pastes belong to the field. The code
+ * editor counts too: it takes input through an element of its own that is neither a text
+ * field nor editable content.
+ */
 export function isTypingTarget(target: EventTarget | null) {
     if (!(target instanceof HTMLElement)) return false;
-    return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+    return (
+        target.isContentEditable ||
+        ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+        target.closest(".monaco-editor") !== null
+    );
 }
 
 /** Runs `handler` when `combo` is pressed anywhere on the page. */

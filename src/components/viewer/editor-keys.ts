@@ -1,0 +1,22 @@
+import type * as Monaco from "monaco-editor";
+import { closeActiveTab, cycleTabs } from "@/store/editor-store";
+import { COPY_PROMPT_EVENT } from "./useExport";
+
+/**
+ * Workspace shortcuts the code editor would otherwise keep for itself: Ctrl/⌘+Enter
+ * (insert a line below), Alt+W (match whole word, still on the find box's button) and
+ * Alt+PageUp/PageDown (scroll a page, on Windows and Linux). Other workspace shortcuts
+ * aren't editor keys, so they reach the page anyway.
+ */
+export function bindWorkspaceKeys(
+    editor: Monaco.editor.IStandaloneCodeEditor,
+    monaco: typeof Monaco
+) {
+    const { KeyMod, KeyCode } = monaco;
+    editor.addCommand(KeyMod.CtrlCmd | KeyCode.Enter, () => {
+        window.dispatchEvent(new Event(COPY_PROMPT_EVENT));
+    });
+    editor.addCommand(KeyMod.Alt | KeyCode.KeyW, closeActiveTab);
+    editor.addCommand(KeyMod.Alt | KeyCode.PageDown, () => cycleTabs(1));
+    editor.addCommand(KeyMod.Alt | KeyCode.PageUp, () => cycleTabs(-1));
+}

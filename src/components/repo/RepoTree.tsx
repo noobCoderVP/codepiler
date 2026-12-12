@@ -197,7 +197,7 @@ export default function RepoTree() {
     const treeVirtualizer = useVirtualizer({
         count: treeRows.length,
         getScrollElement: () => treeScrollRef.current,
-        estimateSize: () => 34,
+        estimateSize: () => 28,
         overscan: 12
     });
 

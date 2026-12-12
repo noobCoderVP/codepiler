@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ChevronUp, ChevronDown, X } from "lucide-react";
 import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
-import { useViewerStore } from "@/store/viewer-store";
+import { showPrompt } from "@/store/editor-store";
 import { formatTokenCount } from "@/lib/token-utils";
 
 export default function SelectedFilesPanel() {
@@ -59,12 +59,7 @@ export default function SelectedFilesPanel() {
                                 className="flex items-center gap-2 rounded-md px-2 py-1 text-xs hover:bg-[var(--surface-muted)]"
                             >
                                 <button
-                                    onClick={() =>
-                                        useViewerStore.setState({
-                                            activePath: f.path,
-                                            previewPath: null
-                                        })
-                                    }
+                                    onClick={() => showPrompt(f.path)}
                                     className="min-w-0 flex-1 truncate text-left text-[var(--text-primary)] hover:text-[var(--accent)]"
                                     title={`${f.path} — jump to it in the prompt`}
                                 >
