@@ -1,5 +1,7 @@
 # CodePiler
 
+[![CI](https://github.com/noobcodervp/codepiler/actions/workflows/lint.yml/badge.svg)](https://github.com/noobcodervp/codepiler/actions/workflows/lint.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Ask AI about your code with only the files that matter.**
 
 CodePiler is a free, open-source tool for developers who work with AI. Drop in a project, pick the files your question is about, write the question, and copy one clean prompt into ChatGPT, Claude, Gemini or any other model. Every file is labelled with its path, and you can see the token cost of each one before you include it.
@@ -192,7 +194,7 @@ src/
 │   ├── ui/                 # Radix UI primitives (Select, DropdownMenu, Tooltip, Dialog)
 │   └── viewer/             # Prompt viewer, tabs, header, chips, prompt editor
 ├── lib/                    # Utilities, formatters, docs content, token utils
-├── store/                  # Zustand stores (repo, selection, viewer, sessions)
+├── store/                  # Zustand stores (repo, selection, prompt, editor, sessions…)
 └── types/                  # Shared TypeScript types
 ```
 
@@ -200,14 +202,11 @@ src/
 
 ## Contributing
 
-Contributions are welcome. Open an issue to discuss a feature or bug before submitting a pull request.
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, architecture and the pull request process.
 
-1. Fork the repository
-2. Create a branch: `git checkout -b feature/your-feature-name`
-3. Make your changes and ensure `npm run build` passes with no TypeScript errors
-4. Open a pull request with a clear description of the change
-
-Please keep pull requests focused on a single concern.
+- Found a bug or have an idea? [Open an issue](https://github.com/noobcodervp/codepiler/issues/new/choose).
+- For anything bigger than a small fix, open an issue first so we can agree on the approach.
+- Security problem? Please report it privately, see [SECURITY.md](SECURITY.md).
 
 ---
 

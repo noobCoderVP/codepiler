@@ -50,3 +50,6 @@ seo/
 
 # performance test fixture
 /.perf-fixture
+
+# local Claude Code settings
+.claude/settings.local.json

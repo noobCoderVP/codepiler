@@ -21,7 +21,7 @@ Thank you for your interest in contributing. This document covers everything you
 
 ## Getting Started
 
-**Prerequisites:** Node.js 20.9+, npm
+**Prerequisites:** Node.js 20.9+ (CI uses the version in `.nvmrc`), npm
 
 ```bash
 # Fork the repo on GitHub, then clone your fork
@@ -58,44 +58,46 @@ Codepiler follows a feature-based structure inside `src/`:
 
 ```text
 src/
-├── app/                    # Next.js App Router — pages & layouts
-│   ├── page.tsx            # Marketing landing page
-│   ├── app/page.tsx        # Main tool at /app
-│   ├── docs/               # Documentation route group
-│   ├── layout.tsx          # Root layout with metadata & providers
-│   ├── providers.tsx       # ThemeProvider wrapper
-│   ├── loading.tsx         # Global loading skeleton
-│   └── not-found.tsx       # 404 page
+├── app/                      # Next.js App Router — pages & layouts
+│   ├── page.tsx              # Marketing landing page
+│   ├── app/page.tsx          # Main tool at /app
+│   ├── docs/, guides/,       # Content pages, rendered from lib/docs-content.ts,
+│   │   prompts/              #   lib/guides-content.ts and lib/prompt-presets.ts
+│   ├── layout.tsx            # Root layout with metadata & providers
+│   ├── sitemap.ts, robots.ts # SEO routes
+│   └── not-found.tsx         # 404 page
 │
 ├── components/
-│   ├── layout/             # App shell: Header, Footer, MainLayout, ThemeToggle
-│   ├── repo/               # Upload, tree explorer, and tree nodes
-│   │   ├── RepoUpload.tsx  # ZIP/folder input & drag-drop zone
-│   │   ├── RepoExplorer.tsx# Container that wires upload → tree
-│   │   ├── RepoTree.tsx    # Tree with search input
-│   │   └── TreeNode.tsx    # Recursive file/folder node with checkbox
-│   ├── viewer/             # Prompt viewer panel
-│   │   ├── OneFileViewer.tsx   # Orchestrates all viewer sub-components
-│   │   ├── ViewerHeader.tsx    # File count & token chip display
-│   │   ├── ViewerTabs.tsx      # Text / JSON / XML / Markdown tab bar
-│   │   ├── ViewerEditor.tsx    # Monaco editor wrapper
-│   │   ├── ViewerActions.tsx   # Copy & download buttons
-│   │   └── FontSizeControls.tsx
-│   ├── marketing/          # Landing page sections (Hero, Features, etc.)
-│   ├── app/AppTutorial.tsx # First-visit onboarding tour
-│   └── ui/                 # Low-level primitives (e.g. checkbox)
+│   ├── layout/               # App shell: headers, Footer, MainLayout, MobileWorkspace
+│   ├── repo/                 # Import (upload, GitHub, progress), tree and By size views,
+│   │                         #   search, filters, saved sessions, export menu
+│   ├── viewer/               # Editor area
+│   │   ├── OneFileViewer.tsx #   Builds the prompt from the selection and shows it
+│   │   ├── ViewerEditor.tsx  #   The combined prompt in Monaco (read-only)
+│   │   ├── ViewerTabs.tsx    #   Output format and project-tree toggle
+│   │   ├── PromptEditor.tsx  #   System prompt presets
+│   │   ├── Composer.tsx      #   Question box, Copy and Download
+│   │   ├── EditorGroup.tsx   #   Editor groups and tabs (split view)
+│   │   ├── FileEditor.tsx    #   An open file, editable
+│   │   ├── DiffView.tsx      #   Compare a file with its original or another file
+│   │   └── commands.ts       #   Command palette entries
+│   ├── app/                  # Onboarding tour, keyboard shortcuts dialog
+│   ├── content/, docs/,      # Pieces of the content pages and landing page
+│   │   marketing/
+│   └── ui/                   # Radix UI primitives
 │
-├── store/                  # Zustand global state (see State Management)
-├── lib/                    # Pure utility functions (no React)
-├── types/repo.ts           # Shared TypeScript types
-└── constants/              # App-wide constants
+├── store/                    # Zustand global state (see State Management)
+├── lib/                      # Logic with no React: readers, filters, tree, tokens,
+│                             #   formatters, search, persistence
+└── types/                    # Shared TypeScript types
 ```
 
 ### Key Principles
 
-- **Components are pure and presentation-focused.** They read from stores and dispatch actions — they do not contain business logic.
-- **Business logic lives in `lib/`.** Formatting, filtering, tree building, and token counting are all plain TypeScript functions with no React dependency, making them easy to test in isolation.
-- **Global state lives in Zustand stores.** There are three: `repo-store` (loaded files & tree), `selection-store` (selected paths), and `viewer-store` (active viewed path). Components subscribe to only the slice they need.
+- **Components are presentation-focused.** They read from stores and dispatch actions; business logic does not live in them.
+- **Business logic lives in `lib/`.** Reading, filtering, tree building, token counting and prompt formatting are plain TypeScript functions with no React dependency, so they are easy to test in isolation. Tests sit next to the code as `*.test.ts`.
+- **Global state lives in Zustand stores.** Components subscribe to only the slice they need.
+- **Everything runs in the browser.** Imported files never leave it; slow work (token counting, search) runs in Web Workers.
 
 ---
 
@@ -104,72 +106,59 @@ src/
 Understanding how data moves through the app is essential before making changes:
 
 ```text
-User uploads ZIP / Folder
+User imports a ZIP, folder, dropped files or a GitHub repo
         │
         ▼
-  lib/read-zip.ts  OR  lib/read-files.ts
-  (extract files into RepoFile[] — { path, content, size })
+  lib/repo-loader.ts  (runs the import, reports progress, can be cancelled)
+    ├─ lib/read-zip.ts, read-files.ts, read-drop.ts,
+    │  read-directory-handle.ts, read-github.ts
+    │  (extract files into RepoFile[] — { path, content, size })
+    ├─ lib/pre-filter.ts      (drop binaries, files > 200 KB, generated dirs, secret files)
+    ├─ lib/gitignore-filter.ts (apply root and nested .gitignore rules)
+    └─ lib/token-count.ts     (count tokens in a worker while files are read)
         │
         ▼
-  lib/pre-filter.ts
-  (remove binary files, files >200 KB, known generated dirs)
+  applyRepo()
+    ├─ repo-store       ← files, token counts, tree (lib/build-tree.ts)
+    ├─ selection-store  ← initial selection (lib/initial-selection.ts)
+    └─ editor-store     ← reset tabs and edits
         │
         ▼
-  lib/gitignore-filter.ts
-  (parse .gitignore from repo, apply ignore rules)
+  RepoTree / FileListView render the project
+  User ticks files → selection-store updates
         │
         ▼
-  lib/build-tree.ts
-  (convert flat path array → nested RepoNode tree)
+  OneFileViewer: lib/viewer-formatters.ts
+    buildDocument(format, files)  → text | json | xml | markdown
+    assemblePrompt(document, system prompt, question)
         │
         ▼
-  repo-store.ts  ← stores files[] and tree
-        │
-        ▼
-  RepoTree component reads tree, renders TreeNode recursively
-  User checks/unchecks files → selection-store updates
-        │
-        ▼
-  lib/viewer-formatters.ts
-  (buildText | buildJSON | buildXML | buildMarkdown)
-  called reactively whenever selection changes
-        │
-        ▼
-  ViewerEditor (Monaco) renders the formatted prompt
-  ViewerActions provides copy + download
+  ViewerEditor (Monaco) shows the prompt
+  Composer copies or downloads it
 ```
+
+The workspace (files, edits, selection, tabs) is saved to IndexedDB by `store/workspace-persist.ts`, so a reload brings it back.
 
 ---
 
 ## State Management
 
-Codepiler uses three Zustand stores. Understand each before touching state:
+All stores are in `src/store/`. Read the one you are changing before touching state:
 
-### `repo-store.ts`
+| Store                  | Holds                                                                    |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `repo-store.ts`        | Loaded files, their token counts and the tree; import progress           |
+| `selection-store.ts`   | Selected file paths and line ranges included in the prompt               |
+| `prompt-store.ts`      | How the prompt is built: format, system prompt, task, project tree flag  |
+| `editor-store.ts`      | Editor groups, open tabs, the active file, original text of edited files |
+| `file-actions.ts`      | Adding, renaming and deleting files, keeping the other stores in step    |
+| `viewer-store.ts`      | Active path and what the status bar shows (cursor, language…)            |
+| `ui-store.ts`          | Workspace UI settings kept between visits (word wrap, minimap…)          |
+| `sessions-store.ts`    | Saved sessions in IndexedDB                                              |
+| `workspace-persist.ts` | Saving and restoring the open workspace in IndexedDB                     |
+| `toast-store.ts`       | Short notifications                                                      |
 
-| Key          | Type               | Purpose                                        |
-| ------------ | ------------------ | ---------------------------------------------- |
-| `files`      | `RepoFile[]`       | All loaded files with path, content, size      |
-| `tree`       | `RepoNode \| null` | Root of the hierarchical tree                  |
-| `setFiles()` | action             | Process raw files: filter → build tree → store |
-
-### `selection-store.ts`
-
-| Key                 | Type          | Purpose                       |
-| ------------------- | ------------- | ----------------------------- |
-| `selected`          | `Set<string>` | Set of selected file paths    |
-| `toggle(path)`      | action        | Toggle a single file          |
-| `selectMany(paths)` | action        | Select multiple paths at once |
-| `clear()`           | action        | Deselect everything           |
-| `isSelected(path)`  | query         | Check if a path is selected   |
-| `count()`           | query         | Number of selected files      |
-
-### `viewer-store.ts`
-
-| Key               | Type             | Purpose                                  |
-| ----------------- | ---------------- | ---------------------------------------- |
-| `activePath`      | `string \| null` | Currently highlighted file in the viewer |
-| `setActivePath()` | action           | Change focus in the viewer               |
+Stores marked as kept between visits use `localStorage` or IndexedDB: if you change the shape of what they store, make sure old saved data still loads.
 
 ---
 
@@ -232,10 +221,14 @@ Commits that bundle unrelated changes will be asked to split on review.
 3. **Run checks before pushing:**
 
     ```bash
-    npm run lint
     npm run check-format
+    npm run lint
+    npm run typecheck
+    npm test
     npm run build
     ```
+
+    CI runs the same checks on every pull request.
 
 4. **Open a Pull Request** against `master`. Your PR description should include:
     - What the change does and why
@@ -271,27 +264,32 @@ For feature requests, describe the use case clearly — what problem you're tryi
 
 ## Adding a New Output Format
 
-The output format pipeline is designed to be extended. Here is the minimal set of changes required:
+The output format pipeline is designed to be extended. TypeScript will point at most of these places once the type changes, because they are typed `Record<ViewerFormat, …>`:
 
-1. **Add the format type** in `src/types/repo.ts`:
+1. **Add the format type** in `src/lib/viewer-formatters.ts`:
 
     ```typescript
     export type ViewerFormat = "text" | "json" | "xml" | "markdown" | "your-format";
     ```
 
-2. **Write the builder** in `src/lib/viewer-formatters.ts`:
+2. **Write the builder** in the same file, and call it from the `switch` in `buildDocument`:
 
     ```typescript
-    export function buildYourFormat(files: RepoFile[]): string {
-        // return the formatted string
+    export function buildYourFormat(
+        files: RepoFile[],
+        options: BuilderOptions = {}
+    ): ViewerDocument {
+        // return the content, and the line where each file starts in `lineMap`
     }
     ```
 
-3. **Wire the builder** into the format switch in the viewer component (`OneFileViewer.tsx` or `viewer-formatters.ts` dispatcher).
+3. **Add the file extension** to `FORMAT_EXTENSIONS` in the same file, so downloads use it.
 
-4. **Add a tab** in `ViewerTabs.tsx` so users can select the new format.
+4. **Highlighting and links:** add an entry to `PROMPT_LANGUAGES` in `src/lib/prompt-languages.ts` and to `CODE_OFFSET` in `src/lib/prompt-links.ts` (how many lines sit between a file's entry and its code).
 
-5. **Handle the file extension** in `ViewerActions.tsx` so the download uses the right extension.
+5. **Make it selectable:** add it to the tabs in `src/components/viewer/ViewerTabs.tsx`, to `DOWNLOAD_FORMATS` in `Composer.tsx` and to `FORMATS` in `commands.ts`.
+
+6. **Test it** in `src/lib/viewer-formatters.test.ts`.
 
 ---
 

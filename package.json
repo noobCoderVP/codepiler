@@ -2,6 +2,19 @@
     "name": "codepiler",
     "version": "0.1.0",
     "private": true,
+    "description": "Ask AI about your code with only the files that matter.",
+    "license": "MIT",
+    "homepage": "https://codepiler.in",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/noobcodervp/codepiler.git"
+    },
+    "bugs": {
+        "url": "https://github.com/noobcodervp/codepiler/issues"
+    },
+    "engines": {
+        "node": ">=20.9"
+    },
     "scripts": {
         "dev": "next dev",
         "build": "next build",
