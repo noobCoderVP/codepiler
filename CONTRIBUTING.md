@@ -7,6 +7,7 @@ Thank you for your interest in contributing. This document covers everything you
 ## Table of Contents
 
 - [Getting Started](#getting-started)
+- [Privacy](#privacy)
 - [Project Architecture](#project-architecture)
 - [Data Flow](#data-flow)
 - [State Management](#state-management)
@@ -49,6 +50,16 @@ Open [http://localhost:3000](http://localhost:3000). The app runs entirely clien
 | `npm test`             | Run the unit tests (Vitest)              |
 | `npm run format`       | Auto-format with Prettier                |
 | `npm run check-format` | Check formatting without writing changes |
+
+---
+
+## Privacy
+
+CodePiler's promise is that imported code never leaves the browser. Pull requests must keep it:
+
+- **No new network destinations.** The Content-Security-Policy in `next.config.ts` lists the only sites the page can connect to. `next.config.test.ts` fails if that list changes. If your change needs a new one, open an issue first and explain why.
+- **No analytics, tracking or third-party scripts**, and nothing that sends file names, contents or usage data anywhere.
+- **Imported content is untrusted.** File names and contents can come from anyone's repository: never insert them as HTML. The Markdown preview shows files in a sandboxed frame without scripts, and a test checks that it stays that way.
 
 ---
 
