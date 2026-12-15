@@ -21,7 +21,7 @@ Thank you for your interest in contributing. This document covers everything you
 
 ## Getting Started
 
-**Prerequisites:** Node.js 20.9+ (CI uses the version in `.nvmrc`), npm
+**Prerequisites:** Node.js 22.12+ (CI uses the version in `.nvmrc`), npm
 
 ```bash
 # Fork the repo on GitHub, then clone your fork
