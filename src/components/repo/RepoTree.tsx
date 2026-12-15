@@ -20,6 +20,7 @@ import { useShortcut } from "@/lib/use-shortcut";
 import { filterTreeByQuery, filterTreeByFile } from "@/lib/filter-tree";
 import { flattenTree, folderPaths } from "@/lib/flatten-tree";
 import { getExtension } from "@/lib/paths";
+import { countFileTypes, folderTokenTotals } from "@/lib/tree-totals";
 import { perfEnd, perfReport } from "@/lib/perf";
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
 import { RepoNode } from "@/types/repo";
@@ -167,15 +168,7 @@ export default function RepoTree() {
         setUndoSelection(null);
     };
 
-    // file types ordered by how many files use them
-    const typeCounts = useMemo(() => {
-        const counts = new Map<string, number>();
-        for (const file of files) {
-            const ext = getExtension(file.path);
-            counts.set(ext, (counts.get(ext) ?? 0) + 1);
-        }
-        return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    }, [files]);
+    const typeCounts = useMemo(() => countFileTypes(files), [files]);
 
     // the token range is a size tool, so it only applies in the By size view
     const parsed = parseRange(range);
@@ -216,25 +209,11 @@ export default function RepoTree() {
         [filteredTree, filtering, openFolders]
     );
 
-    // each folder's total over the files shown below it, worked out once instead of per row
-    const folderTokens = useMemo(() => {
-        const totals = new Map<string, number>();
-        const sum = (nodes: RepoNode[]): number => {
-            let total = 0;
-            for (const node of nodes) {
-                if (node.type === "file") {
-                    total += tokenMap[node.path] ?? 0;
-                } else {
-                    const folderTotal = sum(node.children ?? []);
-                    totals.set(node.path, folderTotal);
-                    total += folderTotal;
-                }
-            }
-            return total;
-        };
-        sum(filteredTree);
-        return totals;
-    }, [filteredTree, tokenMap]);
+    // each folder's total over the files shown below it
+    const folderTokens = useMemo(
+        () => folderTokenTotals(filteredTree, tokenMap),
+        [filteredTree, tokenMap]
+    );
 
     // only the rows on screen are drawn, so big projects scroll and update quickly
     // eslint-disable-next-line react-hooks/incompatible-library -- no React Compiler here
