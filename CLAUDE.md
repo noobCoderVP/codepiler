@@ -14,6 +14,7 @@ npm run check-format  # Prettier
 npm run lint          # ESLint
 npm run typecheck     # tsc --noEmit
 npm test              # Vitest
+npm run test:coverage # Vitest with coverage minimums, as CI runs it
 npm run build         # production build
 ```
 

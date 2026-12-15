@@ -23,6 +23,7 @@
         "lint": "eslint .",
         "typecheck": "tsc --noEmit",
         "test": "vitest run",
+        "test:coverage": "vitest run --coverage",
         "screens": "node scripts/screens.mjs",
         "format": "prettier --write .",
         "check-format": "prettier --check ."

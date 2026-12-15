@@ -38,18 +38,21 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). The app runs entirely client-side — there is no backend to start.
 
+**Line endings:** the repository uses LF. If `npm run check-format` reports files you didn't change, your editor probably saved them with Windows (CRLF) line endings: set it to LF, and run `npm run format` to fix them.
+
 ### Available Scripts
 
-| Script                 | Description                              |
-| ---------------------- | ---------------------------------------- |
-| `npm run dev`          | Dev server with Turbopack hot reload     |
-| `npm run build`        | Production build                         |
-| `npm start`            | Serve the production build locally       |
-| `npm run lint`         | Run ESLint                               |
-| `npm run typecheck`    | Type-check with TypeScript               |
-| `npm test`             | Run the unit tests (Vitest)              |
-| `npm run format`       | Auto-format with Prettier                |
-| `npm run check-format` | Check formatting without writing changes |
+| Script                  | Description                              |
+| ----------------------- | ---------------------------------------- |
+| `npm run dev`           | Dev server with Turbopack hot reload     |
+| `npm run build`         | Production build                         |
+| `npm start`             | Serve the production build locally       |
+| `npm run lint`          | Run ESLint                               |
+| `npm run typecheck`     | Type-check with TypeScript               |
+| `npm test`              | Run the unit tests (Vitest)              |
+| `npm run test:coverage` | Run the tests and report coverage        |
+| `npm run format`        | Auto-format with Prettier                |
+| `npm run check-format`  | Check formatting without writing changes |
 
 ---
 
