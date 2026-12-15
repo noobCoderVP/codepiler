@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { useSessionsStore, SessionSummary } from "@/store/sessions-store";
 import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
-import { usePromptStore } from "@/store/prompt-store";
+import { restorePrompt, usePromptStore } from "@/store/prompt-store";
 import { loadSaved } from "@/lib/repo-loader";
 import { flushEdits } from "@/store/editor-store";
 import { formatTokenCount } from "@/lib/token-utils";
@@ -160,7 +160,7 @@ export default function SavedSessionsModal({ onClose, save, startOnSave = false 
             );
             return;
         }
-        if (session.prompt) usePromptStore.setState(session.prompt);
+        if (session.prompt) restorePrompt(session.prompt);
         if (session.ranges) useSelectionStore.getState().setRanges(session.ranges);
         onClose();
     };

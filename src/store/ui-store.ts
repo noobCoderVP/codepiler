@@ -1,5 +1,10 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { FieldChecks, isBoolean, isIntegerIn, isOneOf, validFields } from "@/lib/saved-fields";
+
+/** The smallest and largest editor font size the A- and A+ buttons step between. */
+export const MIN_FONT_SIZE = 11;
+export const MAX_FONT_SIZE = 24;
 
 /** Workspace interface state kept in this browser between visits. */
 type UiState = {
@@ -23,6 +28,18 @@ type UiState = {
     tabSize: "auto" | 2 | 4 | 8;
 };
 
+const uiChecks: FieldChecks<UiState> = {
+    hasExportedOnce: isBoolean,
+    mobileTab: isOneOf("files", "prompt"),
+    fontSize: isIntegerIn(MIN_FONT_SIZE, MAX_FONT_SIZE),
+    wordWrap: isBoolean,
+    minimap: isBoolean,
+    followActiveFile: isBoolean,
+    lineNumbers: isOneOf("on", "relative", "off"),
+    whitespace: isOneOf("selection", "all", "none"),
+    tabSize: isOneOf("auto", 2, 4, 8)
+};
+
 export const useUiStore = create<UiState>()(
     persist(
         (): UiState => ({
@@ -36,7 +53,15 @@ export const useUiStore = create<UiState>()(
             whitespace: "selection",
             tabSize: "auto"
         }),
-        { name: "codepiler_ui" }
+        {
+            name: "codepiler_ui",
+            // Raise the version when a field is renamed or changes type, and convert the
+            // older shape in `migrate`: without that, zustand discards what was saved.
+            version: 1,
+            // version 0 had today's fields; values no longer valid are dropped in `merge`
+            migrate: (saved) => saved as UiState,
+            merge: (saved, current) => ({ ...current, ...validFields(saved, uiChecks) })
+        }
     )
 );
 

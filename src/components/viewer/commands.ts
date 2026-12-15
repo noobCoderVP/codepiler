@@ -19,6 +19,8 @@ import {
 } from "@/store/editor-store";
 import { usePromptStore } from "@/store/prompt-store";
 import {
+    MAX_FONT_SIZE,
+    MIN_FONT_SIZE,
     toggleFollowActiveFile,
     toggleMinimap,
     toggleWordWrap,
@@ -205,12 +207,14 @@ export function getCommands(mod: string): Command[] {
         {
             id: "font-bigger",
             title: "Editor font: larger",
-            run: () => useUiStore.setState((s) => ({ fontSize: Math.min(s.fontSize + 1, 24) }))
+            run: () =>
+                useUiStore.setState((s) => ({ fontSize: Math.min(s.fontSize + 1, MAX_FONT_SIZE) }))
         },
         {
             id: "font-smaller",
             title: "Editor font: smaller",
-            run: () => useUiStore.setState((s) => ({ fontSize: Math.max(s.fontSize - 1, 11) }))
+            run: () =>
+                useUiStore.setState((s) => ({ fontSize: Math.max(s.fontSize - 1, MIN_FONT_SIZE) }))
         },
         {
             id: "shortcuts",

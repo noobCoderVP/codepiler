@@ -158,7 +158,7 @@ All stores are in `src/store/`. Read the one you are changing before touching st
 | `workspace-persist.ts` | Saving and restoring the open workspace in IndexedDB                     |
 | `toast-store.ts`       | Short notifications                                                      |
 
-Stores marked as kept between visits use `localStorage` or IndexedDB: if you change the shape of what they store, make sure old saved data still loads.
+Stores marked as kept between visits use `localStorage` or IndexedDB: if you change the shape of what they store, make sure old saved data still loads. `prompt-store.ts` and `ui-store.ts` check every saved value when it loads (see `lib/saved-fields.ts`). To rename a field or change its type, raise the store's `version` and convert the old shape in `migrate`: zustand discards saved data whose version it can't migrate.
 
 ---
 
