@@ -1,0 +1,66 @@
+{
+    "name": "codepiler",
+    "version": "0.0.0",
+    "description": "Turn the files of a project into one prompt for an AI model, from the terminal or from code.",
+    "license": "MIT",
+    "type": "module",
+    "homepage": "https://codepiler.in/docs/cli",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/noobcodervp/codepiler.git",
+        "directory": "packages/codepiler"
+    },
+    "bugs": {
+        "url": "https://github.com/noobcodervp/codepiler/issues"
+    },
+    "keywords": [
+        "llm",
+        "prompt",
+        "ai",
+        "code",
+        "context",
+        "cli",
+        "tokens"
+    ],
+    "engines": {
+        "node": ">=22"
+    },
+    "sideEffects": false,
+    "bin": {
+        "codepiler": "bin/codepiler.js"
+    },
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
+        "./core": {
+            "types": "./dist/core.d.ts",
+            "default": "./dist/core.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "bin",
+        "README.md",
+        "LICENSE",
+        "CHANGELOG.md"
+    ],
+    "scripts": {
+        "build": "tsdown",
+        "test": "vitest run --root ../.. packages/codepiler"
+    },
+    "dependencies": {
+        "gpt-tokenizer": "^3.4.0",
+        "ignore": "^7.0.5",
+        "jszip": "^3.10.1",
+        "picomatch": "^4.0.7"
+    },
+    "devDependencies": {
+        "@arethetypeswrong/cli": "^0.18.6",
+        "@types/picomatch": "^4.0.3",
+        "publint": "^0.3.25",
+        "tsdown": "^0.23.10"
+    }
+}

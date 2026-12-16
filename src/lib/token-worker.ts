@@ -1,10 +1,6 @@
-import { countTokens } from "gpt-tokenizer";
-
-// Files are plain text to us, so text such as "<|endoftext|>" is counted as ordinary tokens
-// instead of making the tokenizer throw.
-const options = { disallowedSpecial: new Set<string>() };
+import { countText } from "./count-text";
 
 self.onmessage = (event: MessageEvent<{ id: number; texts: string[] }>) => {
-    const counts = event.data.texts.map((text) => countTokens(text, options));
+    const counts = event.data.texts.map(countText);
     self.postMessage({ id: event.data.id, counts });
 };

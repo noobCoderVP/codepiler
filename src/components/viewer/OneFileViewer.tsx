@@ -24,7 +24,6 @@ import FileNameDialog from "@/components/repo/FileNameDialog";
 import { useEditorShortcuts } from "./useEditorShortcuts";
 import { COPY_PROMPT_EVENT, useExport } from "./useExport";
 import { useShortcut } from "@/lib/use-shortcut";
-import { findModelPreset } from "./ViewerChips";
 import WorkspaceEmptyState from "./WorkspaceEmptyState";
 import { formatTokenCount } from "@/lib/token-utils";
 import { countTokensBatch } from "@/lib/token-count";
@@ -35,6 +34,7 @@ import { GroupId, openPaths } from "@/lib/editor-groups";
 import { fileLinks } from "@/lib/prompt-links";
 import { NARROW, useMediaQuery } from "@/lib/use-media-query";
 import { useModKey } from "@/lib/use-mod-key";
+import { findModelPreset } from "@/lib/models";
 import { promptCount } from "@/lib/prompt-tokens";
 
 import {

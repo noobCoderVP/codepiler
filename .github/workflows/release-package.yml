@@ -1,0 +1,47 @@
+name: Release package
+
+# Publishes packages/codepiler to npm when a tag codepiler-vX.Y.Z is pushed. Tags start with
+# "codepiler-v" so the website can have its own tags without publishing anything.
+
+on:
+    push:
+        tags: ["codepiler-v*"]
+
+permissions:
+    contents: write # create the GitHub release
+    id-token: write # npm trusted publishing and provenance
+
+jobs:
+    publish:
+        runs-on: ubuntu-latest
+        # the environment's required reviewers approve each publish
+        environment: npm
+
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+                  registry-url: https://registry.npmjs.org
+
+            # trusted publishing needs a recent npm; there is no long-lived NPM_TOKEN to leak
+            - run: npm install -g npm@latest
+            - run: npm ci
+
+            - name: Tag matches the package version
+              run: node packages/codepiler/scripts/check-tag.mjs "$GITHUB_REF_NAME"
+
+            - run: npm run check-format && npm run lint && npm run typecheck
+            - run: npm run test:coverage
+            - run: npm run build:package
+            - run: node packages/codepiler/scripts/smoke.mjs
+
+            - run: npm publish --workspace codepiler --access public
+
+            - name: GitHub release
+              run: |
+                  node packages/codepiler/scripts/changelog-section.mjs "$GITHUB_REF_NAME" > notes.md
+                  gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md
+              env:
+                  GH_TOKEN: ${{ github.token }}

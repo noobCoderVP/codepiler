@@ -132,4 +132,19 @@ describe("readGitHubRepo", () => {
             ImportError
         );
     });
+
+    it("sends a token to the API only, and no auth header without one", async () => {
+        fakeGitHub({ HEAD: { tree: [blob("a.ts")] } }, { "HEAD/a.ts": "a" });
+        const fetchMock = vi.mocked(fetch);
+        const authOf = (index: number) =>
+            new Headers(fetchMock.mock.calls[index][1]?.headers).get("Authorization");
+
+        await readGitHubRepo("o/r", undefined, undefined, undefined, "secret");
+        expect(authOf(0)).toBe("Bearer secret");
+        expect(authOf(1)).toBeNull();
+
+        fetchMock.mockClear();
+        await readGitHubRepo("o/r");
+        expect(authOf(0)).toBeNull();
+    });
 });

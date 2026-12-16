@@ -15,14 +15,19 @@
     "engines": {
         "node": ">=22.12"
     },
+    "workspaces": [
+        "packages/*"
+    ],
     "scripts": {
         "dev": "next dev",
         "build": "next build",
+        "build:package": "npm run build --workspace codepiler",
         "start": "next start",
         "prepare": "husky",
         "lint": "eslint .",
-        "typecheck": "tsc --noEmit",
+        "typecheck": "tsc --noEmit && tsc --noEmit -p packages/codepiler",
         "test": "vitest run",
+        "test:package": "npm test --workspace codepiler",
         "test:coverage": "vitest run --coverage",
         "screens": "node scripts/screens.mjs",
         "format": "prettier --write .",

@@ -16,6 +16,7 @@ npm run typecheck     # tsc --noEmit
 npm test              # Vitest
 npm run test:coverage # Vitest with coverage minimums, as CI runs it
 npm run build         # production build
+npm run build:package # build the npm package
 ```
 
 CI runs all of these on every pull request. Run the ones your change touches before calling it done.
@@ -24,6 +25,7 @@ CI runs all of these on every pull request. Run the ones your change touches bef
 
 - `src/lib/` — logic with no React: readers, filters, tree, token counting, prompt formatters, search, persistence. Put business logic here, not in components.
 - `src/store/` — Zustand stores. Subscribe to the smallest slice you need.
+- `packages/codepiler/` — the `codepiler` npm package (CLI and library). Only wiring and Node code; logic still goes in `src/lib`, which the package bundles.
 - `src/components/` — presentation: `repo/` (import, tree, filters), `viewer/` (editors, prompt, tabs), `layout/`, `ui/` (Radix primitives).
 - Tests sit next to the code as `*.test.ts(x)`. Changes in `lib/` or `store/` come with tests.
 - Slow work (token counting, search) runs in Web Workers; keep the main thread responsive for large projects.
@@ -35,6 +37,7 @@ CI runs all of these on every pull request. Run the ones your change touches bef
 - Comments explain _why_, never _what_. Doc comments describe behavior in plain words.
 - Styling with Tailwind; reuse the primitives in `components/ui/` before adding a dependency.
 - State kept between visits (localStorage, IndexedDB) must still load after a change to its shape.
+- Anything `packages/codepiler` exports is public API: changing it needs a version bump and a CHANGELOG entry.
 - Keep keyboard access and ARIA labels working; the app is used keyboard-first.
 
 ## How to work

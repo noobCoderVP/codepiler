@@ -42,9 +42,8 @@ function poolSize() {
 }
 
 async function countHere(texts: string[]) {
-    const { countTokens } = await import("gpt-tokenizer");
-    const options = { disallowedSpecial: new Set<string>() };
-    return texts.map((text) => countTokens(text, options));
+    const { countText } = await import("./count-text");
+    return texts.map(countText);
 }
 
 function runHere(job: Job) {

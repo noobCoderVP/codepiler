@@ -18,11 +18,13 @@ const PATTERNS: { kind: string; pattern: RegExp }[] = [
 
 export type SecretFinding = { path: string; kind: string };
 
+type Scanned = Pick<RepoFile, "path" | "content">;
+
 // A file's content never changes after import, so each file is scanned once, however often
 // the selection changes. Weak keys: a new import's files replace the old ones and their entries.
-const scanned = new WeakMap<RepoFile, string | null>();
+const scanned = new WeakMap<Scanned, string | null>();
 
-function secretKind(file: RepoFile) {
+function secretKind(file: Scanned) {
     let kind = scanned.get(file);
     if (kind === undefined) {
         kind = PATTERNS.find(({ pattern }) => pattern.test(file.content))?.kind ?? null;
@@ -32,7 +34,7 @@ function secretKind(file: RepoFile) {
 }
 
 /** Files whose contents look like they hold a credential, with the first kind found in each. */
-export function findSecrets(files: RepoFile[]): SecretFinding[] {
+export function findSecrets(files: Scanned[]): SecretFinding[] {
     const findings: SecretFinding[] = [];
 
     for (const file of files) {
