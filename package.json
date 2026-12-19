@@ -50,7 +50,7 @@
         "@radix-ui/react-select": "^2.3.0",
         "@radix-ui/react-tooltip": "^1.2.9",
         "@tanstack/react-virtual": "3.14.26",
-        "framer-motion": "^12.36.0",
+        "framer-motion": "^15.0.3",
         "gpt-tokenizer": "^3.4.0",
         "ignore": "^7.0.5",
         "jszip": "^3.10.1",
