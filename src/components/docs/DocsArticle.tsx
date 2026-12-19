@@ -42,6 +42,18 @@ export default function DocsArticle({
                                     ))}
                                 </ul>
                             )}
+                            {section.code?.map((block) => (
+                                <pre
+                                    key={block.text}
+                                    // scrollable, so it takes focus and the keyboard can scroll it
+                                    tabIndex={0}
+                                    className="overflow-x-auto rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] p-4 text-sm leading-6 text-[var(--text-primary)]"
+                                >
+                                    <code className={`language-${block.language}`}>
+                                        {block.text}
+                                    </code>
+                                </pre>
+                            ))}
                         </div>
                     </section>
                 ))}

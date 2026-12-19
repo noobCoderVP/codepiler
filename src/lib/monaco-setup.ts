@@ -16,6 +16,19 @@ const MAX_COUNTED_SELECTION = 1_000_000;
 /** Models of open files use this scheme, so they can be told apart from the prompt's model. */
 export const FILE_SCHEME = "codepiler";
 
+/**
+ * The editor version downloaded from jsDelivr. It must equal the installed monaco-editor, whose
+ * types the code is checked against; a test fails when the two differ.
+ */
+export const MONACO_VERSION = "0.58.0";
+
+// The loader would otherwise download the version it was built with, which falls behind the
+// installed one and its security fixes. Every editor imports this module, so this is set
+// before one starts.
+loader.config({
+    paths: { vs: `https://cdn.jsdelivr.net/npm/monaco-editor@${MONACO_VERSION}/min/vs` }
+});
+
 let monacoInstance: typeof Monaco | null = null;
 let detectLanguage: ((path: string, firstLine?: string) => string) | null = null;
 

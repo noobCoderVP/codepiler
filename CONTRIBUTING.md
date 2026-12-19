@@ -7,6 +7,7 @@ Thank you for your interest in contributing. This document covers everything you
 ## Table of Contents
 
 - [Getting Started](#getting-started)
+- [Privacy](#privacy)
 - [Project Architecture](#project-architecture)
 - [Data Flow](#data-flow)
 - [State Management](#state-management)
@@ -15,13 +16,14 @@ Thank you for your interest in contributing. This document covers everything you
 - [Pull Request Process](#pull-request-process)
 - [Issue Reporting](#issue-reporting)
 - [Adding a New Output Format](#adding-a-new-output-format)
+- [The npm Package](#the-npm-package)
 - [Code of Conduct](#code-of-conduct)
 
 ---
 
 ## Getting Started
 
-**Prerequisites:** Node.js 20.9+ (CI uses the version in `.nvmrc`), npm
+**Prerequisites:** Node.js 22.12+ (CI uses the version in `.nvmrc`), npm
 
 ```bash
 # Fork the repo on GitHub, then clone your fork
@@ -37,18 +39,33 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). The app runs entirely client-side — there is no backend to start.
 
+**Line endings:** the repository uses LF. If `npm run check-format` reports files you didn't change, your editor probably saved them with Windows (CRLF) line endings: set it to LF, and run `npm run format` to fix them.
+
 ### Available Scripts
 
-| Script                 | Description                              |
-| ---------------------- | ---------------------------------------- |
-| `npm run dev`          | Dev server with Turbopack hot reload     |
-| `npm run build`        | Production build                         |
-| `npm start`            | Serve the production build locally       |
-| `npm run lint`         | Run ESLint                               |
-| `npm run typecheck`    | Type-check with TypeScript               |
-| `npm test`             | Run the unit tests (Vitest)              |
-| `npm run format`       | Auto-format with Prettier                |
-| `npm run check-format` | Check formatting without writing changes |
+| Script                  | Description                                  |
+| ----------------------- | -------------------------------------------- |
+| `npm run dev`           | Dev server with Turbopack hot reload         |
+| `npm run build`         | Production build                             |
+| `npm start`             | Serve the production build locally           |
+| `npm run lint`          | Run ESLint                                   |
+| `npm run typecheck`     | Type-check with TypeScript                   |
+| `npm test`              | Run the unit tests (Vitest)                  |
+| `npm run test:coverage` | Run the tests and report coverage            |
+| `npm run format`        | Auto-format with Prettier                    |
+| `npm run check-format`  | Check formatting without writing changes     |
+| `npm run build:package` | Build the npm package (`packages/codepiler`) |
+| `npm run test:package`  | Run only the npm package's tests             |
+
+---
+
+## Privacy
+
+CodePiler's promise is that imported code never leaves the browser. Pull requests must keep it:
+
+- **No new network destinations.** The Content-Security-Policy in `next.config.ts` lists the only sites the page can connect to. `next.config.test.ts` fails if that list changes. If your change needs a new one, open an issue first and explain why.
+- **No analytics, tracking or third-party scripts**, and nothing that sends file names, contents or usage data anywhere.
+- **Imported content is untrusted.** File names and contents can come from anyone's repository: never insert them as HTML. The Markdown preview shows files in a sandboxed frame without scripts, and a test checks that it stays that way.
 
 ---
 
@@ -158,7 +175,7 @@ All stores are in `src/store/`. Read the one you are changing before touching st
 | `workspace-persist.ts` | Saving and restoring the open workspace in IndexedDB                     |
 | `toast-store.ts`       | Short notifications                                                      |
 
-Stores marked as kept between visits use `localStorage` or IndexedDB: if you change the shape of what they store, make sure old saved data still loads.
+Stores marked as kept between visits use `localStorage` or IndexedDB: if you change the shape of what they store, make sure old saved data still loads. `prompt-store.ts` and `ui-store.ts` check every saved value when it loads (see `lib/saved-fields.ts`). To rename a field or change its type, raise the store's `version` and convert the old shape in `migrate`: zustand discards saved data whose version it can't migrate.
 
 ---
 
@@ -290,6 +307,24 @@ The output format pipeline is designed to be extended. TypeScript will point at 
 5. **Make it selectable:** add it to the tabs in `src/components/viewer/ViewerTabs.tsx`, to `DOWNLOAD_FORMATS` in `Composer.tsx` and to `FORMATS` in `commands.ts`.
 
 6. **Test it** in `src/lib/viewer-formatters.test.ts`.
+
+---
+
+## The npm Package
+
+`packages/codepiler/` is the `codepiler` npm package: a CLI and a library that build the app's prompts outside the browser. The repository is an npm workspace, so `npm install` at the root sets it up too.
+
+- **It bundles `src/lib`.** The package calls the app's own readers, filters, formatters, token counter and dependency index, so a change in `src/lib` can change the package. `parity.test.ts` fails if the package's prompt ever differs from the app's.
+- **Only wiring and Node code lives in the package**: reading folders from disk, options, the CLI. Logic both need goes in `src/lib`, without React, stores or browser-only APIs.
+- **`codepiler/core` must run in browsers too**, so `src/core.ts` and what it imports never touch `node:*` modules. The end-to-end test checks the built file.
+- **What it exports is public API.** Anything exported from `src/index.ts` or `src/core.ts` is a promise to users: changing or removing it needs a version bump and a CHANGELOG entry.
+- **Tests**: `npm test` runs them with the app's; `npm run test:package` runs only the package's. After `npm run build:package`, `node packages/codepiler/scripts/smoke.mjs` packs the tarball, installs it in an empty project and runs it, as CI does on Windows, macOS and Linux.
+
+### Releasing
+
+1. Set `version` in `packages/codepiler/package.json` and rename `## Unreleased` in its `CHANGELOG.md` to `## X.Y.Z (YYYY-MM-DD)`. Merge that once CI is green.
+2. Tag the merge commit `codepiler-vX.Y.Z` and push the tag.
+3. The `Release package` workflow checks the tag matches the version, runs every check and the smoke test, waits for approval in the `npm` environment, publishes with provenance (npm trusted publishing, no token) and creates the GitHub release from the CHANGELOG.
 
 ---
 

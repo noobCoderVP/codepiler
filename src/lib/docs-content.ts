@@ -8,6 +8,8 @@ export type DocPage = {
         body: string[];
         /** Optional bullet list rendered after the paragraphs. */
         list?: string[];
+        /** Optional code blocks rendered after the list. */
+        code?: { language: string; text: string }[];
     }[];
     faq?: {
         question: string;
@@ -438,6 +440,104 @@ export const docsPages: DocPage[] = [
             {
                 question: "Which format should I use?",
                 answer: "Text works well everywhere. Try XML with Claude, and Markdown if you'll also read the prompt yourself or share it."
+            }
+        ]
+    },
+    {
+        slug: "cli",
+        title: "CLI and library",
+        description:
+            "The codepiler npm package builds the same prompts as the app, from the terminal or from your own code. Point it at a folder, a zip or a GitHub repo and get one prompt on stdout.",
+        sections: [
+            {
+                id: "quickstart",
+                heading: "Your first prompt from the terminal",
+                body: [
+                    "You need Node 22 or later. Nothing to install: npx downloads the package the first time.",
+                    "This reads every text file in src, skips dependencies, build output, binaries and secret files, follows your .gitignore, adds the Code review task, and writes the prompt to a file."
+                ],
+                code: [{ language: "bash", text: "npx codepiler src -t code-review > prompt.md" }]
+            },
+            {
+                id: "everyday",
+                heading: "Everyday commands",
+                body: [
+                    "The prompt goes to stdout and the summary to stderr, so pipes and redirects get only the prompt. Install it with npm i -g codepiler to type codepiler instead of npx codepiler."
+                ],
+                code: [
+                    {
+                        language: "bash",
+                        text: [
+                            "# the whole project, to the clipboard",
+                            "codepiler . --copy",
+                            "",
+                            "# only src, without tests, as Markdown",
+                            'codepiler src --exclude "**/*.test.ts" -f markdown -o prompt.md',
+                            "",
+                            "# lines 40 to 90 of one file, and the files it imports",
+                            'codepiler src/api.ts:40-90 --deps -t "Why does this request time out?"',
+                            "",
+                            "# the files you changed",
+                            "git diff --name-only | codepiler --stdin -t code-review",
+                            "",
+                            "# will it fit?",
+                            "codepiler ls src --model opus"
+                        ].join("\n")
+                    }
+                ]
+            },
+            {
+                id: "same-as-app",
+                heading: "The same prompt as the app",
+                body: [
+                    "The package builds prompts with the same code as the app, so the same files and settings give the same prompt. It has the same filters, the same four formats, the same 12 system prompts and 18 task presets, and the same model list for checking the token total."
+                ],
+                list: [
+                    "-s and -t take a preset slug (codepiler presets lists them), @file for a file's contents, or text.",
+                    "--deps and --dependents add the files the selection imports, or the files that import it, as “Add imports” does in the app.",
+                    "--model opus or --budget 200k compares the total with a context window; --strict exits with an error when it's over or a secret was found, for CI.",
+                    "--root-name starts every path with the project folder's name, as the app does."
+                ]
+            },
+            {
+                id: "library",
+                heading: "From your own code",
+                body: [
+                    "pile() reads a folder, zip or GitHub repo in Node. pileFiles() from codepiler/core takes files you already have in memory, and runs anywhere JavaScript does, browsers included."
+                ],
+                code: [
+                    {
+                        language: "ts",
+                        text: [
+                            'import { pile, getPreset } from "codepiler";',
+                            "",
+                            "const { prompt, tokens } = await pile({",
+                            '    paths: ["src"],',
+                            '    exclude: ["**/*.test.ts"],',
+                            '    format: "markdown",',
+                            '    task: getPreset("code-review")!.prompt',
+                            "});"
+                        ].join("\n")
+                    }
+                ]
+            },
+            {
+                id: "privacy",
+                heading: "Where your code goes",
+                body: [
+                    "Nowhere. The package reads only what you point it at and sends nothing: no telemetry, no update checks. The one network use is reading a public GitHub repo when you pass a GitHub link.",
+                    "Every option, the library's functions and the exit codes are listed on the package's npm page."
+                ]
+            }
+        ],
+        faq: [
+            {
+                question: "Where is the full reference?",
+                answer: "On the package's npm page (npmjs.com/package/codepiler), and in codepiler --help."
+            },
+            {
+                question: "Can it read a private GitHub repository?",
+                answer: "Clone it and point codepiler at the folder. GitHub links are for public repositories; setting GITHUB_TOKEN raises GitHub's request limit."
             }
         ]
     }

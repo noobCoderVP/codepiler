@@ -20,6 +20,7 @@ import { OPEN_SEARCH_EVENT } from "../repo/SearchPanel";
 import OneFileViewer from "../viewer/OneFileViewer";
 
 import { startDepsSync } from "@/lib/deps/deps";
+import { parseSavedLayout } from "@/lib/saved-layout";
 import { NARROW, useMediaQuery } from "@/lib/use-media-query";
 import { useModKey } from "@/lib/use-mod-key";
 import { useShortcut } from "@/lib/use-shortcut";
@@ -34,6 +35,8 @@ const LAYOUT_STORAGE_KEY = "codepiler_workspace_layout_v2";
 const DEFAULT_EXPLORER_PX = 260;
 /** Below this the file names and toolbar no longer fit. */
 const MIN_EXPLORER_PX = 220;
+/** The ids of the panels below, in order; saved sizes must have one for each. */
+const PANEL_IDS = ["explorer", "prompt"];
 
 const separatorClass =
     "relative bg-[var(--border)] outline-none transition-colors data-[separator=hover]:bg-[var(--accent)] data-[separator=active]:bg-[var(--accent)] focus-visible:bg-[var(--accent)]";
@@ -89,9 +92,9 @@ function SideBySideWorkspace() {
     useEffect(() => {
         let saved: Record<string, number> | null = null;
         try {
-            saved = JSON.parse(localStorage.getItem(LAYOUT_STORAGE_KEY) ?? "null");
+            saved = parseSavedLayout(localStorage.getItem(LAYOUT_STORAGE_KEY), PANEL_IDS);
         } catch {
-            // unreadable or unavailable storage: keep the defaults
+            // unavailable storage: keep the defaults
         }
 
         if (saved) groupRef.current?.setLayout(saved);

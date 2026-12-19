@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+/packages/*/node_modules
 /.pnp
 .pnp.*
 .yarn/*
@@ -47,9 +48,13 @@ seo/
 # local plans
 /docs/performance-plan
 /docs/editor-plan
+/docs/npm-plan
 
 # performance test fixture
 /.perf-fixture
 
 # local Claude Code settings
 .claude/settings.local.json
+
+# the package's test projects hold fake .env files on purpose
+!/packages/codepiler/fixtures/**/.env*

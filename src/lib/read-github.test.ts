@@ -38,6 +38,21 @@ describe("parseGitHubUrl", () => {
         expect(parseGitHubUrl("https://gitlab.com/a/b")).toBeNull();
         expect(parseGitHubUrl("https://github.com/a/b/pulls")).toBeNull();
     });
+
+    it("rejects text of more than one line, even when a line holds a link", () => {
+        expect(parseGitHubUrl("github.com/a/b#x\nmore text")).toBeNull();
+        expect(parseGitHubUrl("notes\ngithub.com/a/b")).toBeNull();
+    });
+
+    it("handles long runs of '#' and '/' quickly", () => {
+        expect(parseGitHubUrl(`a/b${"#".repeat(200_000)}`)).toEqual({
+            owner: "a",
+            repo: "b",
+            ref: null,
+            file: false
+        });
+        expect(parseGitHubUrl(`a/b/tree/main${"/".repeat(200_000)}x`)?.ref).toMatch(/^main\//);
+    });
 });
 
 describe("isGitHubLink", () => {
@@ -131,5 +146,20 @@ describe("readGitHubRepo", () => {
         await expect(readGitHubRepo("https://github.com/o/r/tree/main/nope")).rejects.toThrow(
             ImportError
         );
+    });
+
+    it("sends a token to the API only, and no auth header without one", async () => {
+        fakeGitHub({ HEAD: { tree: [blob("a.ts")] } }, { "HEAD/a.ts": "a" });
+        const fetchMock = vi.mocked(fetch);
+        const authOf = (index: number) =>
+            new Headers(fetchMock.mock.calls[index][1]?.headers).get("Authorization");
+
+        await readGitHubRepo("o/r", undefined, undefined, undefined, "secret");
+        expect(authOf(0)).toBe("Bearer secret");
+        expect(authOf(1)).toBeNull();
+
+        fetchMock.mockClear();
+        await readGitHubRepo("o/r");
+        expect(authOf(0)).toBeNull();
     });
 });

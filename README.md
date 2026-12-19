@@ -1,6 +1,6 @@
 # CodePiler
 
-[![CI](https://github.com/noobcodervp/codepiler/actions/workflows/lint.yml/badge.svg)](https://github.com/noobcodervp/codepiler/actions/workflows/lint.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/noobcodervp/codepiler/actions/workflows/lint.yml/badge.svg)](https://github.com/noobcodervp/codepiler/actions/workflows/lint.yml) [![npm](https://img.shields.io/npm/v/codepiler.svg)](https://www.npmjs.com/package/codepiler) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Ask AI about your code with only the files that matter.**
 
@@ -115,6 +115,18 @@ CodePiler sits in between. You see the whole project with a token count on every
 - **No account required** — open the app and start working immediately
 - **GitHub import** — type, paste or drop a public repository link; files are downloaded by your browser straight from GitHub
 - **Fast tokenization**: uses `gpt-tokenizer` (o200k_base) in a Web Worker, so large projects don't freeze the page. Other model families tokenize differently, so treat counts as a close estimate
+
+---
+
+## Use it from the terminal or from code
+
+The [`codepiler` npm package](https://www.npmjs.com/package/codepiler) builds the same prompts as the app, from a folder, a zip or a GitHub repo:
+
+```bash
+npx codepiler src -t code-review > prompt.md
+```
+
+It has the same filters, formats and presets, and `import { pile } from "codepiler"` does the same from your own scripts. See [its README](packages/codepiler/README.md) for every option.
 
 ---
 

@@ -2,3 +2,6 @@
 
 *.png binary
 *.ico binary
+
+# a CRLF shebang line breaks the command on macOS and Linux
+packages/codepiler/bin/* text eol=lf

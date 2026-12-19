@@ -20,6 +20,6 @@ CodePiler is a Next.js (App Router) + TypeScript app that turns selected files o
 - Keep keyboard access and ARIA labels working.
 - Keep changes minimal and focused; don't refactor unrelated code.
 
-Before finishing: `npm run check-format`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
+Before finishing: `npm run check-format`, `npm run lint`, `npm run typecheck`, `npm run test:coverage`, `npm run build`.
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md) for the architecture, data flow and stores.

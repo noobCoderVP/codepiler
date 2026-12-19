@@ -1,12 +1,15 @@
 import { RepoFile } from "@/types/repo";
 import type { OnProgress, ReadResult } from "@/store/repo-store";
 import { mapLimit } from "./concurrency";
+import { trimTrailingSlashes } from "./paths";
 import { decodeText, shouldIncludeRepoPath } from "./pre-filter";
 
 /** An import failure whose message is written for the user. */
 export class ImportError extends Error {}
 
-class NotFoundError extends ImportError {}
+export class NotFoundError extends ImportError {}
+
+export class RateLimitError extends ImportError {}
 
 // GitHub's ZIP download doesn't allow cross-origin requests, but the tree API and
 // raw.githubusercontent.com do, so the file list comes from the API and each file from raw.
@@ -32,11 +35,15 @@ export type GitHubLocation = {
 };
 
 export function parseGitHubUrl(input: string): GitHubLocation | null {
-    const cleaned = input
-        .trim()
-        .replace(/[?#].*$/, "")
-        .replace(/\/+$/, "")
-        .replace(/\.git$/, "");
+    const trimmed = input.trim();
+    // A line break would fail the match below anyway; returning early lets the query be cut
+    // with a plain search instead of /[?#].*$/, which takes seconds on a long run of "#".
+    if (/[\n\r\u2028\u2029]/.test(trimmed)) return null;
+    const query = trimmed.search(/[?#]/);
+    const cleaned = trimTrailingSlashes(query === -1 ? trimmed : trimmed.slice(0, query)).replace(
+        /\.git$/,
+        ""
+    );
     const match =
         /^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w.-]+)\/([\w.-]+)(?:\/(tree|blob)\/(.+))?$/.exec(
             cleaned
@@ -56,12 +63,15 @@ export function isGitHubLink(text: string) {
 
 const encodePath = (path: string) => path.split("/").map(encodeURIComponent).join("/");
 
-async function getJson(url: string, signal?: AbortSignal) {
+async function getJson(url: string, signal?: AbortSignal, token?: string) {
     let response: Response;
 
     try {
         response = await fetch(url, {
-            headers: { Accept: "application/vnd.github+json" },
+            headers: {
+                Accept: "application/vnd.github+json",
+                ...(token ? { Authorization: `Bearer ${token}` } : {})
+            },
             signal
         });
     } catch (error) {
@@ -77,7 +87,7 @@ async function getJson(url: string, signal?: AbortSignal) {
         );
     }
     if (response.status === 403 || response.status === 429) {
-        throw new ImportError(
+        throw new RateLimitError(
             "GitHub's limit for anonymous requests (60 an hour) was reached. Try again later, or download the repository as a ZIP."
         );
     }
@@ -87,14 +97,14 @@ async function getJson(url: string, signal?: AbortSignal) {
 }
 
 /** Splits "main/src/lib" into the ref GitHub knows and the path after it, trying shortest first. */
-async function fetchTree(location: GitHubLocation, signal?: AbortSignal) {
+async function fetchTree(location: GitHubLocation, signal?: AbortSignal, token?: string) {
     const { owner, repo } = location;
     const treeUrl = (ref: string) =>
         `https://api.github.com/repos/${owner}/${repo}/git/trees/${encodePath(ref)}?recursive=1`;
 
     if (!location.ref) {
         return {
-            tree: (await getJson(treeUrl("HEAD"), signal)) as TreeResponse,
+            tree: (await getJson(treeUrl("HEAD"), signal, token)) as TreeResponse,
             ref: "HEAD",
             path: ""
         };
@@ -106,7 +116,7 @@ async function fetchTree(location: GitHubLocation, signal?: AbortSignal) {
     for (let count = 1; ; count += 1) {
         const ref = parts.slice(0, count).join("/");
         try {
-            const tree = (await getJson(treeUrl(ref), signal)) as TreeResponse;
+            const tree = (await getJson(treeUrl(ref), signal, token)) as TreeResponse;
             return { tree, ref, path: parts.slice(count).join("/") };
         } catch (error) {
             if (!(error instanceof NotFoundError) || count >= attempts) throw error;
@@ -130,7 +140,9 @@ export async function readGitHubRepo(
     onProgress?: OnProgress,
     signal?: AbortSignal,
     /** Called with each file kept, as soon as it is downloaded. */
-    onFile?: (file: RepoFile) => void
+    onFile?: (file: RepoFile) => void,
+    /** Sent to GitHub's API only (not to raw file downloads), for its higher request limit. */
+    token?: string
 ): Promise<ReadResult> {
     const location = parseGitHubUrl(input);
 
@@ -139,7 +151,7 @@ export async function readGitHubRepo(
     }
 
     const { owner, repo } = location;
-    const { tree, ref, path } = await fetchTree(location, signal);
+    const { tree, ref, path } = await fetchTree(location, signal, token);
 
     // A link to one file imports the whole repository; a link to a folder imports that folder.
     const folder = location.file ? "" : path;

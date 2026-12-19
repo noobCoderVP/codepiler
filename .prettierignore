@@ -4,3 +4,6 @@ dist
 build
 coverage
 public
+packages/*/dist
+# test projects: their exact bytes matter
+packages/*/fixtures

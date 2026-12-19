@@ -136,7 +136,8 @@ const MINIFIED = /\.min\.(js|mjs|cjs|css)$/;
 
 export const MAX_FILE_SIZE = 200_000;
 
-function isSecretFile(fileName: string, ext: string, parentDir: string | undefined) {
+/** Whether a file usually holds credentials. Takes the names in lower case. */
+export function isSecretFile(fileName: string, ext: string, parentDir: string | undefined) {
     if (fileName === ".env") return true;
     if (fileName.startsWith(".env.")) return !ENV_TEMPLATE.test(fileName);
     // the AWS CLI keeps access keys in .aws/credentials

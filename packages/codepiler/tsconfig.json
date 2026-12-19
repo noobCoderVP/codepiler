@@ -1,0 +1,15 @@
+{
+    "extends": "../../tsconfig.json",
+    "compilerOptions": {
+        // "dom" only for the types of the app's readers it bundles (File, FileList); Node 22
+        // has File, and no package code may use the other browser globals at run time
+        "lib": ["es2023", "dom"],
+        "types": ["node"],
+        "paths": {
+            "@/*": ["../../src/*"]
+        },
+        "plugins": []
+    },
+    "include": ["src/**/*.ts", "tsdown.config.ts"],
+    "exclude": ["node_modules", "dist"]
+}

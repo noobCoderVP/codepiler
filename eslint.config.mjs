@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
         "out/**",
         "build/**",
         "dist/**",
+        "packages/*/dist/**",
+        // test projects: data for the tests, not code of ours
+        "packages/*/fixtures/**",
         "coverage/**",
         "next-env.d.ts"
     ]),

@@ -24,7 +24,6 @@ import FileNameDialog from "@/components/repo/FileNameDialog";
 import { useEditorShortcuts } from "./useEditorShortcuts";
 import { COPY_PROMPT_EVENT, useExport } from "./useExport";
 import { useShortcut } from "@/lib/use-shortcut";
-import { findModelPreset } from "./ViewerChips";
 import WorkspaceEmptyState from "./WorkspaceEmptyState";
 import { formatTokenCount } from "@/lib/token-utils";
 import { countTokensBatch } from "@/lib/token-count";
@@ -35,6 +34,8 @@ import { GroupId, openPaths } from "@/lib/editor-groups";
 import { fileLinks } from "@/lib/prompt-links";
 import { NARROW, useMediaQuery } from "@/lib/use-media-query";
 import { useModKey } from "@/lib/use-mod-key";
+import { findModelPreset } from "@/lib/models";
+import { promptCount } from "@/lib/prompt-tokens";
 
 import {
     ViewerFormat,
@@ -145,36 +146,17 @@ export default function OneFileViewer() {
     // deferred copy of the prompt.
     const deferredContent = useDeferredValue(finalContent);
 
-    // Each file's code was counted at import, so only the rest of the prompt (file headers,
-    // tree, instructions, and the lines of partial files) is counted here: a small text
-    // instead of the whole prompt. JSON escapes the code, which changes its count, so there
-    // the whole prompt is counted.
-    const codeTokens = useMemo(
+    const { text: countedText, known: knownTokens } = useMemo(
         () =>
-            selectedFiles.reduce(
-                (sum, file) => sum + (ranges[file.path] ? 0 : (tokenMap[file.path] ?? 0)),
-                0
-            ),
-        [selectedFiles, tokenMap, ranges]
+            promptCount(finalContent, format, selectedFiles, {
+                tree,
+                ranges,
+                tokenMap,
+                systemPrompt: promptPrefix,
+                task: promptSuffix
+            }),
+        [finalContent, format, selectedFiles, tree, ranges, tokenMap, promptPrefix, promptSuffix]
     );
-    const countedText = useMemo(
-        () =>
-            format === "json"
-                ? finalContent
-                : assemblePrompt(
-                      buildDocument(
-                          format,
-                          selectedFiles.map((file) =>
-                              ranges[file.path] ? file : { ...file, content: "" }
-                          ),
-                          { tree, ranges }
-                      ).content,
-                      promptPrefix,
-                      promptSuffix
-                  ),
-        [format, finalContent, selectedFiles, tree, ranges, promptPrefix, promptSuffix]
-    );
-    const countedExtra = format === "json" ? 0 : codeTokens;
 
     // Counting runs in a worker; a short pause after the last change avoids recounting
     // on every keystroke.
@@ -182,7 +164,7 @@ export default function OneFileViewer() {
         let cancelled = false;
         const timer = window.setTimeout(() => {
             void countTokensBatch([countedText]).then(([count]) => {
-                if (!cancelled) setTokens(count + countedExtra);
+                if (!cancelled) setTokens(count + knownTokens);
             });
         }, 150);
 
@@ -190,7 +172,7 @@ export default function OneFileViewer() {
             cancelled = true;
             window.clearTimeout(timer);
         };
-    }, [countedText, countedExtra]);
+    }, [countedText, knownTokens]);
 
     // keys pasted into source files; secret files themselves are skipped at import
     const secrets = useMemo(() => findSecrets(selectedFiles), [selectedFiles]);
