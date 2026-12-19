@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DocPage } from "@/lib/docs-content";
+import { DocPage } from "@/lib/guides-content";
 import { BookOpenText, CircleHelp, FolderOpen } from "lucide-react";
 
 export default function DocsArticle({

@@ -199,14 +199,14 @@ src/
 │   ├── layout.tsx          # Root layout with metadata and JSON-LD
 │   ├── page.tsx            # Landing page
 │   ├── app/page.tsx        # Main application
-│   └── docs/               # Documentation pages
+│   └── docs/               # Documentation pages, written in content/docs/*.mdx
 ├── components/
 │   ├── layout/             # Header, Footer, ThemeToggle
 │   ├── marketing/          # Landing page sections
 │   ├── repo/               # File tree, By size list, import, sessions
 │   ├── ui/                 # Radix UI primitives (Select, DropdownMenu, Tooltip, Dialog)
 │   └── viewer/             # Prompt viewer, tabs, header, chips, prompt editor
-├── lib/                    # Utilities, formatters, docs content, token utils
+├── lib/                    # Utilities, formatters, docs loader, token utils
 ├── store/                  # Zustand stores (repo, selection, prompt, editor, sessions…)
 └── types/                  # Shared TypeScript types
 ```

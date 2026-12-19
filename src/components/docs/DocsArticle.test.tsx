@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { DocPage, getDocPage } from "@/lib/docs-content";
+import { DocPage } from "@/lib/guides-content";
 import DocsArticle from "./DocsArticle";
 
 afterEach(cleanup);
@@ -30,12 +30,5 @@ describe("DocsArticle", () => {
         const { container } = render(<DocsArticle page={page()} />);
         expect(screen.getByText("A paragraph.")).toBeTruthy();
         expect(container.querySelector("pre")).toBeNull();
-    });
-
-    it("has the CLI page", () => {
-        const cli = getDocPage("cli");
-        expect(cli?.sections.some((section) => section.code?.length)).toBe(true);
-        render(<DocsArticle page={cli!} />);
-        expect(screen.getByText("npx codepiler src -t code-review > prompt.md")).toBeTruthy();
     });
 });

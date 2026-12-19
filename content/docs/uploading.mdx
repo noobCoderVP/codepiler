@@ -1,0 +1,61 @@
+---
+title: "Importing a project"
+description: "Import a folder or ZIP, see exactly which files CodePiler skips, and understand how the starting selection is chosen."
+order: 2
+---
+
+## Ways to import
+
+On the home page or in the empty workspace, drop a folder or a single .zip file onto the import area, or use the buttons:
+
+- Choose folder: best for a project already on your machine. Nothing needs to be extracted.
+- Choose .zip: best for an archive, for example one downloaded from GitHub with Code → Download ZIP. It is unpacked in your browser.
+- GitHub link: paste a public repository as owner/repo or a github.com link (add `/tree/<branch>` for a branch other than the default, or link to a folder such as /tree/main/src to import only that folder; a link to a single file imports the whole repository). Your browser downloads the files straight from GitHub. Private repositories aren't supported this way; download them as a ZIP instead. On the home page or the empty workspace you can also just paste a github.com link, or drag one in from your browser's address bar.
+- Try a sample project: loads a small Express + TypeScript todo API so you can try the full workflow without your own code.
+
+## What gets skipped
+
+To keep the tree focused on source code, CodePiler leaves these out while importing. After an import, a summary shows how many files were loaded and how many were skipped.
+
+- Dependency, build and cache folders anywhere in the project: node_modules, .git, .next, dist, build, target, coverage, vendor, venv / .venv, `__pycache__`, .gradle, .idea, .vscode and similar. bin, out, env, tmp, temp and logs are skipped only at the top of the project, so folders such as src/bin are kept.
+- Binary and media files: images, video, audio, fonts, archives, PDFs, compiled files (.class, .pyc, .dll, .so, .exe, .jar) and databases, plus any other file that turns out to be binary when read.
+- Files that usually hold secrets: .env and .env.\* (except templates such as .env.example), private keys and certificates (.pem, .key, .p12, .pfx, id_rsa…), .npmrc, .pypirc, .netrc and credentials.json, AWS credentials, Google Cloud service account keys, secrets.yml and Terraform state (.tfstate). This keeps API keys out of prompts you paste into a chatbot. If a selected file still looks like it contains a key (an AWS, GitHub, Stripe, Slack or Google key, an sk-… API key or a private key), a warning above the prompt names it.
+- Lockfiles such as package-lock.json, yarn.lock, pnpm-lock.yaml, Cargo.lock and poetry.lock.
+- Generated text: source maps (.map), minified bundles (.min.js, .min.css) and test snapshots (.snap).
+- Anything matched by a .gitignore file, at the project root or in any subfolder.
+- Any single file larger than 200 KB.
+- OS clutter such as .DS_Store and Thumbs.db.
+
+## The starting selection
+
+Right after import, CodePiler pre-selects key files so you aren't starting from nothing. It prefers the README, files under src/, app/ and components/, package.json and config files, then other source files. It stops at about 140 files or roughly 220,000 characters of code.
+
+Treat this as a starting point, not a recommendation for your question. For a focused prompt, click Clear in the file tree and tick only the files you need.
+
+<Faq>
+
+<FaqItem question="A file I need is missing from the tree. Why?">
+
+It was probably skipped by one of the rules above: it's in a build or dependency folder, matched by a .gitignore, a binary, a lockfile, a file that usually holds secrets, or over 200 KB. Very large source files are usually generated or minified, so they rarely help in a prompt anyway.
+
+</FaqItem>
+
+<FaqItem question="Are .gitignore files in subfolders respected?">
+
+Yes. Each .gitignore applies to its own folder and everything below it, and a deeper one can re-include a file with a ! rule, as in git.
+
+</FaqItem>
+
+<FaqItem question="Can I work with two projects at once?">
+
+No. Importing a new project replaces the current one. Click Save first if you want to come back to your current selection.
+
+</FaqItem>
+
+<FaqItem question="Dropping a folder doesn't work in my browser. What can I do?">
+
+Use the Choose folder button instead, or zip the folder and use Choose .zip. Folder drag-and-drop support varies between browsers.
+
+</FaqItem>
+
+</Faq>

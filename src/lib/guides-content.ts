@@ -1,4 +1,29 @@
-import type { DocPage } from "./docs-content";
+/** A page drawn by DocsArticle from structured sections; the guides are written this way. */
+export type DocPage = {
+    slug: string;
+    title: string;
+    description: string;
+    sections: {
+        id: string;
+        heading: string;
+        body: string[];
+        /** Optional bullet list rendered after the paragraphs. */
+        list?: string[];
+        /** Optional code blocks rendered after the list. */
+        code?: { language: string; text: string }[];
+    }[];
+    faq?: {
+        question: string;
+        answer: string;
+    }[];
+    examples?: {
+        title: string;
+        summary: string;
+        /** Optional link to a longer guide or prompt page. */
+        href?: string;
+        linkLabel?: string;
+    }[];
+};
 
 export type Guide = DocPage & {
     /** Shorter label for cards and links. */

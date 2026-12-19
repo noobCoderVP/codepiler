@@ -16,6 +16,7 @@ Thank you for your interest in contributing. This document covers everything you
 - [Pull Request Process](#pull-request-process)
 - [Issue Reporting](#issue-reporting)
 - [Adding a New Output Format](#adding-a-new-output-format)
+- [Writing Documentation](#writing-documentation)
 - [The npm Package](#the-npm-package)
 - [Code of Conduct](#code-of-conduct)
 
@@ -78,8 +79,9 @@ src/
 ├── app/                      # Next.js App Router — pages & layouts
 │   ├── page.tsx              # Marketing landing page
 │   ├── app/page.tsx          # Main tool at /app
-│   ├── docs/, guides/,       # Content pages, rendered from lib/docs-content.ts,
-│   │   prompts/              #   lib/guides-content.ts and lib/prompt-presets.ts
+│   ├── docs/, guides/,       # Content pages: docs from content/docs/*.mdx (see Writing
+│   │   prompts/              #   Documentation), guides and prompts from lib/guides-content.ts
+│   │                         #   and lib/prompt-presets.ts
 │   ├── layout.tsx            # Root layout with metadata & providers
 │   ├── sitemap.ts, robots.ts # SEO routes
 │   └── not-found.tsx         # 404 page
@@ -307,6 +309,50 @@ The output format pipeline is designed to be extended. TypeScript will point at 
 5. **Make it selectable:** add it to the tabs in `src/components/viewer/ViewerTabs.tsx`, to `DOWNLOAD_FORMATS` in `Composer.tsx` and to `FORMATS` in `commands.ts`.
 
 6. **Test it** in `src/lib/viewer-formatters.test.ts`.
+
+---
+
+## Writing Documentation
+
+The pages at [codepiler.in/docs](https://codepiler.in/docs) are MDX files in `content/docs/`: Markdown, plus a few components. Each file is one page, served at `/docs/<file name>`; `index.mdx` is `/docs` itself. Every page ends with an "Edit this page on GitHub" link to its file.
+
+Each file starts with frontmatter:
+
+```mdx
+---
+title: "Importing a project"
+description: "One or two sentences, shown under the title and in search results."
+order: 2
+---
+
+## A section
+
+Text with [links to other pages](/docs/viewer), `inline code` and lists.
+```
+
+- **`order`** places the page in the sidebar, smallest first.
+- **Headings** get an id from their text, so `## Saved sessions` can be linked as `/docs/viewer#saved-sessions`. Renaming a heading changes its link.
+- **Code blocks** take a language, such as ` ```bash `.
+- **Images** go in `public/docs/` and are written `![What it shows](/docs/screenshot.png)`. Always describe the image in the brackets.
+- **Examples and FAQ** use components; see `content/docs/examples.mdx`:
+
+    ```mdx
+    <Faq>
+
+    <FaqItem question="Does it work offline?">
+
+    The answer, in Markdown.
+
+    </FaqItem>
+
+    </Faq>
+    ```
+
+    `<Examples>` holds `<Example title="…" href="/guides/…" linkLabel="…">` cards the same way. Leave a blank line inside each tag, or the text in it is not read as Markdown.
+
+- **`{`, `}` and `<` in text** start code in MDX: write them inside `inline code`, or escape them as `\{`, `\}` and `\<`.
+
+`npm run dev` shows changes as you save. `npm test` compiles every page, so a broken page fails CI with its file name. The components are in `src/components/docs/mdx-components.tsx`; the loader is `src/lib/docs.ts`.
 
 ---
 

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpenText, Eye, MessageSquareText, Upload } from "lucide-react";
-import { docsPages } from "@/lib/docs-content";
 
 const iconMap = {
     "": BookOpenText,
@@ -12,7 +11,8 @@ const iconMap = {
     examples: MessageSquareText
 } as const;
 
-export default function DocsSidebar() {
+// the pages come from the server layout: reading content/docs needs the file system
+export default function DocsSidebar({ pages }: { pages: { slug: string; title: string }[] }) {
     const pathname = usePathname();
 
     return (
@@ -22,7 +22,7 @@ export default function DocsSidebar() {
             </p>
 
             <nav className="mt-3 space-y-1">
-                {docsPages.map((page) => {
+                {pages.map((page) => {
                     const href = page.slug ? `/docs/${page.slug}` : "/docs";
                     const active = pathname === href;
                     const Icon = iconMap[page.slug as keyof typeof iconMap] ?? BookOpenText;
