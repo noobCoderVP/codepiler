@@ -53,8 +53,8 @@
     },
     "dependencies": {
         "gpt-tokenizer": "^3.4.0",
-        "ignore": "^7.0.5",
-        "jszip": "^3.10.1",
+        "ignore": "^7.0.18",
+        "jszip": "^3.10.2",
         "picomatch": "^4.0.7"
     },
     "devDependencies": {
