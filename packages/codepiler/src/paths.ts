@@ -1,12 +1,11 @@
+import { trimTrailingSlashes } from "@/lib/paths";
+
 // Inside the pipeline every path starts with the project folder ("repo/src/a.ts"), as the
 // app's filters, .gitignore matcher and import resolver expect. Users see paths without it.
 
 /** `path` with forward slashes, without a leading "./" or "/". */
 export function normalizePath(path: string) {
-    return path
-        .replace(/\\/g, "/")
-        .replace(/^(\.\/|\/)+/, "")
-        .replace(/\/+$/, "");
+    return trimTrailingSlashes(path.replace(/\\/g, "/").replace(/^(\.\/|\/)+/, ""));
 }
 
 export function withRoot(path: string, root: string) {

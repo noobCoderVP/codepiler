@@ -1,6 +1,7 @@
 import { RepoFile } from "@/types/repo";
 import type { OnProgress, ReadResult } from "@/store/repo-store";
 import { mapLimit } from "./concurrency";
+import { trimTrailingSlashes } from "./paths";
 import { decodeText, shouldIncludeRepoPath } from "./pre-filter";
 
 /** An import failure whose message is written for the user. */
@@ -34,11 +35,15 @@ export type GitHubLocation = {
 };
 
 export function parseGitHubUrl(input: string): GitHubLocation | null {
-    const cleaned = input
-        .trim()
-        .replace(/[?#].*$/, "")
-        .replace(/\/+$/, "")
-        .replace(/\.git$/, "");
+    const trimmed = input.trim();
+    // A line break would fail the match below anyway; returning early lets the query be cut
+    // with a plain search instead of /[?#].*$/, which takes seconds on a long run of "#".
+    if (/[\n\r\u2028\u2029]/.test(trimmed)) return null;
+    const query = trimmed.search(/[?#]/);
+    const cleaned = trimTrailingSlashes(query === -1 ? trimmed : trimmed.slice(0, query)).replace(
+        /\.git$/,
+        ""
+    );
     const match =
         /^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w.-]+)\/([\w.-]+)(?:\/(tree|blob)\/(.+))?$/.exec(
             cleaned

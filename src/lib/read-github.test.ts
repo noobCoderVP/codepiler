@@ -38,6 +38,21 @@ describe("parseGitHubUrl", () => {
         expect(parseGitHubUrl("https://gitlab.com/a/b")).toBeNull();
         expect(parseGitHubUrl("https://github.com/a/b/pulls")).toBeNull();
     });
+
+    it("rejects text of more than one line, even when a line holds a link", () => {
+        expect(parseGitHubUrl("github.com/a/b#x\nmore text")).toBeNull();
+        expect(parseGitHubUrl("notes\ngithub.com/a/b")).toBeNull();
+    });
+
+    it("handles long runs of '#' and '/' quickly", () => {
+        expect(parseGitHubUrl(`a/b${"#".repeat(200_000)}`)).toEqual({
+            owner: "a",
+            repo: "b",
+            ref: null,
+            file: false
+        });
+        expect(parseGitHubUrl(`a/b/tree/main${"/".repeat(200_000)}x`)?.ref).toMatch(/^main\//);
+    });
 });
 
 describe("isGitHubLink", () => {
