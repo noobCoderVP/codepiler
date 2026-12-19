@@ -1,6 +1,6 @@
 {
     "name": "codepiler",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Turn the files of a project into one prompt for an AI model, from the terminal or from code.",
     "license": "MIT",
     "type": "module",

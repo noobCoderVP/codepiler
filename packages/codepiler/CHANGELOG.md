@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (2026-12-19)
 
 The first release: what the CodePiler web app does, from the terminal and from code.
 
