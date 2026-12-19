@@ -30,6 +30,7 @@
         "test:package": "npm test --workspace codepiler",
         "test:coverage": "vitest run --coverage",
         "screens": "node scripts/screens.mjs",
+        "clips": "node scripts/clips/record.mjs",
         "format": "prettier --write .",
         "check-format": "prettier --check ."
     },

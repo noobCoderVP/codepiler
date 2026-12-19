@@ -1,0 +1,153 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Inter", sans-serif;
+    }
+    #cap-strip {
+      position: absolute;
+      left: 0;
+      top: 1200px;
+      width: 1920px;
+      height: 120px;
+      background: #ffffff;
+      border-top: 2px solid #e2e8f0;
+    }
+    #cap-progress {
+      position: absolute;
+      left: 0;
+      top: -3px;
+      width: 1920px;
+      height: 4px;
+      background: #2563eb;
+    }
+    #cap-site {
+      position: absolute;
+      right: 72px;
+      top: 0;
+      height: 118px;
+      display: flex;
+      align-items: center;
+      font-size: 30px;
+      font-weight: 400;
+      color: #56657a;
+    }
+    .cap {
+      position: absolute;
+      left: 72px;
+      top: 0;
+      height: 118px;
+      display: flex;
+      align-items: center;
+      font-size: 50px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #0f172a;
+      white-space: nowrap;
+    }
+    .cap .a {
+      color: #2563eb;
+    }
+  </style>
+  <div
+    id="root"
+    data-composition-id="captions"
+    data-start="0"
+    data-duration="20.65"
+    data-width="1920"
+    data-height="1320"
+  >
+    <div id="cap-strip">
+      <div id="cap-progress"></div>
+      <div id="cap-site">codepiler.in</div>
+
+      <div id="cap-open" class="clip cap" data-start="0" data-duration="2.5" data-track-index="0">
+        <span class="line"
+          ><span class="w">Open</span> <span class="w">a</span> <span class="w">project</span>
+          <span class="w a">in</span> <span class="w a">your</span>
+          <span class="w a">browser</span></span
+        >
+      </div>
+      <div id="cap-cost" class="clip cap" data-start="2.5" data-duration="3.3" data-track-index="0">
+        <span class="line"
+          ><span class="w">See</span> <span class="w">what</span> <span class="w">every</span>
+          <span class="w">file</span> <span class="w">costs</span> <span class="w a">in</span>
+          <span class="w a">tokens</span></span
+        >
+      </div>
+      <div id="cap-pick" class="clip cap" data-start="5.8" data-duration="4.5" data-track-index="0">
+        <span class="line"
+          ><span class="w">Tick</span> <span class="w a">only</span> <span class="w a">the</span>
+          <span class="w a">files</span> <span class="w a">that</span>
+          <span class="w a">matter</span></span
+        >
+      </div>
+      <div
+        id="cap-ask"
+        class="clip cap"
+        data-start="10.3"
+        data-duration="5.45"
+        data-track-index="0"
+      >
+        <span class="line"
+          ><span class="w">Ask</span> <span class="w a">your</span>
+          <span class="w a">question</span></span
+        >
+      </div>
+      <div
+        id="cap-copy"
+        class="clip cap"
+        data-start="15.75"
+        data-duration="4.55"
+        data-track-index="0"
+      >
+        <span class="line"
+          ><span class="w">Copy</span> <span class="w a">one</span> <span class="w a">clean</span>
+          <span class="w a">prompt</span> <span class="w">for</span> <span class="w">any</span>
+          <span class="w">AI</span></span
+        >
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // fills across the app part of the film, so someone watching the loop knows where it is
+    tl.fromTo(
+      "#cap-progress",
+      { scaleX: 0, transformOrigin: "0 50%" },
+      { scaleX: 1, duration: 20.3, ease: "none" },
+      0
+    );
+
+    const captions = [
+      ["#cap-open", 0, 2.5],
+      ["#cap-cost", 2.5, 3.3],
+      ["#cap-pick", 5.8, 4.5],
+      ["#cap-ask", 10.3, 5.45],
+      ["#cap-copy", 15.75, 4.55]
+    ];
+    for (const [id, start, duration] of captions) {
+      // in: each word goes from pale grey to its own colour; nothing moves while it's read
+      const words = gsap.utils.toArray(`${id} .w`);
+      words.forEach((word, i) => {
+        const to = word.classList.contains("a") ? "#2563eb" : "#0f172a";
+        tl.fromTo(
+          word,
+          { color: "#cbd5e1" },
+          { color: to, duration: 0.12, ease: "power1.out" },
+          start + i * 0.07
+        );
+      });
+      // out: the whole line blurs and fades, landing just before the clip ends
+      tl.fromTo(
+        `${id} .line`,
+        { opacity: 1, filter: "blur(0px)" },
+        { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" },
+        start + duration - 0.18
+      );
+    }
+    window.__timelines["captions"] = tl;
+  </script>
+</template>

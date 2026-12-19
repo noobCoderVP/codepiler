@@ -10,6 +10,8 @@ No backend. No uploads. No account. Everything runs in your browser.
 
 **[codepiler.in](https://codepiler.in) · [Open the app](https://codepiler.in/app) · [Docs](https://codepiler.in/docs)**
 
+[![CodePiler in use: open the sample project, see the token count of every file, tick three files, type a question and copy one prompt](.github/media/demo.gif)](https://codepiler.in/app)
+
 ---
 
 ## Why CodePiler
