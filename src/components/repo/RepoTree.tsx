@@ -23,6 +23,7 @@ import { getExtension } from "@/lib/paths";
 import { countFileTypes, folderTokenTotals } from "@/lib/tree-totals";
 import { perfEnd, perfReport } from "@/lib/perf";
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
+import type { LineRange } from "@/lib/viewer-formatters";
 import { RepoNode } from "@/types/repo";
 import TreeNode from "./TreeNode";
 import FileListView, { FileRow } from "./FileListView";
@@ -84,21 +85,26 @@ export default function RepoTree() {
     const tree = useRepoStore((s) => s.tree);
     const files = useRepoStore((s) => s.files);
     const tokenMap = useRepoStore((s) => s.tokenMap);
+    const importId = useRepoStore((s) => s.importId);
     const [view, setViewState] = useState<View>(readSavedView);
     const [query, setQuery] = useState("");
     const [types, setTypes] = useState<Set<string>>(new Set());
     const [range, setRange] = useState<TokenRange>(NO_RANGE);
     const [customRange, setCustomRange] = useState(false);
     const [openFolders, setOpenFolders] = useState(() => defaultOpenFolders(tree, files.length));
-    const [openFoldersOf, setOpenFoldersOf] = useState(tree);
-    // a new import starts from the default open folders again
-    if (openFoldersOf !== tree) {
-        setOpenFoldersOf(tree);
+    // selection before the last bulk action, offered back as "Undo" for a few seconds
+    const [undoSelection, setUndoSelection] = useState<{
+        selected: string[];
+        ranges: Record<string, LineRange>;
+    } | null>(null);
+    const [shownImport, setShownImport] = useState(importId);
+    // a new import starts from the default open folders again; a file added or renamed doesn't
+    if (shownImport !== importId) {
+        setShownImport(importId);
         setOpenFolders(defaultOpenFolders(tree, files.length));
+        setUndoSelection(null);
     }
     const treeScrollRef = useRef<HTMLDivElement>(null);
-    // selection before the last bulk action, offered back as "Undo" for a few seconds
-    const [undoSelection, setUndoSelection] = useState<string[] | null>(null);
     const searchRef = useRef<HTMLInputElement>(null);
 
     useShortcut("/", () => searchRef.current?.focus());
@@ -164,7 +170,11 @@ export default function RepoTree() {
     }, [undoSelection]);
 
     const undo = () => {
-        if (undoSelection) useSelectionStore.getState().setInitialSelection(undoSelection);
+        if (undoSelection) {
+            const store = useSelectionStore.getState();
+            store.setInitialSelection(undoSelection.selected);
+            store.setRanges(undoSelection.ranges);
+        }
         setUndoSelection(null);
     };
 
@@ -274,7 +284,7 @@ export default function RepoTree() {
 
     const bulkChange = (action: "selectMany" | "deselectMany") => {
         const store = useSelectionStore.getState();
-        setUndoSelection(Array.from(store.selected));
+        setUndoSelection({ selected: Array.from(store.selected), ranges: store.ranges });
         store[action](shownPaths);
     };
 
