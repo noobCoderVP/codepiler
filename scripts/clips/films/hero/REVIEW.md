@@ -41,5 +41,5 @@ With more time: record at a smaller page width so the wide shots are larger.
 ## If the recording changes
 
 The camera and caption times are copied from `assets/marks.json` by hand. A new
-recording with different step times needs them moved; see "Clip 1 → Rebuilding it after
-a UI change" in `scripts/clips/PLAN.md`.
+recording with different step times needs them moved; see "Rebuild" in
+`scripts/clips/plans/1-hero.md`.

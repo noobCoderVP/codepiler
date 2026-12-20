@@ -8,4 +8,4 @@ packages/*/dist
 # test projects: their exact bytes matter
 packages/*/fixtures
 # the demo films: HyperFrames' editor rewrites these files in its own format
-scripts/clips/films
+scripts/clips/films/hero

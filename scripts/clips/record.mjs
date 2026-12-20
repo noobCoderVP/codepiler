@@ -2,7 +2,7 @@
 /* eslint-disable no-console */
 
 // Records the demo clips by driving the app in Chrome, then encodes each one as MP4 and GIF.
-// See PLAN.md for what each clip shows.
+// See plans/ for what each clip shows.
 //
 // Usage: npm run build && npm start   (in another terminal)
 //        npm run clips [clip...]      (default: every clip; BASE_URL, CHROME_PATH, THEME
@@ -10,7 +10,7 @@
 //                                      saves a PNG at each step, for checking a run)
 //
 // For each clip it writes to .clips/:
-//   <clip>.master.mp4  2560×1600, the source for the edited film in films/<clip>/
+//   <clip>.master.mp4  2560×1600, the source for the edited film (film.mjs)
 //   <clip>.marks.json  when each step happened, in seconds of the video, and the box (in
 //                      1280×800 page pixels) of what the step is about, for placing zooms
 //   <clip>.mp4/.gif    the plain recording, small enough to share as is
@@ -22,9 +22,15 @@ import puppeteer from "puppeteer-core";
 import { createHand, installCursor, sleep } from "./lib/cursor.mjs";
 import { encode } from "./lib/encode.mjs";
 import { startRecording } from "./lib/recorder.mjs";
-import hero from "./hero.mjs";
+import * as hero from "./hero.mjs";
+import * as imports from "./imports.mjs";
+import * as presets from "./presets.mjs";
+import * as secrets from "./secrets.mjs";
+import * as trim from "./trim.mjs";
 
-const CLIPS = { hero };
+// A clip's default export runs its steps; `prepare`, if it has one, runs before recording and
+// returns the project to open.
+const CLIPS = { hero, trim, imports, presets, secrets };
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const THEME = process.env.THEME ?? "light";
@@ -45,6 +51,7 @@ for (const name of names) {
 mkdirSync(OUT, { recursive: true });
 
 async function record(name) {
+    const prepared = await CLIPS[name].prepare?.();
     // a fresh profile, so tabs, theme or a question saved by an earlier run don't show up
     const profile = join(tmpdir(), `codepiler-clips-${Date.now()}`);
     const browser = await puppeteer.launch({
@@ -88,15 +95,15 @@ async function record(name) {
         });
 
         const marks = {};
-        /** Notes the moment a step happens, and optionally the box it's about. */
-        const mark = async (step, box) => {
-            marks[step] = { t: Number(recording.now().toFixed(3)), ...(box && { box }) };
+        /** Notes when a step happens, the box it's about and any numbers a caption quotes. */
+        const mark = async (step, box, values) => {
+            marks[step] = { t: Number(recording.now().toFixed(3)), ...(box && { box }), ...values };
             if (process.env.STILLS) await page.screenshot({ path: `${base}-${step}.png` });
         };
 
         const master = `${base}.master.mp4`;
         try {
-            await CLIPS[name](page, createHand(page), mark);
+            await CLIPS[name].default(page, createHand(page), mark, prepared);
             await sleep(500);
             await mark("stop");
         } finally {

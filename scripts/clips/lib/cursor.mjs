@@ -87,13 +87,13 @@ export function createHand(page, start = { x: 640, y: 420 }) {
         return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     }
 
-    async function click(handle, what) {
+    async function click(handle, what, { button = "left" } = {}) {
         const { x, y } = await centreOf(handle, what);
         await moveTo(x, y);
         await sleep(150);
-        await page.mouse.down();
+        await page.mouse.down({ button });
         await sleep(70);
-        await page.mouse.up();
+        await page.mouse.up({ button });
     }
 
     async function hover(handle, what) {

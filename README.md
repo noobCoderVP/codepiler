@@ -29,6 +29,10 @@ CodePiler sits in between. You see the whole project with a token count on every
 
 ### Choosing files
 
+[![Sorting a project's files by tokens, showing only the biggest ones and dropping them from the prompt in one click](.github/media/trim.gif)](https://codepiler.in/app)
+
+[![Right-clicking a file and adding the files it imports to the prompt](.github/media/imports.gif)](https://codepiler.in/app)
+
 - **Tree view**: browse folders, tick files or whole folders, expand or collapse everything at once
 - **By size view**: a flat list sorted by tokens (largest first) with a bar per file, sortable by name, size or tokens. The fastest way to find and drop the files that bloat a prompt
 - **Token counts everywhere**: on every file and folder, before you select anything
@@ -57,6 +61,8 @@ CodePiler sits in between. You see the whole project with a token count on every
 - **Secrets stay out**: `.env` files (except templates like `.env.example`), private keys and certificates, `.npmrc`, `.netrc` and `credentials.json` are never imported
 
 ### Prompt Wrapper
+
+[![Picking a JavaScript / TypeScript system prompt and the Find and fix bugs task, which wrap the code in the prompt](.github/media/presets.gif)](https://codepiler.in/app)
 
 - **System prompt presets** — 12 expert language-specific system prompts, each hundreds of words long:
     - JavaScript / TypeScript
@@ -113,6 +119,8 @@ CodePiler sits in between. You see the whole project with a token count on every
 
 ### Privacy and Performance
 
+[![Opening a project with secrets in it: .env and key files are skipped, and an access key left in the code is flagged](.github/media/secrets.gif)](https://codepiler.in/app)
+
 - **100% local-first** — repository files are processed entirely in your browser using standard file input and drag-and-drop APIs. No files are sent to any server
 - **No account required** — open the app and start working immediately
 - **GitHub import** — type, paste or drop a public repository link; files are downloaded by your browser straight from GitHub
@@ -127,6 +135,8 @@ The [`codepiler` npm package](https://www.npmjs.com/package/codepiler) builds th
 ```bash
 npx codepiler src -t code-review > prompt.md
 ```
+
+[![Listing a project's files with their tokens in a terminal, then writing a prompt to a file with one command](.github/media/terminal.gif)](https://codepiler.in/docs/cli)
 
 It has the same filters, formats and presets, and `import { pile } from "codepiler"` does the same from your own scripts. See [its README](packages/codepiler/README.md) for every option.
 

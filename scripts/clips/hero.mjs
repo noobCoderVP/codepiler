@@ -1,63 +1,12 @@
 // Clip 1: import the sample project, pick three files, ask a question, copy the prompt.
-// The timings it aims for are in PLAN.md; the marks it writes place the film's zooms and
+// The timings it aims for are in plans/1-hero.md; the marks it writes place the film's zooms and
 // captions (films/hero/).
 
+import { boxAround, buttonByText, checkboxFor, expectSelected, selectedBar } from "./lib/app.mjs";
 import { sleep } from "./lib/cursor.mjs";
 
 const FILES = ["todo-service.ts", "todos.ts", "types.ts"];
 const QUESTION = "Why does toggling a todo that doesn't exist crash the server?";
-
-/** The first button whose visible text is exactly `text`. */
-function buttonByText(page, text) {
-    return page.evaluateHandle(
-        (wanted) =>
-            [...document.querySelectorAll("button")].find(
-                (b) => b.textContent.trim() === wanted && b.offsetParent !== null
-            ) ?? null,
-        text
-    );
-}
-
-/** The "Include in prompt" checkbox on the tree row of the file called `name`. */
-function checkboxFor(page, name) {
-    return page.evaluateHandle(
-        (wanted) =>
-            document
-                .querySelector(`button[title^="Open ${wanted} ("]`)
-                ?.parentElement?.querySelector('[role="checkbox"]') ?? null,
-        name
-    );
-}
-
-/** The "N selected · T tokens" bar under the tree. */
-function selectedBar(page) {
-    return page.evaluateHandle(
-        () =>
-            [...document.querySelectorAll("button")].find((b) =>
-                /^\d+ selected/.test(b.textContent.trim())
-            ) ?? null
-    );
-}
-
-/** The smallest box, in page pixels, around all the given elements. */
-async function boxAround(...handles) {
-    const boxes = [];
-    for (const handle of handles) {
-        const box = await handle.boundingBox();
-        if (!box) throw new Error("An element to frame isn't visible");
-        boxes.push(box);
-    }
-    const x = Math.min(...boxes.map((b) => b.x));
-    const y = Math.min(...boxes.map((b) => b.y));
-    const right = Math.max(...boxes.map((b) => b.x + b.width));
-    const bottom = Math.max(...boxes.map((b) => b.y + b.height));
-    return {
-        x: Math.round(x),
-        y: Math.round(y),
-        width: Math.round(right - x),
-        height: Math.round(bottom - y)
-    };
-}
 
 export default async function hero(page, hand, mark) {
     await page.waitForFunction(
@@ -98,13 +47,7 @@ export default async function hero(page, hand, mark) {
         await hand.click(await checkboxFor(page, name), `the checkbox for ${name}`);
         await sleep(380);
     }
-    const summary = await page.evaluate(
-        (bar) => bar?.textContent.trim() ?? "none selected",
-        await selectedBar(page)
-    );
-    if (!summary.startsWith(`${FILES.length} selected`)) {
-        throw new Error(`Expected ${FILES.length} files selected, the bar says "${summary}"`);
-    }
+    await expectSelected(page, FILES.length);
 
     await mark("ask", await boxAround(await page.$('[data-tour="question"]')));
     await hand.click(
