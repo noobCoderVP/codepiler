@@ -126,3 +126,11 @@ describe("decodeText", () => {
         expect(decodeText(new Uint8Array([0x7f, 0x45, 0x4c, 0x46, 0x00, 0x01]))).toBeNull();
     });
 });
+
+describe("a project named like an ignored folder", () => {
+    it("is read, while folders of that name inside it are not", () => {
+        expect(included("build/src/a.ts")).toBe(true);
+        expect(included("vendor/a.ts")).toBe(true);
+        expect(included("build/build/a.js")).toBe(false);
+    });
+});

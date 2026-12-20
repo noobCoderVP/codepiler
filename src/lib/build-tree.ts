@@ -8,8 +8,11 @@ interface TreeNode {
     children: Record<string, TreeNode>;
 }
 
+/** Without a prototype, so a folder named "constructor" isn't taken for one already there. */
+const noNodes = (): Record<string, TreeNode> => Object.create(null);
+
 export function buildRepoTree(paths: string[]): RepoNode[] {
-    const root: Record<string, TreeNode> = {};
+    const root = noNodes();
 
     for (const path of paths) {
         const parts = path.split("/");
@@ -24,7 +27,7 @@ export function buildRepoTree(paths: string[]): RepoNode[] {
                     name: part,
                     path: nodePath,
                     type: index === parts.length - 1 ? "file" : "folder",
-                    children: {}
+                    children: noNodes()
                 };
             }
 

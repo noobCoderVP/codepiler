@@ -159,7 +159,8 @@ export function shouldIncludeRepoPath(path: string, size: number) {
     const parts = path.toLowerCase().split("/");
     const fileName = parts.pop() || "";
 
-    for (let index = 0; index < parts.length; index += 1) {
+    // from 1: the project's own folder is never ignored, so a project named "build" still opens
+    for (let index = 1; index < parts.length; index += 1) {
         if (isIgnoredDir(parts, index)) return false;
     }
 
