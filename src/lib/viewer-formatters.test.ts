@@ -144,3 +144,13 @@ describe("line ranges", () => {
         });
     });
 });
+
+describe("very long files", () => {
+    it("builds every format without overflowing the stack", () => {
+        const content = "`\n".repeat(200_000);
+        const files = [{ path: "app/long.txt", content, size: content.length }];
+        for (const format of ["text", "markdown", "xml", "json"] as const) {
+            expect(buildDocument(format, files).content.length).toBeGreaterThan(content.length);
+        }
+    });
+});

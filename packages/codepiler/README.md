@@ -141,14 +141,14 @@ keys, `sk-…` API keys) and warns on stderr.
 
 ### Output
 
-| Option                    | Behaviour                                       |
-| ------------------------- | ----------------------------------------------- |
-| _(default)_               | The prompt to stdout, with nothing added.       |
-| `-o, --out <file>`        | Write to a file (folders are created).          |
-| `-c, --copy`              | Copy to the clipboard. With `--out`, does both. |
-| `--json`                  | Print the result as JSON instead of the prompt. |
-| `-q, --quiet`             | No summary on stderr. Warnings still print.     |
-| `--no-color` / `NO_COLOR` | No colour on stderr.                            |
+| Option                    | Behaviour                                                                         |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| _(default)_               | The prompt to stdout, with nothing added.                                         |
+| `-o, --out <file>`        | Write to a file (folders are created). The file itself is left out of the prompt. |
+| `-c, --copy`              | Copy to the clipboard. With `--out`, does both.                                   |
+| `--json`                  | Print the result as JSON instead of the prompt.                                   |
+| `-q, --quiet`             | No summary on stderr. Warnings still print.                                       |
+| `--no-color` / `NO_COLOR` | No colour on stderr.                                                              |
 
 `--copy` uses the system's own command: `clip` on Windows, `pbcopy` on macOS, `wl-copy`, `xclip`
 or `xsel` on Linux.

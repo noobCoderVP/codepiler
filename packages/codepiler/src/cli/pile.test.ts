@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -42,6 +42,15 @@ describe("codepiler (default command)", () => {
             expect.objectContaining({ path: "src/util.ts", reason: "selected" })
         ]);
         expect(result.budget).toMatchObject({ name: "Claude Opus 5.5", over: false });
+    });
+
+    it("leaves its own --out file out of the next prompt", async () => {
+        writeFileSync(join(dir, "a.ts"), "export const a = 1;\n");
+        await cli(["-o", "prompt.txt"], { cwd: dir });
+        const first = readFileSync(join(dir, "prompt.txt"), "utf8");
+        await cli(["-o", "prompt.txt"], { cwd: dir });
+        expect(first).toContain("a.ts");
+        expect(readFileSync(join(dir, "prompt.txt"), "utf8")).toBe(first);
     });
 
     it("writes to --out, creating folders, in the format its extension names", async () => {
