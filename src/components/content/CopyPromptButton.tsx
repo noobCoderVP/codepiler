@@ -3,7 +3,13 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 
-export default function CopyPromptButton({ text }: { text: string }) {
+export default function CopyPromptButton({
+    text,
+    label = "Copy prompt"
+}: {
+    text: string;
+    label?: string;
+}) {
     const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
 
     const copy = async () => {
@@ -19,7 +25,7 @@ export default function CopyPromptButton({ text }: { text: string }) {
     return (
         <button onClick={copy} className="btn btn-secondary px-4 text-sm">
             {state === "copied" ? <Check size={15} /> : <Copy size={15} />}
-            {state === "copied" ? "Copied" : state === "failed" ? "Copy blocked" : "Copy prompt"}
+            {state === "copied" ? "Copied" : state === "failed" ? "Copy blocked" : label}
         </button>
     );
 }
