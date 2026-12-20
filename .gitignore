@@ -14,6 +14,11 @@
 # testing
 /coverage
 /.screens
+/.clips
+# the demo films: footage comes from `npm run clips`, the rest is HyperFrames working files
+/scripts/clips/films/*/assets/footage.mp4
+/scripts/clips/films/*/.hyperframes
+/scripts/clips/films/*/renders
 
 # next.js
 /.next/

@@ -1,0 +1,31 @@
+---
+title: "Getting started"
+description: "CodePiler helps you ask AI about your code with only the files that matter. Pick the files your question is about, add the question, and copy one clean prompt into ChatGPT, Claude, Gemini or any other model."
+order: 1
+---
+
+## What CodePiler is for
+
+When you ask an AI about code, the answer is only as good as the context you give it. Paste too little and the model guesses; paste the whole repository and your question gets buried in unrelated code, hits context limits, and costs more.
+
+CodePiler is the step in between. You import a project, tick the files that are relevant to your question, write the question, and CodePiler combines it all into one prompt with every file labelled by its path. You then paste that prompt into the AI tool you already use.
+
+## Your first prompt in two minutes
+
+You don't need an account or any setup.
+
+- Open the app and drop a project folder or .zip onto the import area. No project handy? Click “Try a sample project”.
+- CodePiler skips dependencies, build output and binaries, and pre-selects key files so you start from a sensible selection.
+- In the file tree, untick what isn't relevant and tick what is. Click a file name to read it before deciding. The token count updates as you go.
+- Type your question in the box under the prompt, or click Task presets and pick one such as “Find and fix bugs”.
+- Click “Copy prompt” and paste it into ChatGPT, Claude, Gemini or any other AI chat.
+
+## Where your code goes
+
+Nowhere. CodePiler has no backend. Folders and ZIP files are read by your browser, and the prompt is built on your machine. Your code only leaves your computer when you paste the prompt into an AI tool yourself.
+
+Saved sessions, and the project you have open (with your edits, selection and tabs, so a reload brings them back), are stored in your browser's IndexedDB storage on this device. Importing another project replaces the open one, and Start over in the “restored” message removes it. Clearing site data removes everything.
+
+## Where to go next
+
+[Importing a project](/docs/uploading) explains what gets skipped and why. The [workspace guide](/docs/viewer) covers every control in the file tree and the prompt viewer. [Asking good questions](/docs/examples) shows how to choose files and write prompts that get useful answers.

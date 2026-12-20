@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import DocsArticle from "@/components/docs/DocsArticle";
+import DocsPage from "@/components/docs/DocsPage";
 import Breadcrumbs from "@/components/content/Breadcrumbs";
-import { getDocPage } from "@/lib/docs-content";
+import { compileDoc, getDoc } from "@/lib/docs";
 import { pageMetadata } from "@/lib/seo";
-
-const page = getDocPage();
 
 export const metadata: Metadata = pageMetadata({
     title: "Docs: Getting Started",
@@ -13,8 +11,10 @@ export const metadata: Metadata = pageMetadata({
     path: "/docs"
 });
 
-export default function DocsIndexPage() {
-    if (!page) return null;
+export default async function DocsIndexPage() {
+    const doc = getDoc();
+    if (!doc) return null;
+    const Content = await compileDoc(doc.body);
 
     return (
         <div className="min-w-0">
@@ -24,7 +24,7 @@ export default function DocsIndexPage() {
                     { name: "Docs", href: "/docs" }
                 ]}
             />
-            <DocsArticle page={page} />
+            <DocsPage doc={doc} Content={Content} />
         </div>
     );
 }

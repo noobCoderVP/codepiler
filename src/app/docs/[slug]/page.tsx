@@ -1,41 +1,48 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import DocsArticle from "@/components/docs/DocsArticle";
+import DocsPage from "@/components/docs/DocsPage";
 import Breadcrumbs from "@/components/content/Breadcrumbs";
-import { docsPages, getDocPage } from "@/lib/docs-content";
+import { compileDoc, docHref, getDoc, listDocs } from "@/lib/docs";
 import { pageMetadata } from "@/lib/seo";
 
 type Props = {
     params: Promise<{ slug: string }>;
 };
 
-export async function generateStaticParams() {
-    return docsPages.filter((page) => page.slug).map((page) => ({ slug: page.slug }));
+// every page is built ahead of time from content/docs, so the files aren't needed at runtime
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+    return listDocs()
+        .filter((doc) => doc.slug)
+        .map((doc) => ({ slug: doc.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { slug } = await params;
-    const page = getDocPage(slug);
+    const doc = getDoc(slug);
 
-    if (!page) {
+    if (!doc) {
         return {};
     }
 
     return pageMetadata({
-        title: page.title,
-        description: page.description,
-        path: `/docs/${page.slug}`,
+        title: doc.title,
+        description: doc.description,
+        path: docHref(doc.slug),
         type: "article"
     });
 }
 
 export default async function DocSlugPage({ params }: Props) {
     const { slug } = await params;
-    const page = getDocPage(slug);
+    const doc = getDoc(slug);
 
-    if (!page) {
+    if (!doc) {
         notFound();
     }
+
+    const Content = await compileDoc(doc.body);
 
     return (
         <div className="min-w-0">
@@ -43,10 +50,10 @@ export default async function DocSlugPage({ params }: Props) {
                 items={[
                     { name: "Home", href: "/" },
                     { name: "Docs", href: "/docs" },
-                    { name: page.title, href: `/docs/${page.slug}` }
+                    { name: doc.title, href: docHref(doc.slug) }
                 ]}
             />
-            <DocsArticle page={page} />
+            <DocsPage doc={doc} Content={Content} />
         </div>
     );
 }

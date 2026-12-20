@@ -1,0 +1,87 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+    }
+    /* the app fills the top 1920×1200; the caption strip sits below it */
+    #stage-frame {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1200px;
+      overflow: hidden;
+    }
+    #stage-cam {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1200px;
+    }
+    #stage-footage {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1200px;
+      object-fit: cover;
+    }
+  </style>
+  <div
+    id="root"
+    data-composition-id="stage"
+    data-start="0"
+    data-duration="20.65"
+    data-width="1920"
+    data-height="1320"
+  >
+    <div id="stage-frame" data-layout-allow-overflow>
+      <div id="stage-cam">
+        <video
+          id="stage-footage"
+          class="clip"
+          src="assets/footage.mp4"
+          data-start="0"
+          data-duration="20.65"
+          data-track-index="0"
+          muted
+          playsinline
+        ></video>
+      </div>
+    </div>
+  </div>
+  <script>
+    // The recording is 1280×800 page pixels shown at 1.5×. A shot names the part of the
+    // page to fill the frame with: its left and top edge (page pixels) and the zoom.
+    const PAGE_TO_FRAME = 1.5;
+    const shot = (left, top, zoom) => ({
+      scale: zoom,
+      x: -left * PAGE_TO_FRAME * zoom,
+      y: -top * PAGE_TO_FRAME * zoom
+    });
+
+    // Each crop edge falls in a gap between rows of the UI, never through a control.
+    const WIDE = shot(0, 0, 1);
+    // the file panel, from just under the type filter down to the "N selected" bar
+    const FILES = shot(0, 326, 800 / (800 - 326));
+    // the question box and Copy, with the files / tokens pills above showing the total
+    const QUESTION = shot(253, 136, 1.246);
+    // the "Prompt copied ≈ N tokens" toast over the prompt it copied: the whole editor,
+    // from the file panel's edge and under the page header, so no line of code is cut
+    const RESULT = shot(252, 42, 1280 / (1280 - 252));
+
+    const tl = gsap.timeline({ paused: true });
+    tl.set("#stage-cam", { transformOrigin: "0 0", ...WIDE }, 0);
+    // each move starts just before the cursor does, so the camera leads the action
+    tl.to("#stage-cam", { ...FILES, duration: 0.8, ease: "power2.inOut" }, 2.5);
+    tl.to("#stage-cam", { ...QUESTION, duration: 0.9, ease: "power2.inOut" }, 10.2);
+    // back to wide before Ctrl+Enter, so Copied! and the toast land in one frame
+    tl.to("#stage-cam", { ...WIDE, duration: 0.9, ease: "power2.inOut" }, 15.75);
+    // then close enough to read the toast
+    tl.to("#stage-cam", { ...RESULT, duration: 0.9, ease: "power2.inOut" }, 17.7);
+    window.__timelines["stage"] = tl;
+  </script>
+</template>

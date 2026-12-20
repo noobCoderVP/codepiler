@@ -1,5 +1,5 @@
 import { MetadataRoute } from "next";
-import { docsPages } from "@/lib/docs-content";
+import { docHref, listDocs } from "@/lib/docs";
 import { guides } from "@/lib/guides-content";
 import { SYSTEM_PRESETS, TASK_PRESETS } from "@/lib/prompt-presets";
 import { absoluteUrl } from "@/lib/seo";
@@ -10,7 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     const paths = [
         "/",
         "/app",
-        ...docsPages.map((page) => (page.slug ? `/docs/${page.slug}` : "/docs")),
+        ...listDocs().map((doc) => docHref(doc.slug)),
         "/guides",
         ...guides.map((guide) => `/guides/${guide.slug}`),
         "/prompts",
