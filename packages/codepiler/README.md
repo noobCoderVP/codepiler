@@ -16,6 +16,8 @@ That reads every text file in `src`, skips dependencies, build output, binaries 
 follows your `.gitignore`, adds the code review task, and writes one prompt you can paste into
 ChatGPT, Claude, Gemini or any other model.
 
+[![Listing a project's files with their tokens in a terminal, then writing a prompt to a file with one command](https://raw.githubusercontent.com/noobcodervp/codepiler/master/.github/media/terminal.gif)](https://codepiler.in/docs/cli)
+
 ## Install
 
 ```bash

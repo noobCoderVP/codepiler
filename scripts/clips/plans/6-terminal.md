@@ -2,6 +2,8 @@
 
 **Point:** the npm package builds the same prompts from the command line.
 **README:** Use it from the terminal or from code. **GIF:** `.github/media/terminal.gif`, about 13 s.
+**Also in:** the package's README, under Quick start. npm needs the full URL there, which points at
+`master`.
 **Project:** the app's sample project, written to `.clips/fixtures/sample-todo-api/`.
 **Files:** [lib/terminal.mjs](../lib/terminal.mjs)
 

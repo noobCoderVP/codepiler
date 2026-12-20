@@ -6,9 +6,9 @@
 
 CodePiler is a free, open-source tool for developers who work with AI. Drop in a project, pick the files your question is about, write the question, and copy one clean prompt into ChatGPT, Claude, Gemini or any other model. Every file is labelled with its path, and you can see the token cost of each one before you include it.
 
-No backend. No uploads. No account. Everything runs in your browser.
+Use it in your browser or from your terminal. Either way there is no backend, no upload and no account: your code stays on your machine.
 
-**[codepiler.in](https://codepiler.in) · [Open the app](https://codepiler.in/app) · [Docs](https://codepiler.in/docs)**
+**[Open the app](https://codepiler.in/app) · [Use it in the terminal](#use-it-from-the-terminal-or-from-code) · [npm package](https://www.npmjs.com/package/codepiler) · [Docs](https://codepiler.in/docs)**
 
 [![CodePiler in use: open the sample project, see the token count of every file, tick three files, type a question and copy one prompt](.github/media/demo.gif)](https://codepiler.in/app)
 
@@ -22,6 +22,41 @@ The answer you get from an AI is only as good as the code you give it. Most of t
 - paste the whole repository, so your question is buried in unrelated code, hits context limits, and costs more.
 
 CodePiler sits in between. You see the whole project with a token count on every file, tick only what's relevant, add your question, and copy a single, structured prompt.
+
+---
+
+## Use it from the terminal or from code
+
+Prefer the command line, or can't use a website for work code? The [`codepiler` npm package](https://www.npmjs.com/package/codepiler) builds the same prompts as the app, from a folder, a zip or a public GitHub repo. It needs Node 22 or later and no install:
+
+```bash
+npx codepiler src -t code-review > prompt.md
+```
+
+[![Listing a project's files with their tokens in a terminal, then writing a prompt to a file with one command](.github/media/terminal.gif)](https://codepiler.in/docs/cli)
+
+| To                                           | Run                                                            |
+| -------------------------------------------- | -------------------------------------------------------------- |
+| Copy the whole project as a prompt           | `npx codepiler . --copy`                                       |
+| See each file's tokens, and whether they fit | `npx codepiler ls src --model opus`                            |
+| Ask about a file and the files it imports    | `npx codepiler src/api.ts --deps -t "Why does this fail?"`     |
+| Review only the files you changed            | `git diff --name-only \| npx codepiler --stdin -t code-review` |
+| Fail a CI job on a secret or a large prompt  | `npx codepiler src --budget 200k --strict -o prompt.txt`       |
+
+- **Private**: it reads only what you point it at and sends nothing anywhere, with no telemetry and no update checks. It uses the network only to read a GitHub link you pass
+- **Safe by default**: it follows your `.gitignore`, skips dependencies, build output, binaries and secret files, and warns when a key is left in the code
+- **Made for scripts**: the prompt goes to stdout and everything else to stderr, `--json` prints the result as JSON, and `--strict` exits with code 2 when a check fails
+- **The same presets and formats**: all the system prompts and tasks below, as text, Markdown, XML or JSON
+
+From your own code, `npm i codepiler` and:
+
+```ts
+import { pile } from "codepiler";
+
+const { prompt, tokens } = await pile({ paths: ["src"], task: "Find the race condition." });
+```
+
+See the [package README](packages/codepiler/README.md) for every option, or the [CLI docs](https://codepiler.in/docs/cli).
 
 ---
 
@@ -128,20 +163,6 @@ CodePiler sits in between. You see the whole project with a token count on every
 
 ---
 
-## Use it from the terminal or from code
-
-The [`codepiler` npm package](https://www.npmjs.com/package/codepiler) builds the same prompts as the app, from a folder, a zip or a GitHub repo:
-
-```bash
-npx codepiler src -t code-review > prompt.md
-```
-
-[![Listing a project's files with their tokens in a terminal, then writing a prompt to a file with one command](.github/media/terminal.gif)](https://codepiler.in/docs/cli)
-
-It has the same filters, formats and presets, and `import { pile } from "codepiler"` does the same from your own scripts. See [its README](packages/codepiler/README.md) for every option.
-
----
-
 ## Use Cases
 
 | Use case           | How CodePiler helps                                                                                               |
@@ -165,7 +186,14 @@ It has the same filters, formats and presets, and `import { pile } from "codepil
 
 Visit **[codepiler.in/app](https://codepiler.in/app)** — no installation required. No repo handy? Click **Try a sample project**.
 
-### Run locally
+### Use it in the terminal
+
+```bash
+npx codepiler --help         # no install
+npm i -g codepiler           # or keep the codepiler command
+```
+
+### Run the app locally
 
 ```bash
 git clone https://github.com/noobcodervp/codepiler.git
@@ -221,6 +249,8 @@ src/
 ├── lib/                    # Utilities, formatters, docs loader, token utils
 ├── store/                  # Zustand stores (repo, selection, prompt, editor, sessions…)
 └── types/                  # Shared TypeScript types
+
+packages/codepiler/         # The npm package: the CLI and the library, built on src/lib
 ```
 
 ---
