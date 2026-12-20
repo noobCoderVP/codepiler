@@ -12,7 +12,11 @@ const iconMap = {
 } as const;
 
 // the pages come from the server layout: reading content/docs needs the file system
-export default function DocsSidebar({ pages }: { pages: { slug: string; title: string }[] }) {
+export default function DocsSidebar({
+    pages
+}: {
+    pages: { slug: string; href: string; title: string }[];
+}) {
     const pathname = usePathname();
 
     return (
@@ -23,14 +27,13 @@ export default function DocsSidebar({ pages }: { pages: { slug: string; title: s
 
             <nav className="mt-3 space-y-1">
                 {pages.map((page) => {
-                    const href = page.slug ? `/docs/${page.slug}` : "/docs";
-                    const active = pathname === href;
+                    const active = pathname === page.href;
                     const Icon = iconMap[page.slug as keyof typeof iconMap] ?? BookOpenText;
 
                     return (
                         <Link
-                            key={href}
-                            href={href}
+                            key={page.href}
+                            href={page.href}
                             className={`flex items-center gap-2 rounded-2xl px-3 py-2 text-sm transition ${
                                 active
                                     ? "bg-[var(--accent-soft)] font-medium text-[var(--accent)]"

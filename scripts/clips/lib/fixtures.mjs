@@ -19,7 +19,7 @@ export function codepilerZip() {
         "--format=zip",
         "--prefix=codepiler/",
         `--output=${path}`,
-        "f31a131",
+        "24bb58f",
         "--",
         "src/lib",
         "src/store",

@@ -70,8 +70,9 @@ export function getDoc(slug = "", docs = listDocs()): Doc | null {
     return docs.find((doc) => doc.slug === slug) ?? null;
 }
 
+/** The page's address. The slug is a file name, so it's encoded before it goes into a link. */
 export function docHref(slug: string): string {
-    return slug ? `/docs/${slug}` : "/docs";
+    return slug ? `/docs/${encodeURIComponent(slug)}` : "/docs";
 }
 
 /** Compiles a page's MDX into a component; headings get ids from their text, for links. */

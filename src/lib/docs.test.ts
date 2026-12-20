@@ -26,6 +26,10 @@ describe("parseDoc", () => {
         expect(docHref("cli")).toBe("/docs/cli");
     });
 
+    it("encodes file names that aren't plain URL text", () => {
+        expect(docHref('a "b"<c>')).toBe("/docs/a%20%22b%22%3Cc%3E");
+    });
+
     it("reads Windows line endings", () => {
         const source = "---\r\ntitle: A\r\ndescription: B\r\norder: 1\r\n---\r\nBody";
         expect(parseDoc("a.mdx", source).body).toBe("Body");

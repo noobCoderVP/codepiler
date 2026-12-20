@@ -26,7 +26,7 @@ export default function DocsPage({ doc, Content }: { doc: Doc; Content: MDXConte
             </div>
 
             <a
-                href={`${GITHUB_URL}/edit/master/${doc.file}`}
+                href={`${GITHUB_URL}/edit/master/${encodeURI(doc.file)}`}
                 className="mt-12 inline-flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] hover:underline"
             >
                 <Pencil size={14} />
