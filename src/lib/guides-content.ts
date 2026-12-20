@@ -385,6 +385,88 @@ export const guides: Guide[] = [
                 answer: "Use it as a guide to what to read, not as the final word. Check its claims against the code it points to, especially for anything you will change."
             }
         ]
+    },
+    {
+        slug: "codepiler-vs-repomix-gitingest-code2prompt",
+        shortTitle: "CodePiler vs Repomix and others",
+        title: "CodePiler vs Repomix, Gitingest and code2prompt",
+        description:
+            "Four free, open-source tools that turn code into a prompt for an AI. What each one is good at, where your code goes, and how to choose between them.",
+        prompts: ["code-review", "general"],
+        sections: [
+            {
+                id: "short-answer",
+                heading: "The short answer",
+                body: [
+                    "All four put your code into one block of text for an AI model, respect .gitignore and count tokens. They differ in how you choose the files and where the work happens. We make CodePiler, so here is where the others are the better pick too:"
+                ],
+                list: [
+                    "CodePiler: you want to pick the files for one question by eye, in the browser, without uploading them.",
+                    "Repomix: you want to pack a whole repository, compress it, or connect it to an AI agent.",
+                    "Gitingest: you want a quick text version of a GitHub repository, or you work in Python.",
+                    "code2prompt: you want your own prompt templates, or git diffs and logs in the prompt."
+                ]
+            },
+            {
+                id: "codepiler",
+                heading: "CodePiler",
+                body: [
+                    "CodePiler is a browser app and a command-line tool built around choosing files. You see the project as a tree with a token count on every file, tick what your question needs, and can add the files a file imports with one click. It has 18 task prompts and 12 system prompts built in, and exports text, Markdown, XML or JSON.",
+                    "The app reads your folder or ZIP in the browser, with no server behind it. It can't import private GitHub repositories by link, so clone those first. It has no code compression, no MCP server and no browser extension."
+                ],
+                code: [{ language: "bash", text: "npx codepiler src -t code-review > prompt.md" }]
+            },
+            {
+                id: "repomix",
+                heading: "Repomix",
+                body: [
+                    "Repomix packs a repository into one XML, Markdown, JSON or plain text file. It has the widest set of features here: a command line, a website, browser extensions, an MCP server and a Node.js library. It checks for secrets with Secretlint, and an experimental option uses Tree-sitter to keep only the key parts of the code.",
+                    "You choose files with include and ignore patterns, or by passing it a list. The command line works on your machine. On the website, uploaded ZIP files and folders are processed on its servers and, according to its privacy policy, deleted right after."
+                ],
+                code: [{ language: "bash", text: "npx repomix@latest" }]
+            },
+            {
+                id: "gitingest",
+                heading: "Gitingest",
+                body: [
+                    "Gitingest has the quickest start for a repository on GitHub: replace “hub” with “ingest” in its URL. It is also a Python package and command, has browser extensions, and can read private repositories with a GitHub token.",
+                    "The result is a plain text digest with a summary, the folder structure and the file contents. Its README doesn't mention other output formats, secret checks or built-in prompts."
+                ],
+                code: [
+                    {
+                        language: "bash",
+                        text: "pip install gitingest\ngitingest /path/to/directory"
+                    }
+                ]
+            },
+            {
+                id: "code2prompt",
+                heading: "code2prompt",
+                body: [
+                    "code2prompt is a command-line tool written in Rust. Its strength is control over the prompt: you write the layout as a Handlebars template, and can include git diffs, logs and branch comparisons. It also has a Python package and an MCP server.",
+                    "Like CodePiler it lets you tick files in a tree, in a terminal interface rather than a browser. Its README doesn't mention secret checks or reading a repository from a GitHub link."
+                ],
+                code: [{ language: "bash", text: "code2prompt path/to/project --tui" }]
+            },
+            {
+                id: "how-to-choose",
+                heading: "How to choose",
+                body: [
+                    "Start from the question you are asking. If it is about one bug or one feature, a few well-chosen files usually beat the whole repository, so use a tool that makes choosing easy. If you need an overview of a whole project, or an agent that fetches code by itself, a packer such as Repomix suits that better.",
+                    "We checked this against each project's own README and documentation in December 2026. These tools change often, so look at their pages before you decide."
+                ]
+            }
+        ],
+        faq: [
+            {
+                question: "Are all four free?",
+                answer: "Yes. CodePiler, Repomix, Gitingest and code2prompt are all open source under the MIT license."
+            },
+            {
+                question: "Which ones keep my code on my machine?",
+                answer: "All four have a command-line tool that packs a local folder on your machine. CodePiler's web app also reads your files in the browser without uploading them. For any other website, read its privacy policy before you use it with private code."
+            }
+        ]
     }
 ];
 
