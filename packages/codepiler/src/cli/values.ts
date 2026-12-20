@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import { parseTokenAmount } from "@/lib/token-utils";
 import { FORMAT_EXTENSIONS } from "@/lib/viewer-formatters";
 import { Format, LineRange, PileOptions } from "../options";
 import { closestPreset, getPreset, PresetKind } from "../presets";
-import { isGitHubSource, isZipPath, parsePathArg, toRootRelative } from "../sources";
+import { isGitHubSource, isGlob, isZipPath, parsePathArg, toRootRelative } from "../sources";
 import { bool, list, Parsed, str } from "./args";
 import { Io, UsageError } from "./io";
 
@@ -106,6 +106,16 @@ function toPileArg(arg: string, root: string, cwd: string): string {
     return range ? `${inside}:${range.start}-${range.end}` : inside;
 }
 
+/**
+ * The --out file as an exclude glob, so a prompt written into the project isn't part of the
+ * next one. Empty for a file outside the project, or a name that would be read as a pattern.
+ */
+function excludeOut(out: string | undefined, root: string, cwd: string): string[] {
+    if (!out) return [];
+    const inside = relative(root, resolve(cwd, out)).split(sep).join("/");
+    return inside.startsWith("../") || isAbsolute(inside) || isGlob(inside) ? [] : [inside];
+}
+
 /** The flags as PileOptions: the flag-to-option table of SPEC §4, in one place. */
 export async function toPileOptions(
     { values, positionals }: Parsed,
@@ -151,7 +161,7 @@ export async function toPileOptions(
         includeSecretFiles: bool(values, "include-secret-files"),
         maxFileSize: maxFileSize === undefined ? undefined : parseSize(maxFileSize),
         include: list(values, "include"),
-        exclude: list(values, "exclude"),
+        exclude: [...list(values, "exclude"), ...excludeOut(out, root, io.cwd)],
         extensions: csv(str(values, "ext")),
         excludeExtensions: csv(str(values, "exclude-ext")),
         minTokens: amount("min-tokens"),

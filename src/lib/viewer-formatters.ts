@@ -47,8 +47,14 @@ function cdata(value: string) {
 
 /** A fence longer than any backtick run inside the content, so the content can't close it. */
 function fenceFor(content: string) {
-    const longest = Math.max(0, ...(content.match(/`+/g) ?? []).map((run) => run.length));
+    const runs = content.match(/`+/g) ?? [];
+    const longest = runs.reduce((most, run) => Math.max(most, run.length), 0);
     return "`".repeat(Math.max(3, longest + 1));
+}
+
+/** Adds each line of `text`. A loop, as push(...) overflows the stack for very long files. */
+function pushLines(lines: string[], text: string) {
+    for (const line of text.split("\n")) lines.push(line);
 }
 
 /** Draws file paths as an indented tree, folders first. */
@@ -96,13 +102,15 @@ export function buildText(
     const lineMap: Record<string, number> = {};
 
     if (tree) {
-        lines.push("===== PROJECT TREE =====", ...tree.split("\n"), "");
+        lines.push("===== PROJECT TREE =====");
+        pushLines(lines, tree);
+        lines.push("");
     }
 
     files.forEach((file, index) => {
         lineMap[file.path] = lines.length + 1;
         lines.push(`===== FILE: ${file.path}${linesLabel(ranged, file.path)} =====`);
-        lines.push(...file.content.split("\n"));
+        pushLines(lines, file.content);
 
         if (index < files.length - 1) {
             lines.push("");
@@ -152,14 +160,16 @@ export function buildXML(
     const lineMap: Record<string, number> = {};
 
     if (tree) {
-        lines.push("  <tree>", ...cdata(tree).split("\n"), "  </tree>");
+        lines.push("  <tree>");
+        pushLines(lines, cdata(tree));
+        lines.push("  </tree>");
     }
 
     files.forEach((file) => {
         lineMap[file.path] = lines.length + 1;
         const range = ranged?.[file.path] ? ` lines="${ranged[file.path]}"` : "";
         lines.push(`  <file path="${escapeXmlAttribute(file.path)}"${range}>`);
-        lines.push(...cdata(file.content).split("\n"));
+        pushLines(lines, cdata(file.content));
         lines.push("  </file>");
     });
 
@@ -180,7 +190,9 @@ export function buildMarkdown(
 
     if (tree) {
         const fence = fenceFor(tree);
-        lines.push("## Project tree", "", fence, ...tree.split("\n"), fence, "");
+        lines.push("## Project tree", "", fence);
+        pushLines(lines, tree);
+        lines.push(fence, "");
     }
 
     files.forEach((file, index) => {
@@ -190,7 +202,7 @@ export function buildMarkdown(
         lines.push(`## ${file.path}${linesLabel(ranged, file.path)}`);
         lines.push("");
         lines.push(`${fence}${getExtension(file.path)}`);
-        lines.push(...file.content.split("\n"));
+        pushLines(lines, file.content);
         lines.push(fence);
 
         if (index < files.length - 1) {

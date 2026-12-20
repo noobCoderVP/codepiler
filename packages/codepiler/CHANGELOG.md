@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- `--out` no longer piles its own file: a prompt written into the project was part of the next one.
+- `codepiler | head` ends quietly instead of failing when the reader stops early.
+- A regular expression that can match nothing, such as `a*`, no longer hangs on lines with emoji.
+- Very long files, let in with a larger `--max-file-size`, no longer overflow the stack.
+- Folders named like JavaScript's built-ins, such as `constructor`, no longer break the tree.
+- A `.gitignore` inside an ignored folder no longer brings that folder's files back.
+- Zips made on macOS keep their own top folder, and GitHub links with encoded characters such as
+  `%20` find their folder. A download cut off halfway is tried again.
+
 ## 0.1.0 (2026-12-19)
 
 The first release: what the CodePiler web app does, from the terminal and from code.
