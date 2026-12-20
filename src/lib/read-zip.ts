@@ -36,7 +36,10 @@ export async function readZipFile(
 ): Promise<ReadResult> {
     // an ArrayBuffer rather than the File itself: JSZip only reads Blobs in browsers
     const zip = await JSZip.loadAsync(await file.arrayBuffer());
-    const zipEntries = Object.values(zip.files).filter((entry) => !entry.dir);
+    // macOS adds a __MACOSX folder of metadata beside the project, which would hide its root
+    const zipEntries = Object.values(zip.files).filter(
+        (entry) => !entry.dir && !normalizeZipPath(entry.name).startsWith("__MACOSX/")
+    );
     const normalizedPaths = zipEntries.map((entry) => normalizeZipPath(entry.name));
 
     const firstSegments = new Set(

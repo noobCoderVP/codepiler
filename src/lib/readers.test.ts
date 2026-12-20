@@ -95,3 +95,13 @@ describe("readFiles", () => {
         ).rejects.toMatchObject({ name: "AbortError" });
     });
 });
+
+describe("zips made on macOS", () => {
+    it("keep the project's own folder, ignoring __MACOSX beside it", async () => {
+        const result = await readZipFile(
+            await zipOf({ "app/src/a.ts": "a", "__MACOSX/app/src/._a.ts": "x" }, "Archive.zip")
+        );
+        expect(paths(result.files)).toEqual(["app/src/a.ts"]);
+        expect(result.total).toBe(1);
+    });
+});

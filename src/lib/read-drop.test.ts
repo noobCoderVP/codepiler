@@ -72,3 +72,14 @@ describe("readDroppedEntries", () => {
         expect(entries.map((e) => e.path)).toEqual(["a.ts", "b.md"]);
     });
 });
+
+describe("dropping folders named like ignored ones", () => {
+    it("opens a single one, as it is the project, but not one among several", async () => {
+        const build = entry("build", { "a.ts": "a", dist: { "b.js": "b" } });
+        expect((await readDroppedEntries([build])).map((f) => f.path)).toEqual(["build/a.ts"]);
+
+        const src = entry("src", { "c.ts": "c" });
+        const both = await readDroppedEntries([src, entry("build", { "a.ts": "a" })]);
+        expect(both.map((f) => f.path)).toEqual(["src/c.ts"]);
+    });
+});

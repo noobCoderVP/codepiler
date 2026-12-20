@@ -163,3 +163,29 @@ describe("readGitHubRepo", () => {
         expect(authOf(0)).toBeNull();
     });
 });
+
+describe("links and downloads that need care", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("decodes a path copied from the address bar", () => {
+        expect(parseGitHubUrl("https://github.com/a/b/tree/main/my%20docs")?.ref).toBe(
+            "main/my docs"
+        );
+        expect(parseGitHubUrl("https://github.com/a/b/tree/main/100%")?.ref).toBe("main/100%");
+    });
+
+    it("tries a file again when its download is cut off halfway", async () => {
+        let downloads = 0;
+        vi.stubGlobal("fetch", async (url: string) => {
+            if (url.startsWith("https://api.github.com/")) {
+                return Response.json({ tree: [{ path: "a.ts", type: "blob", size: 1 }] });
+            }
+            downloads += 1;
+            const cutOff = { ok: true, arrayBuffer: () => Promise.reject(new TypeError("lost")) };
+            return downloads === 1 ? cutOff : new Response("a");
+        });
+        const { files, warning } = await readGitHubRepo("a/b");
+        expect(files.map((f) => f.content)).toEqual(["a"]);
+        expect(warning).toBeUndefined();
+    });
+});
