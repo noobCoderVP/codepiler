@@ -95,3 +95,14 @@ describe("file actions", () => {
         expect(paths()).toEqual(["app/a.ts", "app/b.ts"]);
     });
 });
+
+describe("renaming right after an edit", () => {
+    it("counts the edited text for the new path", async () => {
+        openFile("app/a.ts");
+        editFile("app/a.ts", "much longer");
+        renameFile("app/a.ts", "app/c.ts");
+        await vi.waitFor(() =>
+            expect(useRepoStore.getState().tokenMap["app/c.ts"]).toBe("much longer".length)
+        );
+    });
+});

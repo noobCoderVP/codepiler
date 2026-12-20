@@ -63,7 +63,12 @@ export default function OneFileViewer() {
     const promptHidden = useEditorStore((s) => s.groups[s.promptGroup]?.activeTab !== null);
     const narrow = useMediaQuery(NARROW);
     const activeTabEdited = useEditorStore((s) => !!activeFile && activeFile in s.originals);
-    const hasEdits = useEditorStore((s) => Object.keys(s.originals).length > 0);
+    const hasEdits = useEditorStore(
+        (s) =>
+            Object.keys(s.originals).length > 0 ||
+            s.created.size > 0 ||
+            Object.keys(s.deleted).length > 0
+    );
     // not deferred: the status bar follows the checkbox at once
     const activeTabInPrompt = useSelectionStore((s) => !!activeFile && s.selected.has(activeFile));
     const monacoStatus = useMonacoStatus();
