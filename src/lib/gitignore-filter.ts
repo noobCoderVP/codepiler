@@ -74,7 +74,21 @@ export function createGitignoreFilter(
 ): (path: string) => boolean {
     const matcher = createGitignoreMatcher(getCommonRoot(paths));
     for (const file of gitignores) matcher.add(file.path, file.content);
-    return (path) => matcher.keeps(path);
+
+    // a deeper .gitignore can't bring back files of an ignored folder, so folders come first
+    const folders = new Map<string, boolean>();
+    const inKeptFolder = (path: string): boolean => {
+        const slash = path.lastIndexOf("/");
+        if (slash === -1) return true;
+        const folder = path.slice(0, slash);
+        let kept = folders.get(folder);
+        if (kept === undefined) {
+            kept = inKeptFolder(folder) && matcher.keeps(folder, true);
+            folders.set(folder, kept);
+        }
+        return kept;
+    };
+    return (path) => inKeptFolder(path) && matcher.keeps(path);
 }
 
 export function filterGitignore(files: RepoFile[]) {

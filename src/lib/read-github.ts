@@ -50,7 +50,22 @@ export function parseGitHubUrl(input: string): GitHubLocation | null {
         );
 
     if (!match) return null;
-    return { owner: match[1], repo: match[2], ref: match[4] ?? null, file: match[3] === "blob" };
+    return {
+        owner: match[1],
+        repo: match[2],
+        ref: match[4] ? decodePath(match[4]) : null,
+        file: match[3] === "blob"
+    };
+}
+
+/** A path copied from the address bar, where "my folder" is "my%20folder". */
+function decodePath(path: string) {
+    try {
+        return decodeURIComponent(path);
+    } catch {
+        // a "%" that was typed rather than encoded
+        return path;
+    }
 }
 
 /**
@@ -127,10 +142,14 @@ async function fetchTree(location: GitHubLocation, signal?: AbortSignal, token?:
 async function download(url: string, signal?: AbortSignal) {
     // one retry: a single dropped request shouldn't lose a file
     for (let attempt = 0; attempt < 2; attempt += 1) {
-        const response = await fetch(url, { signal }).catch(() => null);
-        signal?.throwIfAborted();
-        if (response?.ok) return new Uint8Array(await response.arrayBuffer());
-        if (response?.status === 404) return null;
+        try {
+            const response = await fetch(url, { signal });
+            // the connection can also drop here, halfway through the file
+            if (response.ok) return new Uint8Array(await response.arrayBuffer());
+            if (response.status === 404) return null;
+        } catch {
+            signal?.throwIfAborted();
+        }
     }
     return null;
 }

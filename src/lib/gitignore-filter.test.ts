@@ -68,3 +68,15 @@ describe("createGitignoreMatcher", () => {
         expect(loose.keeps("a.ts")).toBe(true);
     });
 });
+
+describe("a .gitignore inside an ignored folder", () => {
+    it("can't bring that folder's files back, as in git", () => {
+        const result = filterGitignore([
+            file("repo/.gitignore", "cache/"),
+            file("repo/cache/.gitignore", "!*"),
+            file("repo/cache/a.ts"),
+            file("repo/a.ts")
+        ]);
+        expect(paths(result)).toEqual(["repo/.gitignore", "repo/a.ts"]);
+    });
+});

@@ -35,11 +35,13 @@ const WALK_CONCURRENCY = 32;
 type Walk = {
     run: ReturnType<typeof createLimiter>;
     gitignore: ReturnType<typeof createGitignoreMatcher>;
+    /** The project folder, or null when several things were dropped. */
+    root: string | null;
 };
 
 // The folders of a level are walked in parallel; results keep the order the browser listed them in.
 async function walk(entry: FileSystemEntry, context: Walk): Promise<FileEntry[]> {
-    const { run, gitignore } = context;
+    const { run, gitignore, root } = context;
     const path = entry.fullPath.replace(/^\/+/, "");
 
     if (entry.isFile) {
@@ -50,7 +52,9 @@ async function walk(entry: FileSystemEntry, context: Walk): Promise<FileEntry[]>
         return [{ file: await run(() => entryToFile(entry as FileSystemFileEntry)), path }];
     }
 
-    if (entry.isDirectory && !isIgnoredDirPath(path) && gitignore.keeps(path, true)) {
+    // the project folder itself is opened whatever its name, e.g. "build"
+    const ignored = path !== root && isIgnoredDirPath(path);
+    if (entry.isDirectory && !ignored && gitignore.keeps(path, true)) {
         const reader = (entry as FileSystemDirectoryEntry).createReader();
         const children = await run(() => readAllEntries(reader));
 
@@ -84,7 +88,8 @@ export async function readDroppedEntries(entries: FileSystemEntry[]) {
     const root = entries.length === 1 && entries[0].isDirectory ? entries[0].name : null;
     const context = {
         run: createLimiter(WALK_CONCURRENCY),
-        gitignore: createGitignoreMatcher(root)
+        gitignore: createGitignoreMatcher(root),
+        root
     };
     return (await Promise.all(entries.map((entry) => walk(entry, context)))).flat();
 }
