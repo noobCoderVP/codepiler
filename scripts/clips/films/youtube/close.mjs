@@ -39,8 +39,7 @@ export function close({ duration }) {
     </div>
     <div id="terminal" class="clip fill" data-start="${TERMINAL}" data-duration="${CARD - TERMINAL}" data-track-index="0">
       <div id="c-one" class="head">Or <span class="a">one command</span></div>
-      <div id="term"><div id="term-bar">codepiler</div><div id="term-rows" class="mono">
-<div class="cmd"><span class="prompt">$ </span>${chars}</div><div id="term-out">${escape(output)}</div></div></div>
+      <div id="term"><div id="term-bar">codepiler</div><div id="term-rows" class="mono"><div class="cmd"><span class="prompt">$ </span>${chars}</div><div id="term-out">${escape(output)}</div></div></div>
     </div>
     <div id="card" class="clip fill" data-start="${CARD}" data-duration="${sec(duration - CARD)}" data-track-index="0">
       <div id="c-left">
