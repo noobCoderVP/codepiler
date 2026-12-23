@@ -177,18 +177,21 @@ export function bigger({ marks: { app: m }, duration }) {
         m,
         duration,
         pieces: [
-            { at: 0, from: m.click18.t - 0.9, length: 3.4 },
-            { at: 3.4, from: m.copy.t, length: sec(duration - 3.4) }
+            { at: 0, from: m.click18.t - 0.3, length: 1.2 },
+            { at: 1.2, from: m.click19.t - 1, length: 2.3 },
+            { at: 3.5, from: m.click21.t - 0.6, length: sec(duration - 3.5) }
         ],
         caps: [
             { at: 0.1, text: "Now ask about **the whole project**" },
-            { at: 1.9, text: "One task: **Map the architecture**" }
+            { at: 1.7, text: "Pick the task: **Create an architecture diagram**" },
+            { at: 3.5, text: "Copy it, and paste it **into your AI**" }
         ],
         moves: [
             { at: 0, view: DIALOG },
-            { at: 3.4, view: COPY, cut: true }
+            { at: 3.5, view: COPY, cut: true }
         ],
-        arrive: "zoom"
+        arrive: "zoom",
+        point: [{ at: 1.4, until: 2.2, box: { x: 846, y: 519, width: 222, height: 28 } }]
     });
 }
 
@@ -229,8 +232,8 @@ export function compare({ start, duration }) {
     #ebb { position: absolute; inset: 0; background: #3b82f6; }`,
             body: `${ground.html}
     <div id="v-head" class="head"><span id="v-same">${words("Same answer.")}</span> <span id="v-six">${words(`**${times}× fewer tokens.**`)}</span></div>
-    <div id="row-a" class="row" style="top:340px"><div class="row-name">AI agent, ${STEPS.length} steps</div><div class="cost">${agentTotal.html}</div><div class="track">${parts}</div></div>
-    <div id="row-b" class="row" style="top:640px"><div class="row-name">CodePiler, 1 prompt</div><div class="a">${pileTotal.html}</div><div class="track"><div id="pile"></div>${ghosts}</div></div>
+    <div id="row-a" class="row" style="top:340px"><div class="row-name">AI agent on its own: ${STEPS.length} steps</div><div class="cost">${agentTotal.html}</div><div class="track">${parts}</div></div>
+    <div id="row-b" class="row" style="top:640px"><div class="row-name">The same AI with CodePiler: 1 prompt</div><div class="a">${pileTotal.html}</div><div class="track"><div id="pile"></div>${ghosts}</div></div>
     <div id="v-note" class="dim">Tokens read in our test: same question and model, 3 runs each, every answer complete. Time was about the same.</div>
     <div id="ebb" data-layout-ignore></div>`,
             script: [
@@ -279,8 +282,8 @@ export function compare({ start, duration }) {
 }
 
 /**
- * The music goes quiet: what the map costs each way, one dot for every 10,000 tokens. At the end
- * CodePiler's dots close to a line, which the map opens from.
+ * The music stays quiet: what the diagram costs each way, one dot for every 10,000 tokens. At the end
+ * CodePiler's dots close to a line, which the diagram opens from.
  */
 export function cost({ start, duration }) {
     const ground = world(start, duration);
@@ -294,8 +297,8 @@ export function cost({ start, duration }) {
                 `<div class="dot ${name}" style="left:${(i % COLUMNS) * PITCH}px;top:${Math.floor(i / COLUMNS) * PITCH}px"></div>`
         ).join("");
     const times = Math.round(MAP.agent.tokens / MAP.pile.tokens);
-    const agentTotal = odometer("m-agent", [{ at: 1.7, value: MAP.agent.tokens }], 1);
-    const pileTotal = odometer("m-pile", [{ at: 5, value: MAP.pile.tokens }], 0.7);
+    const agentTotal = odometer("m-agent", [{ at: 2.3, value: MAP.agent.tokens }], 1.2);
+    const pileTotal = odometer("m-pile", [{ at: 5.7, value: MAP.pile.tokens }], 0.7);
     const LEAVE = duration - 0.8;
     return {
         html: scene("cost", duration, {
@@ -312,11 +315,11 @@ export function cost({ start, duration }) {
     #k-note { position: absolute; left: 120px; top: 936px; font-size: 28px; line-height: 44px; }
     #k-line { position: absolute; left: 190px; top: 537px; width: 1540px; height: 6px; background: #3b82f6; }`,
             body: `${ground.html}
-    <div id="k-before" class="head">${words("The price of **one architecture map**")}</div>
+    <div id="k-before" class="head">${words("The cost of **one architecture diagram**")}</div>
     <div id="k-after" class="head">${words(`Almost **${times}× fewer tokens**`)}</div>
-    <div id="side-a" class="side" style="top:228px"><div class="side-name">AI agent: ${MAP.agent.files} files opened</div><div class="cost">${agentTotal.html}</div></div>
+    <div id="side-a" class="side" style="top:228px"><div class="side-name">AI agent on its own: ${MAP.agent.files} files opened</div><div class="cost">${agentTotal.html}</div></div>
     <div class="dots" style="top:346px">${dots(MAP.agent.tokens, "agent")}</div>
-    <div id="side-b" class="side" style="top:700px"><div class="side-name">CodePiler: 1 prompt</div><div class="a">${pileTotal.html}</div></div>
+    <div id="side-b" class="side" style="top:700px"><div class="side-name">The same AI with CodePiler: 1 merged file</div><div class="a">${pileTotal.html}</div></div>
     <div class="dots" style="top:818px">${dots(MAP.pile.tokens, "pile")}</div>
     <div id="k-note" class="dim">1 dot = 10,000 tokens read. The same task on the same project, one run each. Waiting time cut.</div>
     <div id="k-line"></div>`,
@@ -324,18 +327,18 @@ export function cost({ start, duration }) {
                 ground.script,
                 focus("#k-before", 0.05),
                 enter("#side-a", 0.7),
-                `      tl.fromTo(".dot.agent", { opacity: 0, scale: 0, y: -60 }, { opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "back.out(1.6)", stagger: { amount: 2 } }, 1.2);`,
+                `      tl.fromTo(".dot.agent", { opacity: 0, scale: 0, y: -60 }, { opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "back.out(1.6)", stagger: { amount: 2.2 } }, 1.5);`,
                 agentTotal.script,
-                enter("#side-b", 4),
+                enter("#side-b", 4.2),
                 move(
                     ".dot.pile",
                     { opacity: 0, scale: 0 },
                     { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)", stagger: 0.015 },
-                    5
+                    5.7
                 ),
                 pileTotal.script,
-                enter("#k-note", 5.6),
-                blurOut("#k-before", 6.35),
+                enter("#k-note", 6.4),
+                blurOut("#k-before", 7.4),
                 move(
                     "#k-after .w",
                     { opacity: 0, scale: 1.7, filter: "blur(10px)" },
@@ -347,7 +350,7 @@ export function cost({ start, duration }) {
                         stagger: 0.11,
                         ease: "expo.out"
                     },
-                    6.6
+                    7.65
                 ),
                 // the agent's dots drain away, and the few that are left become the line
                 `      tl.to(".dot.agent", { opacity: 0, y: 90, scale: 0.4, duration: 0.3, ease: "power2.in", stagger: { amount: 0.25, from: "end" } }, ${sec(LEAVE)});`,

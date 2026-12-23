@@ -12,6 +12,7 @@ import { basename, join } from "node:path";
 import { ask, bigger, compare, cost, pick, size } from "./app.mjs";
 import { brand, problem } from "./problem.mjs";
 import { map } from "./map.mjs";
+import { merge } from "./merge.mjs";
 import { close } from "./close.mjs";
 import { sec } from "./shared.mjs";
 
@@ -23,11 +24,10 @@ const OUT = join(CLIPS, "films", "youtube");
 const read = (name) => JSON.parse(readFileSync(join(CLIPS, name), "utf8"));
 const marks = { app: read("youtube-dark.marks.json"), map: read("youtube-map-dark.marks.json") };
 
-// The music's bars are 2.4 s. It lifts at 19.2 s, for the product, and goes quiet at 57.6 s. Of that
-// quiet part the film keeps four bars, so the music comes back at 67.2 s, with the map.
+// The music's bars are 2.4 s. It lifts at 19.2 s, for the product, goes quiet at 57.6 s, to explain,
+// and comes back at 76.8 s, with the diagram.
 const QUIET = 57.6;
-const RETURN = 67.2;
-const RETURN_IN_TRACK = 76.8;
+const RETURN = 76.8;
 const SCENES = [
     { id: "problem", start: 0, end: 19.2, make: problem },
     { id: "brand", start: 19.2, end: 24, make: brand },
@@ -36,11 +36,12 @@ const SCENES = [
     { id: "ask", start: 43.2, end: 46.8, make: ask },
     { id: "compare", start: 46.8, end: 52.8, make: compare },
     { id: "bigger", start: 52.8, end: QUIET, make: bigger },
-    { id: "cost", start: QUIET, end: RETURN, make: cost },
-    { id: "map", start: RETURN, end: 81.6, make: map },
-    { id: "close", start: 81.6, end: 91.2, make: close }
+    { id: "merge", start: QUIET, end: 64.8, make: merge },
+    { id: "cost", start: 64.8, end: RETURN, make: cost },
+    { id: "map", start: RETURN, end: 91.2, make: map },
+    { id: "close", start: 91.2, end: 103.2, make: close }
 ];
-const END = 91.2;
+const END = 103.2;
 
 /**
  * When each voice line starts, and how long it is (voice.py prints the lengths). The lines after
@@ -55,11 +56,14 @@ const VOICE = [
     { id: "v6", at: 24.4, length: 6.31 },
     { id: "v7", at: 33.9, length: 7.34 },
     { id: "v8", at: 43.4, length: 6.78 },
-    { id: "v9", at: 53, length: 2.77 },
-    { id: "v13", at: 57.9, length: 8.11 },
-    { id: "v10", at: 68.4, length: 3.93 },
-    { id: "v12", at: 72.8, length: 1.45 },
-    { id: "v11", at: 81.8, length: 5.18 }
+    { id: "v9", at: 53, length: 3.03 },
+    { id: "v14", at: 57.9, length: 6.53 },
+    { id: "v13", at: 65.1, length: 9.13 },
+    { id: "v10", at: 78, length: 3.93 },
+    { id: "v12", at: 82.4, length: 1.45 },
+    { id: "v15", at: 88, length: 1.32 },
+    { id: "v11", at: 91.5, length: 4.8 },
+    { id: "v16", at: 96.9, length: 4.78 }
 ];
 
 mkdirSync(join(OUT, "compositions"), { recursive: true });
@@ -92,9 +96,9 @@ function musicLane() {
     const FULL = 0.75;
     const LOW = 0.27;
     const points = [{ t: 0, v: 1 }];
-    // the track's own opening is quiet, so the lines there need only a small dip
+    // the track is quiet by itself in its opening and before the return: a small dip is enough
     for (const { at, length } of VOICE) {
-        const [full, low] = at < 19 ? [1, 0.7] : [FULL, LOW];
+        const [full, low] = at < 19 || (at > QUIET && at < RETURN) ? [1, 0.7] : [FULL, LOW];
         const last = points.at(-1);
         // lines closer together than the music takes to rise share one dip
         if (at - 0.3 <= last.t) points.pop();
@@ -102,26 +106,16 @@ function musicLane() {
         points.push({ t: at, v: low }, { t: sec(at + length), v: low });
         points.push({ t: sec(at + length + 0.5), v: full });
     }
-    points.push({ t: 89, v: FULL }, { t: END, v: 0 });
+    points.push({ t: 101, v: FULL }, { t: END, v: 0 });
     return points;
 }
-/** The lane for one clip of the music, whose times count from the clip's start. */
-const lane = (from, to) =>
-    JSON.stringify({
-        version: 1,
-        lanes: [
-            {
-                target: "volume",
-                points: musicLane()
-                    .filter((p) => p.t >= from && p.t <= to)
-                    .map((p) => ({ t: sec(p.t - from), v: p.v }))
-            }
-        ]
-    }).replaceAll('"', "&quot;");
+const lane = JSON.stringify({
+    version: 1,
+    lanes: [{ target: "volume", points: musicLane() }]
+}).replaceAll('"', "&quot;");
 
 const audio = [
-    `<audio id="music" src="assets/music.mp3" data-start="0" data-duration="${RETURN}" data-track-index="5" data-automation="${lane(0, RETURN)}"></audio>`,
-    `<audio id="music-2" src="assets/music.mp3" data-start="${RETURN}" data-duration="${sec(END - RETURN)}" data-media-start="${RETURN_IN_TRACK}" data-track-index="5" data-automation="${lane(RETURN, END)}"></audio>`,
+    `<audio id="music" src="assets/music.mp3" data-start="0" data-duration="${END}" data-track-index="5" data-automation="${lane}"></audio>`,
     ...VOICE.map(
         (v) =>
             `<audio id="${v.id}" src="assets/${v.id}.wav" data-start="${v.at}" data-duration="${v.length}" data-track-index="4" data-volume="1"></audio>`

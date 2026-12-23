@@ -1,4 +1,4 @@
-// The map part of the YouTube film: the page a model returned for the "Map the architecture"
+// The map part of the YouTube film: the page a model returned for the "Create an architecture diagram"
 // task, exactly as it came. See plans/7-youtube.md.
 
 import { existsSync } from "node:fs";
