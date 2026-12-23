@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New task preset, `architecture-map`: asks for one interactive HTML page that maps the codebase.
 - `--out` no longer piles its own file: a prompt written into the project was part of the next one.
 - `codepiler | head` ends quietly instead of failing when the reader stops early.
 - A regular expression that can match nothing, such as `a*`, no longer hangs on lines with emoji.
