@@ -2,14 +2,15 @@
 
 **Point:** choose the files, copy one prompt, and get back a map of the code you can click.
 **For:** developers who already use AI for coding and have never heard of CodePiler.
-**Where:** YouTube, not the README. 1920×1080, 30 fps, 82 s (2,460 frames).
+**Where:** YouTube, not the README. 1920×1080, 30 fps, 83 s (2,490 frames).
 **Sound:** music throughout, a voice at six moments, a few quiet clicks.
 **Project shown:** CodePiler's own source, without tests, frozen at one commit.
-**Files (to be made):** `youtube.mjs`, `films/youtube/`
+**Files:** [youtube.mjs](../youtube.mjs) and [youtube-map.mjs](../youtube-map.mjs) (the recordings),
+[films/youtube/](../films/youtube/) (the film)
 
 ## Decisions
 
-- **The voice speaks six times, about 30 of the 82 seconds.** It carries the problem, the
+- **The voice speaks six times, about 28 of the 83 seconds.** It carries the problem, the
   product, the number, the new task, the result and the link. On-screen text carries the rest,
   so the film also works muted.
 - **No AI chat on screen.** The clips never show someone else's product, and a chat needs a
@@ -60,9 +61,8 @@ than one new idea on screen at a time, whooshes or explosions.
 
 ## Sound
 
-- **Music:** "Our Story Begins", Kevin MacLeod (incompetech.com), CC BY 4.0: calm and clean. Use the
-  full track from its first bar. Its lift is expected near 0:43, where the map opens. Measure the
-  length and the lift first; if they don't fit, move scenes 4 to 7, not the map.
+- **Music:** "Blue Skies" by HoliznaCC0 (CC0): calm and clean. It is quiet for 11.7 s and lifts there,
+  where CodePiler first shows. A bar starts at 43.9 s, where the map opens.
 - **Voice:** one take per line, so a line can be replaced without touching the others. The voice
   is made after the recording, because V3 quotes its numbers.
 - **Levels:** the music drops to about a third under each line, starting 0.3 s before it and
@@ -128,7 +128,7 @@ Check stills while building; don't render the whole film to look at one scene.
 - `thumbnail.png`, 1280×720: a stack of files, an arrow, the real map, and "1 PROMPT". Readable at
   168 px wide.
 - `captions.srt`, from the voice's word times.
-- `description.md`: title, description, chapters and the music credit.
+- `description.md`: title, description and chapters.
 
 ## Quality list
 
@@ -140,7 +140,6 @@ Check stills while building; don't render the whole film to look at one scene.
 - [ ] No names, emails, keys or other companies' products are visible
 - [ ] The voice is clear over the music, on laptop speakers and with one earbud
 - [ ] The film makes sense muted, and with the picture hidden the voice still names the product
-- [ ] The music credit is in the description
 
 ## YouTube text
 
@@ -155,8 +154,6 @@ Check stills while building; don't render the whole film to look at one scene.
 > The prompt from the video: https://codepiler.in/prompts/architecture-map
 > Terminal: npx codepiler
 > Source: https://github.com/noobcodervp/codepiler
->
-> Music: "Our Story Begins" Kevin MacLeod (incompetech.com), licensed under CC BY 4.0
 
 **Chapters** (set again from the final cut):
 0:00 The problem · 0:12 One prompt · 0:34 Map the architecture · 1:04 Private, or in the terminal
@@ -165,3 +162,22 @@ Check stills while building; don't render the whole film to look at one scene.
 
 1. The site is deployed with the new preset; the prompt link in the description opens.
 2. The npm package is released with it, or scene 10 shows a command that fails for viewers.
+
+## Rebuild it
+
+1. Record the app and the map as the [guide](README.md) says: `npm run clips youtube youtube-map`.
+   The map needs the model's answer saved as `.clips/youtube/architecture.html`.
+2. Put these in `.clips/youtube/`: the voice lines (`voice/v1.norm.wav` to `v6.norm.wav`), stills of the
+   app and the map (`app-still.png`, `map-still.png`), the start of the prompt (`prompt-head.txt`) and
+   what the CLI printed (`term.err`). The cards also read the project's files, unpacked in
+   `.clips/fixtures/src-tree/`.
+3. `node scripts/clips/films/youtube/build.mjs <music file> <sound effects folder>` writes the film to
+   `.clips/films/youtube/`. Check and render it there with HyperFrames, as for the other films.
+
+## What the first runs showed
+
+- **Run 1 failed, and the preset was changed.** The model said it had saved a file, though it had no
+  way to, and gave no page. The preset now asks for the whole page in the answer. It also drew 29
+  arrows, so the preset now asks for about 15.
+- **Run 2 is the page in the film, unedited.** No errors, no network requests, and every path it names
+  exists, apart from one made-up example. The labels at the diagram's right edge are cut off.
