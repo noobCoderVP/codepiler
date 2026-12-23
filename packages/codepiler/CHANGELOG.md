@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-23)
 
 - New task preset, `architecture-diagram`: asks for an interactive architecture diagram of the codebase, as one HTML page.
 - `--out` no longer piles its own file: a prompt written into the project was part of the next one.
