@@ -18,7 +18,7 @@ export function map({ marks: { map: m }, duration }) {
     const strip = captions(
         "m",
         [
-            { at: 0.5, text: "Your whole codebase, **on one page**" },
+            { at: 0.5, text: "Drawn by your AI, **from that one file**" },
             { at: at(m.click1, 0) - 0.1, text: "Click a part. **See what it touches.**" },
             { at: at(m.click2, 1) - 0.1, text: "Follow a flow, **step by step**" },
             { at: at(m.click3, 2) - 0.1, text: "Know **what to read first**" }

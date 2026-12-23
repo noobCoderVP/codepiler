@@ -19,11 +19,14 @@ LINES = {
     "v6": "Sort your project by size, and look at this. One file is fifteen percent of everything. One click... gone.",
     "v7": "Now pick the file your question is about. Add what it imports, and what uses it. Five files, instead of a hundred and sixty nine.",
     "v8": "Type your question, copy, and paste it into any AI. We tested it. Same answer... with six times fewer tokens.",
-    "v9": "Now, ask for something bigger. Map the architecture.",
-    "v13": "For that map, an agent read three and a half million tokens. Code Piler? Just over three hundred thousand. Almost eleven times fewer.",
+    "v9": "Now, ask for something bigger. An architecture diagram.",
+    "v14": "Code Piler merges your whole codebase into one file. Your AI reads that file, and draws the diagram.",
+    "v13": "On its own, the AI agent read three and a half million tokens. With Code Piler's file? Just over three hundred thousand. Almost eleven times fewer.",
     "v10": "Your whole codebase, on one page. Click a part, and see what it touches.",
     "v12": "Follow a flow, step by step.",
-    "v11": "It's free. It's open source. And it never uploads your code. Try it, at code piler dot in.",
+    "v15": "And know what to read first.",
+    "v11": "It's free, and open source. It runs in your browser, so it never uploads your code.",
+    "v16": "Try it, at code piler dot in. Or from your terminal, with N P X code piler.",
 }
 
 model, voices, out = sys.argv[1:4]

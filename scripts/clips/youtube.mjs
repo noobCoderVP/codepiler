@@ -1,5 +1,5 @@
 // The app part of the YouTube film: drop the file that costs the most, narrow the project to one
-// file and the files around it, ask a question, then ask for a map of everything. See plans/7-youtube.md.
+// file and the files around it, ask a question, then ask for an architecture diagram. See plans/7-youtube.md.
 
 import {
     boxAround,
@@ -17,7 +17,7 @@ import {
 import { sleep } from "./lib/cursor.mjs";
 import { codepilerSourceZip } from "./lib/fixtures.mjs";
 
-const TASK = "Map the architecture";
+const TASK = "Create an architecture diagram";
 const HEAVIEST = "src/lib/prompt-presets.ts";
 // the question the measured answers in the film were given
 const QUESTION =
