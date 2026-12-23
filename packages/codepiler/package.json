@@ -1,7 +1,7 @@
 {
     "name": "codepiler",
     "version": "0.2.0",
-    "description": "Turn the files of a project into one prompt for an AI model, from the terminal or from code.",
+    "description": "Merge the code that matters into one prompt for ChatGPT, Claude or any AI. Counts tokens, skips secrets and never uploads your code.",
     "license": "MIT",
     "type": "module",
     "homepage": "https://codepiler.in/docs/cli",
@@ -11,16 +11,24 @@
         "directory": "packages/codepiler"
     },
     "bugs": {
-        "url": "https://github.com/noobcodervp/codepiler/issues"
+        "url": "https://github.com/noobCoderVP/codepiler/issues"
     },
     "keywords": [
+        "ai",
         "llm",
         "prompt",
-        "ai",
-        "code",
-        "context",
-        "cli",
-        "tokens"
+        "chatgpt",
+        "claude",
+        "gemini",
+        "code-to-prompt",
+        "codebase",
+        "repo-to-text",
+        "context-engineering",
+        "ai-agents",
+        "architecture-diagram",
+        "code-review",
+        "tokens",
+        "cli"
     ],
     "engines": {
         "node": ">=22"
