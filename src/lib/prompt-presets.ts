@@ -1347,11 +1347,11 @@ Produce the following artifacts:
 Show the documentation as complete, copy-paste-ready code comments and markdown sections. Write for a competent engineer who is not familiar with this specific codebase.`
     },
     {
-        label: "Map the architecture",
-        slug: "architecture-map",
+        label: "Create an architecture diagram",
+        slug: "architecture-diagram",
         description:
             "A prompt that turns your code into one interactive HTML page: a clickable architecture diagram, the main flows step by step, and where to start reading.",
-        prompt: `Map the architecture of this codebase as a single, self-contained HTML page that I can open in a browser to understand the code visually. The reader is a competent engineer who has never seen this project.
+        prompt: `Create an architecture diagram of this codebase as a single, self-contained HTML page that I can open in a browser to understand the code visually. The reader is a competent engineer who has never seen this project.
 
 Read all the code provided before you start. Work out the structure from what the code does (imports, calls, routes, events, stored data), not from folder names alone.
 

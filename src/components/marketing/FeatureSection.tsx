@@ -19,7 +19,7 @@ const features = [
     {
         title: "Question and task presets",
         description:
-            "19 task presets (map the architecture, find bugs, write tests, security review, refactor…) and 12 language-specific system prompts. Use them as-is or edit them.",
+            "19 task presets (create an architecture diagram, find bugs, write tests, security review, refactor…) and 12 language-specific system prompts. Use them as-is or edit them.",
         icon: MessageSquarePlus
     },
     {
