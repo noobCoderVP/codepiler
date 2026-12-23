@@ -56,3 +56,22 @@ export async function leakyZip() {
     writeFileSync(path, await zip.generateAsync({ type: "nodebuffer" }));
     return path;
 }
+
+/** All of the app's source without tests, as it was when the architecture preset was added. */
+export function codepilerSourceZip() {
+    mkdirSync(DIR, { recursive: true });
+    const path = resolve(DIR, "codepiler-src.zip");
+    execFileSync("git", [
+        "archive",
+        "--format=zip",
+        "--prefix=codepiler/",
+        `--output=${path}`,
+        "ae04e86",
+        "--",
+        "src",
+        "package.json",
+        ":(exclude)*.test.ts",
+        ":(exclude)*.test.tsx"
+    ]);
+    return path;
+}
