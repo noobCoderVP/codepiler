@@ -1369,7 +1369,7 @@ WHAT THE PAGE CONTAINS
 
 2. ARCHITECTURE DIAGRAM
    - Group the code into 5-12 components by responsibility, arranged in layers from entry points to storage and external services
-   - Draw an arrow for each important dependency, labelled with what passes along it (a call, a request, an event, data)
+   - Draw an arrow for each important dependency, labelled with what passes along it (a call, a request, an event, data). Keep to about 15 arrows, and list the smaller dependencies in the panels instead
    - Clicking a component highlights its connections and opens a panel with: its purpose, its key files, its main exports, what it depends on and what depends on it
 
 3. MAIN FLOWS
@@ -1398,7 +1398,7 @@ HOW TO BUILD THE PAGE
 
 Before you answer, check that every file path on the page exists in the code provided, that every arrow connects two components that exist, and that the page's JavaScript has no errors.
 
-Return only the complete HTML document, from <!DOCTYPE html> to </html>, with nothing cut short and no placeholders. If you can create files, save it as architecture.html.`
+Return only the complete HTML document, from <!DOCTYPE html> to </html>, with nothing cut short and no placeholders. Write the page out in full in your answer itself, so I can copy it into a file: do not describe it, and do not say you saved it somewhere.`
     },
     {
         label: "Find and fix bugs",
