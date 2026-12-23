@@ -1,5 +1,5 @@
-// The app part of the YouTube film: see the cost of everything, narrow it to one file and its
-// imports, then ask for a map of the whole project. See plans/7-youtube.md.
+// The app part of the YouTube film: drop the file that costs the most, narrow the project to one
+// file and the files around it, ask a question, then ask for a map of everything. See plans/7-youtube.md.
 
 import {
     boxAround,
@@ -18,6 +18,10 @@ import { sleep } from "./lib/cursor.mjs";
 import { codepilerSourceZip } from "./lib/fixtures.mjs";
 
 const TASK = "Map the architecture";
+const HEAVIEST = "src/lib/prompt-presets.ts";
+// the question the measured answers in the film were given
+const QUESTION =
+    "Importing a project from a GitHub link fails. What can make it fail, and what does the user see in each case?";
 
 export const prepare = codepilerSourceZip;
 
@@ -46,11 +50,28 @@ export default async function youtube(page, recordedHand, mark, zip) {
         files: allFiles,
         tokens: allTokens
     });
-    await hand.moveTo(330, 560);
-    await sleep(1800);
+    await sleep(400);
+
+    await mark("bysize");
+    await hand.click(await buttonByText(page, "By size"), "By size");
+    await page.waitForSelector(`button[title^="Open ${HEAVIEST} ("]`);
+    await mark("sorted");
+    await hand.moveTo(330, 470);
+    await sleep(2800);
+    await mark("drop", await boxAround(await fileButton(page, HEAVIEST)));
+    await hand.click(await checkboxFor(page, HEAVIEST), "the heaviest file's checkbox");
+    await expectSelected(page, allFiles - 1);
+    // the count keeps the old total until the worker has the new one
+    await sleep(600);
+    const lighter = await promptTokens(page);
+    if (lighter >= allTokens) throw new Error("Dropping the heaviest file saved nothing");
+    await mark("dropped", undefined, { files: allFiles - 1, tokens: lighter });
+    await hand.moveTo(330, 470);
+    await sleep(2400);
 
     await mark("clear");
     await hand.click(await buttonByText(page, "Clear"), "Clear");
+    await hand.click(await buttonByText(page, "Tree"), "Tree");
     await sleep(300);
     await mark("search");
     await hand.click(await page.$('input[placeholder="Search files or folders"]'), "the search");
@@ -70,13 +91,44 @@ export default async function youtube(page, recordedHand, mark, zip) {
     await mark("add", await boxAround(await page.$('[role="menu"]')));
     await hand.click(await menuItem(page, "Add its imports"), "Add its imports");
     await sleep(500);
+    await expectSelected(page, 4);
+    await mark("imported");
+    await hand.click(await fileButton(page, "read-github.ts"), "read-github.ts", {
+        button: "right"
+    });
+    await page.waitForSelector('[role="menu"]');
+    await sleep(500);
+    await mark("users");
+    await hand.click(await menuItem(page, "Add files that use it"), "Add files that use it");
+    await sleep(500);
     const fewTokens = await promptTokens(page);
     const fewFiles = await selectedCount(page);
-    if (fewFiles < 3) throw new Error(`Only ${fewFiles} files after adding imports`);
+    // the measured answers in the film came from exactly these five files
+    if (fewFiles !== 5) throw new Error(`Expected 5 files, found ${fewFiles}`);
     await mark("added", undefined, { files: fewFiles, tokens: fewTokens });
     await hand.click(await page.$('[aria-label="Clear search"]'), "Clear search");
     await hand.moveTo(330, 560);
+    await sleep(1800);
+
+    await mark("ask");
+    await hand.click(
+        await page.$('textarea[placeholder^="What do you want to ask"]'),
+        "the question"
+    );
+    await hand.type(QUESTION);
+    await sleep(500);
+    await mark("send");
+    await hand.click(await buttonByText(page, "Copy prompt"), "Copy prompt");
+    await waitForText(page, "Copied");
+    // focus back in the question, for clearing it below
+    await page.focus('textarea[placeholder^="What do you want to ask"]');
+    await mark("sent");
     await sleep(2200);
+    // the task that comes next takes the question's place; the film cuts this part
+    await page.keyboard.down("Control");
+    await page.keyboard.press("a");
+    await page.keyboard.up("Control");
+    await page.keyboard.press("Backspace");
 
     await mark("whole");
     await hand.click(await buttonByText(page, "Select all"), "Select all");
