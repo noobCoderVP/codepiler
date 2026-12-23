@@ -50,12 +50,14 @@ export function parseGitHubUrl(input: string): GitHubLocation | null {
         );
 
     if (!match) return null;
-    return {
-        owner: match[1],
-        repo: match[2],
-        ref: match[4] ? decodePath(match[4]) : null,
-        file: match[3] === "blob"
-    };
+    const [, owner, repo, kind, rest] = match;
+    const ref = rest ? decodePath(rest) : null;
+    // fetch resolves "." and ".." in a URL, which would send the request, and the token with
+    // it, to another GitHub address than the repository's
+    if ([owner, repo, ...(ref?.split("/") ?? [])].some((part) => part === "." || part === "..")) {
+        return null;
+    }
+    return { owner, repo, ref, file: kind === "blob" };
 }
 
 /** A path copied from the address bar, where "my folder" is "my%20folder". */
@@ -76,7 +78,12 @@ export function isGitHubLink(text: string) {
     return /github\.com\//i.test(text) && parseGitHubUrl(text) !== null;
 }
 
-const encodePath = (path: string) => path.split("/").map(encodeURIComponent).join("/");
+// encodeURIComponent is called directly, not passed to map, so that CodeQL sees the encoding
+const encodePath = (path: string) =>
+    path
+        .split("/")
+        .map((part) => encodeURIComponent(part))
+        .join("/");
 
 async function getJson(url: string, signal?: AbortSignal, token?: string) {
     let response: Response;
@@ -115,7 +122,7 @@ async function getJson(url: string, signal?: AbortSignal, token?: string) {
 async function fetchTree(location: GitHubLocation, signal?: AbortSignal, token?: string) {
     const { owner, repo } = location;
     const treeUrl = (ref: string) =>
-        `https://api.github.com/repos/${owner}/${repo}/git/trees/${encodePath(ref)}?recursive=1`;
+        `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${encodePath(ref)}?recursive=1`;
 
     if (!location.ref) {
         return {
@@ -194,7 +201,7 @@ export async function readGitHubRepo(
         CONCURRENCY,
         async (entry): Promise<RepoFile | null> => {
             const bytes = await download(
-                `https://raw.githubusercontent.com/${owner}/${repo}/${encodePath(ref)}/${encodePath(entry.path)}`,
+                `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodePath(ref)}/${encodePath(entry.path)}`,
                 signal
             );
 
