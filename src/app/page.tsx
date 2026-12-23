@@ -38,7 +38,7 @@ const structuredData = {
                 "Skips dependencies, build output, binaries, lockfiles, secrets and .gitignore matches",
                 "Token count on every file and folder",
                 "Tree view and By size view with search, type and token filters",
-                "System prompt and task presets for 12 languages and 18 tasks",
+                "System prompt and task presets for 12 languages and 19 tasks",
                 "Model context window budget",
                 "Export as Text, Markdown, XML or JSON",
                 "Saved sessions",

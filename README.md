@@ -112,7 +112,7 @@ See the [package README](packages/codepiler/README.md) for every option, or the 
     - Kotlin / Android
     - React / Next.js
     - General / Polyglot
-- **Task presets** — 18 detailed task templates covering common AI-assisted development workflows:
+- **Task presets** — 19 detailed task templates covering common AI-assisted development workflows:
     - Modularize the codebase
     - Apply OOP principles
     - Write unit tests
@@ -121,6 +121,7 @@ See the [package README](packages/codepiler/README.md) for every option, or the 
     - Refactor for readability
     - Add TypeScript types
     - Document the code
+    - Map the architecture (as one interactive HTML page)
     - Find and fix bugs
     - Convert to functional style
     - Optimize for scalability
@@ -172,7 +173,7 @@ See the [package README](packages/codepiler/README.md) for every option, or the 
 | **Debugging**      | Isolate the failing module and its dependencies; apply Find and fix bugs task preset                              |
 | **Refactoring**    | Pick the feature folder; apply Modularize, OOP, or Refactor for readability task with matching language preset    |
 | **Writing tests**  | Select the module under test; apply Write unit tests task for table-driven tests, mocks, and edge cases           |
-| **Onboarding**     | Gather entrypoints, schema, and config; export a full architecture overview prompt for a new team member          |
+| **Onboarding**     | Select the source folders; apply the Map the architecture task to get an interactive HTML page of the codebase    |
 | **Cost reduction** | Send the 20 files that matter instead of the whole repo; see the token total before you paste                     |
 | **AI agent prep**  | Pre-package structured context so agents like Cursor skip repeated `read_file` calls and start useful immediately |
 | **RAG pipeline**   | Export structured JSON or XML snapshots of selected repository slices for embedding and semantic search           |

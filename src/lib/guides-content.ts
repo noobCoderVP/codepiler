@@ -337,7 +337,7 @@ export const guides: Guide[] = [
         title: "How to Understand an Unfamiliar Codebase With AI",
         description:
             "Joining a project or reading open-source code? Use AI to get an architecture overview first, then go deeper one area at a time with focused selections.",
-        prompts: ["document-the-code", "general"],
+        prompts: ["architecture-map", "document-the-code", "general"],
         sections: [
             {
                 id: "start-wide",
@@ -358,6 +358,14 @@ export const guides: Guide[] = [
                 body: [
                     "Ask the model to explain the overall architecture, how a typical request or user action flows through the system, and which files you should read first for the area you need to work on. The Document the code task preset produces a structured overview of modules, data flow and key exports if you want something more thorough.",
                     "CodePiler's starting selection after import, which prefers the README, source folders and config files, is a reasonable first prompt for this question on its own."
+                ]
+            },
+            {
+                id: "architecture-page",
+                heading: "Turn the code into a visual map",
+                body: [
+                    "To see the structure instead of reading about it, select the source folders and pick the Map the architecture task preset. It asks the model for one HTML page with a clickable diagram, the main flows step by step and the files to read first. Save the answer as architecture.html and open it in your browser.",
+                    "This works best when the source fits in the model's context window, so leave out tests, generated files and assets first, and check the token total before you copy."
                 ]
             },
             {
@@ -411,7 +419,7 @@ export const guides: Guide[] = [
                 id: "codepiler",
                 heading: "CodePiler",
                 body: [
-                    "CodePiler is a browser app and a command-line tool built around choosing files. You see the project as a tree with a token count on every file, tick what your question needs, and can add the files a file imports with one click. It has 18 task prompts and 12 system prompts built in, and exports text, Markdown, XML or JSON.",
+                    "CodePiler is a browser app and a command-line tool built around choosing files. You see the project as a tree with a token count on every file, tick what your question needs, and can add the files a file imports with one click. It has 19 task prompts and 12 system prompts built in, and exports text, Markdown, XML or JSON.",
                     "The app reads your folder or ZIP in the browser, with no server behind it. It can't import private GitHub repositories by link, so clone those first. It has no code compression, no MCP server and no browser extension."
                 ],
                 code: [{ language: "bash", text: "npx codepiler src -t code-review > prompt.md" }]
