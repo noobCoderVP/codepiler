@@ -337,7 +337,7 @@ export const guides: Guide[] = [
         title: "How to Understand an Unfamiliar Codebase With AI",
         description:
             "Joining a project or reading open-source code? Use AI to get an architecture overview first, then go deeper one area at a time with focused selections.",
-        prompts: ["architecture-map", "document-the-code", "general"],
+        prompts: ["architecture-diagram", "document-the-code", "general"],
         sections: [
             {
                 id: "start-wide",
@@ -362,9 +362,9 @@ export const guides: Guide[] = [
             },
             {
                 id: "architecture-page",
-                heading: "Turn the code into a visual map",
+                heading: "Turn the code into an architecture diagram",
                 body: [
-                    "To see the structure instead of reading about it, select the source folders and pick the Map the architecture task preset. It asks the model for one HTML page with a clickable diagram, the main flows step by step and the files to read first. Save the answer as architecture.html and open it in your browser.",
+                    "To see the structure instead of reading about it, select the source folders and pick the Create an architecture diagram task preset. It asks the model for one HTML page with a clickable diagram, the main flows step by step and the files to read first. Save the answer as architecture.html and open it in your browser.",
                     "This works best when the source fits in the model's context window, so leave out tests, generated files and assets first, and check the token total before you copy."
                 ]
             },

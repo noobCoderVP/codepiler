@@ -178,7 +178,7 @@ System prompts (`-s`): `javascript-typescript`, `python`, `java-spring`, `go`, `
 
 Tasks (`-t`): `modularize-codebase`, `apply-oop-principles`, `write-unit-tests`,
 `performance-audit`, `security-review`, `refactor-for-readability`, `add-typescript-types`,
-`document-the-code`, `architecture-map`, `find-and-fix-bugs`, `convert-to-functional-style`,
+`document-the-code`, `architecture-diagram`, `find-and-fix-bugs`, `convert-to-functional-style`,
 `optimize-for-scalability`, `add-logging-observability`, `accessibility-audit`,
 `dependency-audit`, `eliminate-dead-code`, `generate-api-documentation`, `i18n-audit`,
 `code-review`.
