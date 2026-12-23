@@ -39,6 +39,15 @@ describe("parseGitHubUrl", () => {
         expect(parseGitHubUrl("https://github.com/a/b/pulls")).toBeNull();
     });
 
+    it("rejects '.' and '..', which would lead the request away from the repository", () => {
+        expect(parseGitHubUrl("../..")).toBeNull();
+        expect(parseGitHubUrl("a/..")).toBeNull();
+        expect(parseGitHubUrl("./b")).toBeNull();
+        expect(parseGitHubUrl("https://github.com/a/b/tree/../../../../user")).toBeNull();
+        expect(parseGitHubUrl("https://github.com/a/b/tree/main/%2e%2e/x")).toBeNull();
+        expect(parseGitHubUrl("https://github.com/a/.github/tree/v1..x")?.ref).toBe("v1..x");
+    });
+
     it("rejects text of more than one line, even when a line holds a link", () => {
         expect(parseGitHubUrl("github.com/a/b#x\nmore text")).toBeNull();
         expect(parseGitHubUrl("notes\ngithub.com/a/b")).toBeNull();
