@@ -364,11 +364,11 @@ Text with [links to other pages](/docs/viewer), `inline code` and lists.
 - **Only wiring and Node code lives in the package**: reading folders from disk, options, the CLI. Logic both need goes in `src/lib`, without React, stores or browser-only APIs.
 - **`codepiler/core` must run in browsers too**, so `src/core.ts` and what it imports never touch `node:*` modules. The end-to-end test checks the built file.
 - **What it exports is public API.** Anything exported from `src/index.ts` or `src/core.ts` is a promise to users: changing or removing it needs a version bump and a CHANGELOG entry.
-- **Tests**: `npm test` runs them with the app's; `npm run test:package` runs only the package's. After `npm run build:package`, `node packages/codepiler/scripts/smoke.mjs` packs the tarball, installs it in an empty project and runs it, as CI does on Windows, macOS and Linux.
+- **Tests**: `npm test` runs them with the app's; `npm run test:package` runs only the package's. After `npm run build:package`, `node packages/codepiler/scripts/smoke.mjs` packs the tarball, installs it in an empty project and runs it, as CI does on Windows and Linux. The `macOS` workflow does the same on a Mac, every week and when started by hand.
 
 ### Releasing
 
-1. Set `version` in `packages/codepiler/package.json` and rename `## Unreleased` in its `CHANGELOG.md` to `## X.Y.Z (YYYY-MM-DD)`. Merge that once CI is green.
+1. Set `version` in `packages/codepiler/package.json` and rename `## Unreleased` in its `CHANGELOG.md` to `## X.Y.Z (YYYY-MM-DD)`. Merge that once CI is green, then run the `macOS` workflow from the Actions tab.
 2. Tag the merge commit `codepiler-vX.Y.Z` and push the tag.
 3. The `Release package` workflow checks the tag matches the version, runs every check and the smoke test, waits for approval in the `npm` environment, publishes with provenance (npm trusted publishing, no token) and creates the GitHub release from the CHANGELOG.
 
