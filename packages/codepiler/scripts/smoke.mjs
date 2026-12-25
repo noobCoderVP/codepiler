@@ -62,7 +62,8 @@ function check(condition, message) {
 const work = mkdtempSync(join(tmpdir(), "codepiler-smoke-"));
 try {
     // 1. what would be published
-    const [packed] = JSON.parse(sh("npm", ["pack", "--dry-run", "--json"], PACKAGE));
+    // npm 12 lists the packages in an object, by name; older versions in an array
+    const [packed] = Object.values(JSON.parse(sh("npm", ["pack", "--dry-run", "--json"], PACKAGE)));
     const files = packed.files.map((f) => f.path);
     const stray = files.filter((path) => !ALLOWED.some((pattern) => pattern.test(path)));
     check(

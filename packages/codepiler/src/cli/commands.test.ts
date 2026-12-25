@@ -69,7 +69,7 @@ describe("codepiler presets", () => {
 
     it("prints JSON", async () => {
         const list = JSON.parse((await cli(["presets", "--json"])).stdout);
-        expect(list).toHaveLength(30);
+        expect(list).toHaveLength(31);
         expect(list[0]).toEqual(
             expect.objectContaining({ kind: "system", slug: "javascript-typescript" })
         );

@@ -8,7 +8,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
     title: "Free AI Coding Prompts for Code Review, Bugs and Tests",
     description:
-        "Free, detailed prompts for ChatGPT, Claude and Gemini: 18 coding task prompts such as code review, security review and unit tests, and 12 language-specific system prompts.",
+        "Free, detailed prompts for ChatGPT, Claude and Gemini: 19 coding task prompts such as code review, security review and unit tests, and 12 language-specific system prompts.",
     path: "/prompts"
 });
 

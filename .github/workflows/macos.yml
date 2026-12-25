@@ -1,0 +1,33 @@
+name: macOS
+
+# Kept out of CI: GitHub often has no free macOS runner and cancels the job after about 15
+# minutes, which failed CI without running a single test. Start it by hand before a release.
+
+on:
+    workflow_dispatch:
+    schedule:
+        - cron: "0 6 * * 1"
+
+permissions:
+    contents: read
+
+jobs:
+    package:
+        strategy:
+            fail-fast: false
+            matrix:
+                node: [22, 24]
+        runs-on: macos-latest
+
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: ${{ matrix.node }}
+                  cache: npm
+
+            - run: npm ci
+            - run: npm run build:package
+            - run: npm run test:package
+            - run: node packages/codepiler/scripts/smoke.mjs

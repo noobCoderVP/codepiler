@@ -39,6 +39,15 @@ describe("parseGitHubUrl", () => {
         expect(parseGitHubUrl("https://github.com/a/b/pulls")).toBeNull();
     });
 
+    it("rejects '.' and '..', which would lead the request away from the repository", () => {
+        expect(parseGitHubUrl("../..")).toBeNull();
+        expect(parseGitHubUrl("a/..")).toBeNull();
+        expect(parseGitHubUrl("./b")).toBeNull();
+        expect(parseGitHubUrl("https://github.com/a/b/tree/../../../../user")).toBeNull();
+        expect(parseGitHubUrl("https://github.com/a/b/tree/main/%2e%2e/x")).toBeNull();
+        expect(parseGitHubUrl("https://github.com/a/.github/tree/v1..x")?.ref).toBe("v1..x");
+    });
+
     it("rejects text of more than one line, even when a line holds a link", () => {
         expect(parseGitHubUrl("github.com/a/b#x\nmore text")).toBeNull();
         expect(parseGitHubUrl("notes\ngithub.com/a/b")).toBeNull();
@@ -161,5 +170,31 @@ describe("readGitHubRepo", () => {
         fetchMock.mockClear();
         await readGitHubRepo("o/r");
         expect(authOf(0)).toBeNull();
+    });
+});
+
+describe("links and downloads that need care", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("decodes a path copied from the address bar", () => {
+        expect(parseGitHubUrl("https://github.com/a/b/tree/main/my%20docs")?.ref).toBe(
+            "main/my docs"
+        );
+        expect(parseGitHubUrl("https://github.com/a/b/tree/main/100%")?.ref).toBe("main/100%");
+    });
+
+    it("tries a file again when its download is cut off halfway", async () => {
+        let downloads = 0;
+        vi.stubGlobal("fetch", async (url: string) => {
+            if (url.startsWith("https://api.github.com/")) {
+                return Response.json({ tree: [{ path: "a.ts", type: "blob", size: 1 }] });
+            }
+            downloads += 1;
+            const cutOff = { ok: true, arrayBuffer: () => Promise.reject(new TypeError("lost")) };
+            return downloads === 1 ? cutOff : new Response("a");
+        });
+        const { files, warning } = await readGitHubRepo("a/b");
+        expect(files.map((f) => f.content)).toEqual(["a"]);
+        expect(warning).toBeUndefined();
     });
 });

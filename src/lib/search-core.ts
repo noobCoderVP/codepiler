@@ -77,8 +77,9 @@ export function searchText(content: string, matcher: RegExp, limit = MAX_PER_FIL
         let match: RegExpExecArray | null;
         while ((match = matcher.exec(line))) {
             if (match[0].length === 0) {
-                // an empty match, as from "a*", would otherwise find the same place forever
-                matcher.lastIndex++;
+                // an empty match, as from "a*", would otherwise find the same place forever;
+                // so would a step into the middle of an emoji, which "u" expressions undo
+                matcher.lastIndex += (line.codePointAt(matcher.lastIndex) ?? 0) > 0xffff ? 2 : 1;
                 continue;
             }
             count++;

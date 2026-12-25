@@ -27,10 +27,12 @@ import * as imports from "./imports.mjs";
 import * as presets from "./presets.mjs";
 import * as secrets from "./secrets.mjs";
 import * as trim from "./trim.mjs";
+import * as youtube from "./youtube.mjs";
+import * as youtubeMap from "./youtube-map.mjs";
 
 // A clip's default export runs its steps; `prepare`, if it has one, runs before recording and
 // returns the project to open.
-const CLIPS = { hero, trim, imports, presets, secrets };
+const CLIPS = { hero, trim, imports, presets, secrets, youtube, "youtube-map": youtubeMap };
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const THEME = process.env.THEME ?? "light";

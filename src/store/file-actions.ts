@@ -60,6 +60,8 @@ export function renameFile(from: string, to: string) {
     useRepoStore.getState().renameFile(from, to);
     // the old file's model goes once no tab shows it; undo history doesn't carry over
     renameFileTabs(from, to);
+    // a count still running for the old path is dropped when it arrives
+    countTokens([to]);
 
     const selection = useSelectionStore.getState();
     if (selection.selected.has(from)) {

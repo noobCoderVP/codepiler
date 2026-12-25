@@ -144,6 +144,8 @@ export default function SearchPanel({
                         ];
                         if (!flag) return;
                         event.preventDefault();
+                        // Alt+W would also reach the page's shortcuts and close the open tab
+                        event.stopPropagation();
                         toggleFlag(flag);
                     }}
                     placeholder="Search in all files"

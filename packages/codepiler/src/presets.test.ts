@@ -10,9 +10,9 @@ describe("presets", () => {
         expect(getPreset("nope")).toBeNull();
     });
 
-    it("has the app's 12 system and 18 task presets", () => {
+    it("has the app's 12 system and 19 task presets", () => {
         expect(SYSTEM_PRESETS).toHaveLength(12);
-        expect(TASK_PRESETS).toHaveLength(18);
+        expect(TASK_PRESETS).toHaveLength(19);
     });
 
     it("suggests the closest slug for a typo, and nothing for a different word", () => {

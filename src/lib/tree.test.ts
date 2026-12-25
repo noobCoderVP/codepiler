@@ -74,3 +74,10 @@ describe("getInitialSelection", () => {
         expect(selected).toEqual(["repo/src/a.ts", "repo/src/c.ts"]);
     });
 });
+
+describe("buildRepoTree with unusual names", () => {
+    it("accepts folders named like an object's own properties", () => {
+        const [root] = buildRepoTree(["repo/constructor/a.ts", "repo/__proto__/b.ts"]);
+        expect(root.filePaths.sort()).toEqual(["repo/__proto__/b.ts", "repo/constructor/a.ts"]);
+    });
+});

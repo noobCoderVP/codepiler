@@ -13,6 +13,8 @@ A HyperFrames film then adds the zooms and the captions.
 | 5   | [Secrets](5-secrets.md)   | Secret files skipped, a key in code flagged | Privacy and Performance               | `secrets.gif`  |
 | 6   | [Terminal](6-terminal.md) | The same prompts from the npm package       | Use it from the terminal or from code | `terminal.gif` |
 
+The [YouTube film](7-youtube.md) is planned separately: it is dark, longer, has sound and is not in the README.
+
 The GIFs the README shows are in `.github/media/`. Everything else the scripts write goes to
 `.clips/`, which git ignores.
 

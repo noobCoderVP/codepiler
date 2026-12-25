@@ -4,6 +4,7 @@ import Footer from "@/components/layout/Footer";
 import HeroSection from "@/components/marketing/HeroSection";
 import WorkflowSection from "@/components/marketing/WorkflowSection";
 import FeatureSection from "@/components/marketing/FeatureSection";
+import TerminalSection from "@/components/marketing/TerminalSection";
 import FAQSection, { faqs } from "@/components/marketing/FAQSection";
 import CTASection from "@/components/marketing/CTASection";
 import JsonLd from "@/components/content/JsonLd";
@@ -18,7 +19,8 @@ export const metadata: Metadata = {
     title: { absolute: title }
 };
 
-// kept in sync with the visible page: features from FeatureSection, questions from FAQSection
+// kept in sync with the visible page: features from FeatureSection and TerminalSection,
+// questions from FAQSection
 const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
@@ -36,10 +38,11 @@ const structuredData = {
                 "Skips dependencies, build output, binaries, lockfiles, secrets and .gitignore matches",
                 "Token count on every file and folder",
                 "Tree view and By size view with search, type and token filters",
-                "System prompt and task presets for 12 languages and 18 tasks",
+                "System prompt and task presets for 12 languages and 19 tasks",
                 "Model context window budget",
                 "Export as Text, Markdown, XML or JSON",
                 "Saved sessions",
+                "The same prompts from the terminal with npx codepiler",
                 "No upload: files never leave the browser"
             ],
             offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
@@ -68,6 +71,7 @@ export default function LandingPage() {
                 <HeroSection />
                 <WorkflowSection />
                 <FeatureSection />
+                <TerminalSection />
                 <FAQSection />
                 <CTASection />
             </main>

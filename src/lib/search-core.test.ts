@@ -97,3 +97,10 @@ describe("searchFiles", () => {
         expect(result.total).toBe(files.length * (MAX_PER_FILE + 10));
     });
 });
+
+describe("searchText with empty matches", () => {
+    it("gets past emoji, which take two characters", () => {
+        const matcher = buildMatcher(options("a*", { regex: true })) as RegExp;
+        expect(searchText("😀aa😀", matcher).matches).toMatchObject([{ column: 3, length: 2 }]);
+    });
+});

@@ -1,33 +1,91 @@
 # codepiler
 
-Turn the files of a project into one prompt for an AI model, from the terminal or from code.
+**Give your AI the right code in one go.** codepiler merges the files that matter into one prompt, ready to paste into ChatGPT, Claude, Gemini or any other AI.
 
-**[Website](https://codepiler.in) · [Docs](https://codepiler.in/docs/cli) · [GitHub](https://github.com/noobcodervp/codepiler)**
+Free and open source. Runs on your computer. Never uploads your code.
 
-## Quick start
+**[Use it in your browser](https://codepiler.in/app) · [Docs](https://codepiler.in/docs/cli) · [GitHub](https://github.com/noobCoderVP/codepiler)**
 
-No install needed:
+## Try it now
+
+Open a terminal in your project and run this. There is nothing to install:
 
 ```bash
-npx codepiler src -t code-review > prompt.md
+npx codepiler . --copy -t "Explain how this project works"
 ```
 
-That reads every text file in `src`, skips dependencies, build output, binaries and secret files,
-follows your `.gitignore`, adds the code review task, and writes one prompt you can paste into
-ChatGPT, Claude, Gemini or any other model.
+Your code and your question are now on the clipboard. Paste them into your AI. Big project? Replace the `.` with one folder, such as `src`.
 
-[![Listing a project's files with their tokens in a terminal, then writing a prompt to a file with one command](https://raw.githubusercontent.com/noobcodervp/codepiler/master/.github/media/terminal.gif)](https://codepiler.in/docs/cli)
+[![Listing a project's files with their tokens in a terminal, then writing a prompt to a file with one command](https://raw.githubusercontent.com/noobCoderVP/codepiler/master/.github/media/terminal.gif)](https://codepiler.in/docs/cli)
 
-## Install
+You need [Node.js](https://nodejs.org) 22 or later. No Node? [Use the website](https://codepiler.in/app): it does the same in your browser.
+
+## Why use it
+
+AI is only as good as the code it sees. Copying files by hand is slow, and it's easy to miss the one that matters. Pasting the whole project buries your question. An AI agent finds the files itself, but it re-reads everything so far at every step, and you pay for that in tokens (the units AI models count and charge by).
+
+codepiler hands over the right files at once:
+
+![Tokens read to answer the same question with the same AI: 81,587 when an agent searched the project on its own, 13,063 when codepiler gave it five files](https://raw.githubusercontent.com/noobCoderVP/codepiler/master/.github/media/fewer-tokens.png)
+
+Those five were the file the question was about, the files it imports, and the file that uses it. To do the same in your project, name one file:
+
+```bash
+npx codepiler src/api.ts --deps --dependents --copy -t "Why does this request fail?"
+```
+
+Both ways gave a complete answer in about the same time. This is one project and one question, so your numbers will differ. [How it was measured](https://github.com/noobCoderVP/codepiler/blob/master/scripts/clips/plans/7-youtube.md#what-was-measured).
+
+## What you can do with it
+
+| You want to                       | Run                                                                          |
+| --------------------------------- | ---------------------------------------------------------------------------- |
+| Understand a new project          | `npx codepiler src -t architecture-diagram --copy`                           |
+| Find bugs                         | `npx codepiler src -t find-and-fix-bugs --copy`                              |
+| Review only the files you changed | `git diff --name-only \| npx codepiler --stdin -t code-review --copy`        |
+| Write tests for one file          | `npx codepiler src/api.ts --deps -t write-unit-tests --copy`                 |
+| Check for security problems       | `npx codepiler src -t security-review --copy`                                |
+| Ask about a public GitHub project | `npx codepiler https://github.com/owner/repo --copy -t "What does this do?"` |
+| See which files cost the most     | `npx codepiler ls src`                                                       |
+
+Change `src` to your own folder. `-t` takes one of [19 ready-made tasks](#presets) or your own words in quotes.
+
+### Turn a project into a diagram
+
+The `architecture-diagram` task asks your AI for a web page you can click through: the parts of the project, how they connect, and which files to read first. Save the answer as an `.html` file and open it. An AI drew this one from a codepiler prompt:
+
+![An architecture diagram of a project, drawn by an AI: boxes for each part of the code, with arrows between them](https://raw.githubusercontent.com/noobCoderVP/codepiler/master/.github/media/architecture-diagram.png)
+
+## Your code stays yours
+
+- **Nothing is uploaded.** No account, no tracking. codepiler goes online only when you give it a GitHub link. You choose which AI gets the prompt.
+- **Secret files are left out.** `.env` files and keys are skipped, and you get a warning when a key is left in your code.
+- **The clutter is left out too.** `node_modules`, build output, images and everything in your `.gitignore`.
+
+## Common questions
+
+**Does codepiler call an AI?** No. It prepares the prompt, and you paste it into the AI you already use.
+
+**Will my project fit?** Run `npx codepiler ls src --model opus` to compare it with a model's limit. If it's too big, pick fewer folders, or one file with `--deps`.
+
+**Do I still need an AI agent?** An agent is great for changing files and running code. codepiler is for questions, reviews and plans, when you know roughly where to look.
+
+**Which languages work?** Any text file. `--deps` follows imports in JavaScript, TypeScript, Python, Go, Rust, C/C++, PHP, Ruby, CSS and HTML.
+
+## Install it
+
+`npx` always works. If you use it often:
 
 ```bash
 npm i -g codepiler   # the codepiler command
-npm i codepiler      # the library
+npm i codepiler      # the library, for your own code
 ```
 
-Node 22 or later.
+---
 
-## Everyday commands
+The rest of this page is the full reference: [more commands](#more-commands) · [every option](#cli-reference) · [presets](#presets) · [library](#library)
+
+## More commands
 
 ```bash
 # the whole project, to the clipboard
@@ -141,14 +199,14 @@ keys, `sk-…` API keys) and warns on stderr.
 
 ### Output
 
-| Option                    | Behaviour                                       |
-| ------------------------- | ----------------------------------------------- |
-| _(default)_               | The prompt to stdout, with nothing added.       |
-| `-o, --out <file>`        | Write to a file (folders are created).          |
-| `-c, --copy`              | Copy to the clipboard. With `--out`, does both. |
-| `--json`                  | Print the result as JSON instead of the prompt. |
-| `-q, --quiet`             | No summary on stderr. Warnings still print.     |
-| `--no-color` / `NO_COLOR` | No colour on stderr.                            |
+| Option                    | Behaviour                                                                         |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| _(default)_               | The prompt to stdout, with nothing added.                                         |
+| `-o, --out <file>`        | Write to a file (folders are created). The file itself is left out of the prompt. |
+| `-c, --copy`              | Copy to the clipboard. With `--out`, does both.                                   |
+| `--json`                  | Print the result as JSON instead of the prompt.                                   |
+| `-q, --quiet`             | No summary on stderr. Warnings still print.                                       |
+| `--no-color` / `NO_COLOR` | No colour on stderr.                                                              |
 
 `--copy` uses the system's own command: `clip` on Windows, `pbcopy` on macOS, `wl-copy`, `xclip`
 or `xsel` on Linux.
@@ -178,7 +236,7 @@ System prompts (`-s`): `javascript-typescript`, `python`, `java-spring`, `go`, `
 
 Tasks (`-t`): `modularize-codebase`, `apply-oop-principles`, `write-unit-tests`,
 `performance-audit`, `security-review`, `refactor-for-readability`, `add-typescript-types`,
-`document-the-code`, `find-and-fix-bugs`, `convert-to-functional-style`,
+`document-the-code`, `architecture-diagram`, `find-and-fix-bugs`, `convert-to-functional-style`,
 `optimize-for-scalability`, `add-logging-observability`, `accessibility-audit`,
 `dependency-audit`, `eliminate-dead-code`, `generate-api-documentation`, `i18n-audit`,
 `code-review`.
@@ -239,12 +297,7 @@ type PileResult = {
     skipped: {
         path;
         reason:
-            | "ignored-folder"
-            | "binary"
-            | "too-large"
-            | "secret-file"
-            | "gitignore"
-            | "filtered";
+            "ignored-folder" | "binary" | "too-large" | "secret-file" | "gitignore" | "filtered";
     }[];
     secrets: { path; kind }[];
     budget: { name; limit; over } | null;

@@ -1347,6 +1347,60 @@ Produce the following artifacts:
 Show the documentation as complete, copy-paste-ready code comments and markdown sections. Write for a competent engineer who is not familiar with this specific codebase.`
     },
     {
+        label: "Create an architecture diagram",
+        slug: "architecture-diagram",
+        description:
+            "A prompt that turns your code into one interactive HTML page: a clickable architecture diagram, the main flows step by step, and where to start reading.",
+        prompt: `Create an architecture diagram of this codebase as a single, self-contained HTML page that I can open in a browser to understand the code visually. The reader is a competent engineer who has never seen this project.
+
+Read all the code provided before you start. Work out the structure from what the code does (imports, calls, routes, events, stored data), not from folder names alone.
+
+RULES FOR ACCURACY
+- Show only components and connections you can point to in the code provided. Never add a database, queue, service or layer because projects like this usually have one.
+- Give the file path behind every component, and the file and function behind every step of a flow.
+- If the code refers to something that was not provided, show it as a dashed "not provided" box instead of guessing what it does.
+- Mark anything you inferred rather than read directly as "inferred".
+
+WHAT THE PAGE CONTAINS
+
+1. SUMMARY
+   - What the project does, in two or three sentences
+   - The main languages, frameworks and external services, and where each is used
+
+2. ARCHITECTURE DIAGRAM
+   - Group the code into 5-12 components by responsibility, arranged in layers from entry points to storage and external services
+   - Draw an arrow for each important dependency, labelled with what passes along it (a call, a request, an event, data). Keep to about 15 arrows, and list the smaller dependencies in the panels instead
+   - Clicking a component highlights its connections and opens a panel with: its purpose, its key files, its main exports, what it depends on and what depends on it
+
+3. MAIN FLOWS
+   - The 2-4 most important operations, such as a request, a user action or a job, from trigger to result
+   - Show each as numbered steps with the file and function that does the work, and highlight the components involved in the diagram when a flow is selected
+
+4. DATA MODEL
+   - The main types, tables or state stores, their key fields and how they relate, and which component owns each
+   - Leave this section out if the project has no meaningful data model
+
+5. WHERE TO START
+   - The 5-8 files to read first, in order, with one line on why
+   - For the most likely kinds of change, which files to edit
+
+6. RISKS AND GAPS
+   - Circular dependencies, components that do too much, and code that many others depend on, each with the files that show it
+   - What was not provided or could not be determined
+
+HOW TO BUILD THE PAGE
+- One HTML file with all CSS and JavaScript inline. No CDN links, external fonts, images or network requests: it must work offline.
+- Draw the diagram with inline SVG or HTML and CSS. Do not use Mermaid or any other library.
+- Boxes, labels and arrows must not overlap, and text must fit inside its box. Prefer fewer, clearer boxes over a complete but unreadable diagram.
+- Support light and dark mode, small screens and keyboard use, with readable contrast.
+- Escape code and file names so that characters such as < and & show as text.
+- Do not include passwords, keys or tokens, even if they appear in the code.
+
+Before you answer, check that every file path on the page exists in the code provided, that every arrow connects two components that exist, and that the page's JavaScript has no errors.
+
+Return only the complete HTML document, from <!DOCTYPE html> to </html>, with nothing cut short and no placeholders. Write the page out in full in your answer itself, so I can copy it into a file: do not describe it, and do not say you saved it somewhere.`
+    },
+    {
         label: "Find and fix bugs",
         slug: "find-and-fix-bugs",
         description:
