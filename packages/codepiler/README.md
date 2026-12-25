@@ -297,12 +297,7 @@ type PileResult = {
     skipped: {
         path;
         reason:
-            | "ignored-folder"
-            | "binary"
-            | "too-large"
-            | "secret-file"
-            | "gitignore"
-            | "filtered";
+            "ignored-folder" | "binary" | "too-large" | "secret-file" | "gitignore" | "filtered";
     }[];
     secrets: { path; kind }[];
     budget: { name; limit; over } | null;
