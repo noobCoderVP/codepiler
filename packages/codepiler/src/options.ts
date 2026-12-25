@@ -84,12 +84,7 @@ export type PiledFile = {
 };
 
 export type SkipReason =
-    | "ignored-folder"
-    | "binary"
-    | "too-large"
-    | "secret-file"
-    | "gitignore"
-    | "filtered";
+    "ignored-folder" | "binary" | "too-large" | "secret-file" | "gitignore" | "filtered";
 
 export type Skipped = { path: string; reason: SkipReason };
 

@@ -196,14 +196,12 @@ export function getCommands(mod: string): Command[] {
             title: "Project tree in the prompt: on or off",
             run: () => usePromptStore.setState((s) => ({ includeTree: !s.includeTree }))
         },
-        ...FORMATS.map(
-            ([format, label]): Command => ({
-                id: `format-${format}`,
-                title: `Prompt format: ${label}`,
-                available: () => usePromptStore.getState().format !== format,
-                run: () => usePromptStore.setState({ format })
-            })
-        ),
+        ...FORMATS.map(([format, label]): Command => ({
+            id: `format-${format}`,
+            title: `Prompt format: ${label}`,
+            available: () => usePromptStore.getState().format !== format,
+            run: () => usePromptStore.setState({ format })
+        })),
         {
             id: "font-bigger",
             title: "Editor font: larger",

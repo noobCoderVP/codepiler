@@ -28,12 +28,10 @@ function textLanguage(matchers: PathMatcher[]): Monaco.languages.IMonarchLanguag
         ignoreCase: true,
         tokenizer: {
             root: [
-                ...withPlain(matchers).map(
-                    ({ id, pattern }): Rule => [
-                        new RegExp(`^===== FILE: ${pattern} =====$`),
-                        { token: "keyword", next: "@code", nextEmbedded: id }
-                    ]
-                ),
+                ...withPlain(matchers).map(({ id, pattern }): Rule => [
+                    new RegExp(`^===== FILE: ${pattern} =====$`),
+                    { token: "keyword", next: "@code", nextEmbedded: id }
+                ]),
                 [/^===== .* =====$/, "keyword"],
                 [/.+/, ""]
             ],
@@ -55,12 +53,10 @@ function xmlLanguage(matchers: PathMatcher[]): Monaco.languages.IMonarchLanguage
         ignoreCase: true,
         tokenizer: {
             root: [
-                ...withPlain(matchers).map(
-                    ({ id, pattern }): Rule => [
-                        new RegExp(`^\\s*<file path="${pattern}">$`),
-                        { token: "tag", next: `@file.${id}` }
-                    ]
-                ),
+                ...withPlain(matchers).map(({ id, pattern }): Rule => [
+                    new RegExp(`^\\s*<file path="${pattern}">$`),
+                    { token: "tag", next: `@file.${id}` }
+                ]),
                 [/<\/?[\w-]+[^>]*>/, "tag"],
                 [/<!\[CDATA\[|\]\]>/, "delimiter.cdata"],
                 [/[^<\]]+/, ""],
@@ -88,12 +84,10 @@ function markdownLanguage(matchers: PathMatcher[]): Monaco.languages.IMonarchLan
         ignoreCase: true,
         tokenizer: {
             root: [
-                ...withPlain(matchers).map(
-                    ({ id, pattern }): Rule => [
-                        new RegExp(`^## ${pattern}$`),
-                        { token: "keyword", next: `@file.${id}` }
-                    ]
-                ),
+                ...withPlain(matchers).map(({ id, pattern }): Rule => [
+                    new RegExp(`^## ${pattern}$`),
+                    { token: "keyword", next: `@file.${id}` }
+                ]),
                 [/^#+ .*$/, "keyword"],
                 // the project tree's fenced block
                 [/^(`{3,}).*$/, { token: "string", next: "@fence.$1" }],
