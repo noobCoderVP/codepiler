@@ -20,9 +20,16 @@ describe("buildMarkdown", () => {
         expect(content).toBe("## repo/README.md\n\n````md\nUsage:\n```bash\nnpm i\n```\n````");
     });
 
-    it("leaves the language empty for files without an extension", () => {
-        const { content } = buildMarkdown([file("repo/Makefile", "all:")]);
-        expect(content.split("\n")[2]).toBe("```");
+    it.each([
+        ["Dockerfile", "dockerfile"],
+        ["repo/docker/DOCKERFILE", "dockerfile"],
+        ["repo/Makefile", "makefile"],
+        ["repo/.gitignore", "ignore"],
+        ["repo/Makefile.ts", "ts"],
+        ["repo/Dockerfile/README", ""]
+    ])("sets the fence language for %s", (path, language) => {
+        const { content } = buildMarkdown([file(path, "example")]);
+        expect(content.split("\n")[2]).toBe("```" + language);
     });
 });
 

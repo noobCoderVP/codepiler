@@ -181,6 +181,12 @@ export function buildXML(
     };
 }
 
+const MARKDOWN_LANGUAGES = new Map([
+    ["dockerfile", "dockerfile"],
+    ["makefile", "makefile"],
+    [".gitignore", "ignore"]
+]);
+
 export function buildMarkdown(
     files: RepoFile[],
     { tree, lines: ranged }: BuilderOptions = {}
@@ -201,7 +207,8 @@ export function buildMarkdown(
         lineMap[file.path] = lines.length + 1;
         lines.push(`## ${file.path}${linesLabel(ranged, file.path)}`);
         lines.push("");
-        lines.push(`${fence}${getExtension(file.path)}`);
+        const name = file.path.slice(file.path.lastIndexOf("/") + 1).toLowerCase();
+        lines.push(`${fence}${MARKDOWN_LANGUAGES.get(name) ?? getExtension(name)}`);
         pushLines(lines, file.content);
         lines.push(fence);
 
