@@ -17,6 +17,7 @@ const BY_EXTENSION: Record<string, DepLanguage> = {
     astro: "js",
     css: "css",
     scss: "css",
+    sass: "css",
     less: "css",
     html: "html",
     htm: "html",

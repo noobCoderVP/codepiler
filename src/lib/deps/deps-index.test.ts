@@ -126,6 +126,18 @@ describe("other languages", () => {
         });
     });
 
+    it("follows dependencies in indented Sass files", () => {
+        const { deps } = read({
+            "s/styles/main.sass": '@use "colors"\n@forward "spacing"\n@use "sass:math"',
+            "s/styles/_colors.sass": "",
+            "s/styles/_spacing.sass": ""
+        });
+        expect(importsOf(deps, "s/styles/main.sass")).toEqual({
+            imports: ["s/styles/_colors.sass", "s/styles/_spacing.sass"],
+            outside: ["sass:math"]
+        });
+    });
+
     it("HTML, including root paths served from public/", () => {
         const { deps } = read({
             "site/index.html":
