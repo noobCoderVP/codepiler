@@ -10,6 +10,36 @@ const project = [
 ];
 
 describe("findDependencies", () => {
+    it("follows relative Dart dependencies at each depth and in reverse", () => {
+        const files = [
+            {
+                path: "repo/lib/main.dart",
+                content:
+                    "import 'widgets/button.dart'; export '../shared.dart'; import 'dart:async'; import 'package:repo/user.dart'; import 'missing.dart';"
+            },
+            { path: "repo/lib/widgets/button.dart", content: "part 'button.g.dart';" },
+            { path: "repo/lib/widgets/button.g.dart", content: "part of 'button.dart';" },
+            { path: "repo/shared.dart", content: "" },
+            { path: "repo/lib/user.dart", content: "" },
+            { path: "repo/async.dart", content: "" }
+        ];
+        expect(
+            findDependencies(files, ["repo/lib/main.dart"], { depth: 1, direction: "imports" })
+        ).toEqual(["repo/lib/widgets/button.dart", "repo/shared.dart"]);
+        expect(
+            findDependencies(files, ["repo/lib/main.dart"], { depth: 2, direction: "imports" })
+        ).toEqual([
+            "repo/lib/widgets/button.dart",
+            "repo/shared.dart",
+            "repo/lib/widgets/button.g.dart"
+        ]);
+        expect(
+            findDependencies(files, ["repo/lib/widgets/button.g.dart"], {
+                depth: 2,
+                direction: "importedBy"
+            })
+        ).toEqual(["repo/lib/widgets/button.dart", "repo/lib/main.dart"]);
+    });
     it("follows unquoted local CSS URLs and leaves external URLs unresolved", () => {
         const files = [
             {

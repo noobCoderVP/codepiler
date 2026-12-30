@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 (Unreleased)
+
+- Dependency selection and `findDependencies` follow relative Dart `import`, `export` and `part` URIs, including conditional URIs. `dart:` and `package:` dependencies stay external.
+
 ## 0.2.0 (2026-12-23)
 
 - New task preset, `architecture-diagram`: asks for an interactive architecture diagram of the codebase, as one HTML page.
