@@ -111,6 +111,9 @@ codepiler ls src --model opus
 codepiler src --budget 200k --strict -o prompt.txt
 ```
 
+Markdown code fences use `dockerfile` for Dockerfile, `makefile` for Makefile and `ignore` for
+`.gitignore`. Other files keep their extension as the language, or a plain fence if they have none.
+
 The prompt goes to **stdout**; the summary and warnings go to **stderr**, so pipes and
 redirects get only the prompt.
 
