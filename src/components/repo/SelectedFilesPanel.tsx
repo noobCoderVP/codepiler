@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { ChevronUp, ChevronDown, X } from "lucide-react";
 import { useRepoStore } from "@/store/repo-store";
 import { useSelectionStore } from "@/store/selection-store";
@@ -14,6 +14,7 @@ export default function SelectedFilesPanel() {
     const deselect = useSelectionStore((s) => s.deselect);
 
     const [collapsed, setCollapsed] = useState(true);
+    const listId = useId();
 
     const selectedFiles = useMemo(() => {
         return files
@@ -35,6 +36,8 @@ export default function SelectedFilesPanel() {
     return (
         <div className="border-t border-[var(--border)] bg-[var(--surface)]">
             <button
+                aria-expanded={!collapsed}
+                aria-controls={listId}
                 onClick={() => setCollapsed((v) => !v)}
                 className="flex w-full items-center justify-between px-4 py-2.5 text-left transition hover:bg-[var(--surface-muted)]"
             >
@@ -50,8 +53,8 @@ export default function SelectedFilesPanel() {
                 </span>
             </button>
 
-            {!collapsed && (
-                <div className="max-h-48 overflow-y-auto px-3 pb-3">
+            <div id={listId} hidden={collapsed} className="max-h-48 overflow-y-auto px-3 pb-3">
+                {!collapsed && (
                     <div className="space-y-0.5">
                         {selectedFiles.map((f) => (
                             <div
@@ -78,8 +81,8 @@ export default function SelectedFilesPanel() {
                             </div>
                         ))}
                     </div>
-                </div>
-            )}
+                )}
+            </div>
         </div>
     );
 }
