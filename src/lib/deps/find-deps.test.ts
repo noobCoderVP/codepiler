@@ -10,6 +10,21 @@ const project = [
 ];
 
 describe("findDependencies", () => {
+    it("follows unquoted local CSS URLs and leaves external URLs unresolved", () => {
+        const files = [
+            {
+                path: "repo/main.css",
+                content:
+                    "@import url(theme.css); @import url(https://example.com/external.css); @import url(//example.com/protocol.css);"
+            },
+            { path: "repo/theme.css", content: "body {}" },
+            { path: "repo/external.css", content: "" },
+            { path: "repo/protocol.css", content: "" }
+        ];
+        expect(
+            findDependencies(files, ["repo/main.css"], { depth: 1, direction: "imports" })
+        ).toEqual(["repo/theme.css"]);
+    });
     it("follows imports to the depth asked, nearest first", () => {
         const imports = (depth: number) =>
             findDependencies(project, ["repo/src/a.ts"], { depth, direction: "imports" });
