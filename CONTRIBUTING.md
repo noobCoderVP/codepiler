@@ -247,7 +247,7 @@ Commits that bundle unrelated changes will be asked to split on review.
     npm run build
     ```
 
-    CI runs the same checks on every pull request.
+    CI runs the same checks on every pull request, and they must pass before it can be merged. Vercel deploys only `master`; name a branch of this repository `preview/…` if you want a preview of it.
 
 4. **Open a Pull Request** against `master`. Your PR description should include:
     - What the change does and why
