@@ -104,6 +104,23 @@ describe("scanImports: other languages", () => {
         expect(specs("p/a.scss", code)).toEqual(["base.css", "sass:math", "./colors", "theme.css"]);
     });
 
+    it("reads unquoted paths only in indented Sass @import lists", () => {
+        const code = [
+            "// @import hidden",
+            '    @import colors, "base,print,wide", ../mix-ins // trailing comment',
+            "@use ignored",
+            "@forward ignored"
+        ].join("\n");
+        expect(specs("p/a.sass", code)).toEqual(["colors", "base,print,wide", "../mix-ins"]);
+        for (const ext of ["css", "scss", "less"]) {
+            expect(specs(`p/a.${ext}`, code)).toEqual(["base,print,wide"]);
+        }
+    });
+
+    it("doesn't read media types as Sass paths", () => {
+        expect(specs("p/a.sass", '@import "base.css" screen, print')).toEqual(["base.css"]);
+    });
+
     it("HTML scripts and stylesheets", () => {
         const code = [
             '<script type="module" src="./main.ts"></script>',

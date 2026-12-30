@@ -66,7 +66,7 @@ Right-click a file in the tree and choose Add its imports to put the project fil
 
 With a file open, the status bar shows how many files it imports and how many use it. Click it for the list: click a file to open it, or Add all to prompt. Imports of packages and anything else outside the project, such as react or os, are listed by name.
 
-Imports are read in JavaScript, TypeScript, Vue, Svelte, CSS, HTML, Python, Go, Rust, C/C++, PHP and Ruby files, including tsconfig path aliases such as @/, Python packages, Go modules and packages of a monorepo. For other files the menu says their imports aren't read, but you can still add the files that use them. Imports are found by reading the import lines, not by running a compiler, so an import built at runtime, or a file that a language loads without an import (such as other files of the same Go or Java package), isn't found. Like everything else, this happens in your browser.
+Imports are read in JavaScript, TypeScript, Vue, Svelte, CSS, Sass, HTML, Python, Go, Rust, C/C++, PHP and Ruby files, including tsconfig path aliases such as @/, Python packages, Go modules and packages of a monorepo. In `.sass` files, `@use "theme"` can find `theme/_index.sass` and `@import colors` can find `_colors.sass`. For other files the menu says their imports aren't read, but you can still add the files that use them. Imports are found by reading the import lines, not by running a compiler, so an import built at runtime, or a file that a language loads without an import (such as other files of the same Go or Java package), isn't found. Like everything else, this happens in your browser.
 
 ## Compare your edits, or two files
 

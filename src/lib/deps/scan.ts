@@ -100,8 +100,19 @@ function scanJs(code: string, path: string): RawImport[] {
         .map((spec) => ({ spec }));
 }
 
-function scanCss(code: string): RawImport[] {
-    const clean = blankComments(code, CSS_STYLE);
+function quoteSassImports(line: string) {
+    // The sticky flag stops at a media query, so "screen, print" can't add a file called print.
+    return line.replace(
+        /(\s*(?:@import|,)\s*)(?:"[^"]*"|'[^']*'|([\w./-]+))(?=\s*(?:,|$))/gy,
+        (token, prefix, spec) => (spec ? `${prefix}"${spec}"` : token)
+    );
+}
+
+function scanCss(code: string, path: string): RawImport[] {
+    let clean = blankComments(code, CSS_STYLE);
+    if (/\.sass$/i.test(path)) {
+        clean = clean.replace(/^[ \t]*@import[ \t]+[^;\n]+/gm, quoteSassImports);
+    }
     return each(clean, /@(?:import|use|forward)\s+([^;\n]+)/g).flatMap((m) =>
         each(m[1], /url\(\s*(?:"([^"]+)"|'([^']+)'|([^\s()"']+))\s*\)|["']([^"']+)["']/gi).map(
             (s) => ({ spec: s[1] ?? s[2] ?? s[3] ?? s[4] })

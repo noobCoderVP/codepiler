@@ -138,6 +138,20 @@ describe("other languages", () => {
         });
     });
 
+    it("follows a Sass folder's index and its unquoted partial import", () => {
+        const { deps } = read({
+            "s/main.sass": '@use "theme"\n@forward "mixins"',
+            "s/theme/_index.sass": "@import colors",
+            "s/theme/_colors.sass": "",
+            "s/mixins/index.sass": ""
+        });
+        expect(importsOf(deps, "s/main.sass").imports).toEqual([
+            "s/theme/_index.sass",
+            "s/mixins/index.sass"
+        ]);
+        expect(importsOf(deps, "s/theme/_index.sass").imports).toEqual(["s/theme/_colors.sass"]);
+    });
+
     it("HTML, including root paths served from public/", () => {
         const { deps } = read({
             "site/index.html":

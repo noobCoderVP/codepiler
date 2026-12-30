@@ -140,6 +140,8 @@ function cssFile(project: Project, base: string | null): string | null {
         ...CSS_EXTENSIONS.map((ext) => `${dir}/_${name}${ext}`),
         `${base}/_index.scss`,
         `${base}/index.scss`,
+        `${base}/_index.sass`,
+        `${base}/index.sass`,
         `${base}/index.css`
     ];
     return first(candidates, (path) => (project.paths.has(path) ? path : null));
