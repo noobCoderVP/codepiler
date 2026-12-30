@@ -122,6 +122,20 @@ describe("decodeText", () => {
         expect(decodeText(new TextEncoder().encode("héllo"))).toBe("héllo");
     });
 
+    it("decodes UTF-16LE output from Windows PowerShell without the byte order mark", () => {
+        const bytes = new Uint8Array([0xff, 0xfe, 0x68, 0, 0xe9, 0, 0x0d, 0, 0x0a, 0]);
+        expect(decodeText(bytes)).toBe("hé\r\n");
+    });
+
+    it("decodes UTF-16BE text with a byte order mark", () => {
+        expect(decodeText(new Uint8Array([0xfe, 0xff, 0, 0x68, 0, 0xe9]))).toBe("hé");
+    });
+
+    it("rejects truncated UTF-16 and binary content starting with a byte order mark", () => {
+        expect(decodeText(new Uint8Array([0xff, 0xfe, 0x41]))).toBeNull();
+        expect(decodeText(new Uint8Array([0xfe, 0xff, 0, 0, 0, 0x41]))).toBeNull();
+    });
+
     it("rejects content with NUL bytes", () => {
         expect(decodeText(new Uint8Array([0x7f, 0x45, 0x4c, 0x46, 0x00, 0x01]))).toBeNull();
     });

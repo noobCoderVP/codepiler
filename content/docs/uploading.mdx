@@ -13,6 +13,8 @@ On the home page or in the empty workspace, drop a folder or a single .zip file 
 - GitHub link: paste a public repository as owner/repo or a github.com link (add `/tree/<branch>` for a branch other than the default, or link to a folder such as /tree/main/src to import only that folder; a link to a single file imports the whole repository). Your browser downloads the files straight from GitHub. Private repositories aren't supported this way; download them as a ZIP instead. On the home page or the empty workspace you can also just paste a github.com link, or drag one in from your browser's address bar.
 - Try a sample project: loads a small Express + TypeScript todo API so you can try the full workflow without your own code.
 
+CodePiler reads UTF-8 text and UTF-16 text with a byte order mark, including files written with `>` in Windows PowerShell 5.1.
+
 ## What gets skipped
 
 To keep the tree focused on source code, CodePiler leaves these out while importing. After an import, a summary shows how many files were loaded and how many were skipped.

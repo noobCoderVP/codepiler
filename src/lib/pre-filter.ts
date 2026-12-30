@@ -191,8 +191,22 @@ export function isIgnoredDirPath(path: string) {
 
 const BINARY_SNIFF_BYTES = 8000;
 
-/** Decodes a file as UTF-8, or returns null when it looks binary (a NUL byte near the start). */
+/** Decodes BOM-marked UTF-16 or ordinary UTF-8, returning null for binary content. */
 export function decodeText(bytes: Uint8Array): string | null {
+    const littleEndian = bytes[0] === 0xff && bytes[1] === 0xfe;
+    const bigEndian = bytes[0] === 0xfe && bytes[1] === 0xff;
+    if (littleEndian || bigEndian) {
+        try {
+            const decoder = new TextDecoder(littleEndian ? "utf-16le" : "utf-16be", {
+                fatal: true
+            });
+            const text = decoder.decode(bytes);
+            return text.includes("\0") ? null : text;
+        } catch {
+            return null;
+        }
+    }
+
     if (bytes.subarray(0, BINARY_SNIFF_BYTES).includes(0)) return null;
     return new TextDecoder().decode(bytes);
 }
