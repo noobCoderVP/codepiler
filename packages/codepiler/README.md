@@ -70,7 +70,7 @@ The `architecture-diagram` task asks your AI for a web page you can click throug
 
 **Do I still need an AI agent?** An agent is great for changing files and running code. codepiler is for questions, reviews and plans, when you know roughly where to look.
 
-**Which languages work?** Any text file. `--deps` follows imports in JavaScript, TypeScript, Python, Go, Rust, C/C++, PHP, Ruby, CSS and HTML.
+**Which languages work?** Any text file. `--deps` follows imports in JavaScript, TypeScript, Python, Go, Rust, C/C++, PHP, Ruby, Dart, CSS and HTML.
 
 ## Install it
 
@@ -171,7 +171,7 @@ stricter.
 Paths given and `--include` must both match. Files added by `--deps` (the files the selection
 imports) or `--dependents` (the files that import it) still pass the filters, but not the
 selection options. Imports are read for JS/TS (with `tsconfig` aliases), CSS, HTML, Python, Go,
-Rust, C/C++, PHP and Ruby.
+Rust, C/C++, PHP, Ruby and Dart. Dart resolves relative `import`, `export` and `part` URIs; `dart:` and `package:` URIs remain external.
 
 ### Prompt
 

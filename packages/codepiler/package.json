@@ -1,6 +1,6 @@
 {
     "name": "codepiler",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "Merge the code that matters into one prompt for ChatGPT, Claude or any AI. Counts tokens, skips secrets and never uploads your code.",
     "license": "MIT",
     "type": "module",

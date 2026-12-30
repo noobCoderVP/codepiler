@@ -45,7 +45,7 @@ export function buildDocument(
 
 /**
  * The files `start` imports (or that import it, with "importedBy"), up to `depth` steps away,
- * nearest first. JS/TS (with tsconfig aliases), CSS, HTML, Python, Go, Rust, C/C++, PHP, Ruby.
+ * nearest first. JS/TS (with tsconfig aliases), CSS, HTML, Python, Go, Rust, C/C++, PHP, Ruby, Dart.
  */
 export function findDependencies(
     files: SourceFile[],

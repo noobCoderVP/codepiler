@@ -26,6 +26,7 @@ const GO_STYLE = JS_STYLE;
 const RUST_STYLE: CommentStyle = { ...C_STYLE, quotes: '"' };
 const PYTHON_STYLE: CommentStyle = { line: ["#"], quotes: "\"'", tripleQuotes: true };
 const RUBY_STYLE: CommentStyle = { line: ["#"], quotes: "\"'" };
+const DART_STYLE: CommentStyle = { ...C_STYLE, tripleQuotes: true };
 const PHP_STYLE: CommentStyle = { line: ["//", "#"], block: ["/*", "*/"], quotes: "\"'" };
 const CSS_STYLE: CommentStyle = { line: ["//"], block: ["/*", "*/"], quotes: "\"'", urls: true };
 const HTML_STYLE: CommentStyle = { line: [], block: ["<!--", "-->"], quotes: "" };
@@ -237,6 +238,13 @@ function scanRuby(code: string): RawImport[] {
     return [...relative, ...plain];
 }
 
+function scanDart(code: string): RawImport[] {
+    const clean = blankComments(code, DART_STYLE);
+    return each(clean, /(?:^|;)\s*(?:import|export|part(?!\s+of\b))\s+([^;]+)(?=;)/gm)
+        .flatMap((m) => each(m[1], /(?:^|\))\s*r?["']([^"'\n]+)["']/g))
+        .map((m) => ({ spec: m[1] }));
+}
+
 const SCANNERS: Record<DepLanguage, (code: string, path: string) => RawImport[]> = {
     js: scanJs,
     css: scanCss,
@@ -246,7 +254,8 @@ const SCANNERS: Record<DepLanguage, (code: string, path: string) => RawImport[]>
     rust: scanRust,
     c: scanC,
     php: scanPhp,
-    ruby: scanRuby
+    ruby: scanRuby,
+    dart: scanDart
 };
 
 /**

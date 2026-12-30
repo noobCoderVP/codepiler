@@ -1,7 +1,8 @@
 import { getExtension } from "@/lib/paths";
 
 /** The languages whose imports are read. Each has its own scanner and resolution rules. */
-export type DepLanguage = "js" | "css" | "html" | "python" | "go" | "rust" | "c" | "php" | "ruby";
+export type DepLanguage =
+    "js" | "css" | "html" | "python" | "go" | "rust" | "c" | "php" | "ruby" | "dart";
 
 const BY_EXTENSION: Record<string, DepLanguage> = {
     js: "js",
@@ -34,12 +35,13 @@ const BY_EXTENSION: Record<string, DepLanguage> = {
     hh: "c",
     hxx: "c",
     php: "php",
-    rb: "ruby"
+    rb: "ruby",
+    dart: "dart"
 };
 
 /** Named in messages about which files can be read. */
 export const SUPPORTED_LANGUAGES =
-    "JavaScript, TypeScript, Vue, Svelte, CSS, HTML, Python, Go, Rust, C/C++, PHP and Ruby";
+    "JavaScript, TypeScript, Vue, Svelte, CSS, HTML, Python, Go, Rust, C/C++, PHP, Ruby and Dart";
 
 /** The language of a file whose imports can be read, or null. */
 export function depLanguage(path: string): DepLanguage | null {

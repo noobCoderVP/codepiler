@@ -6,6 +6,19 @@ import * as core from "./core";
 // that the built core.js imports no Node built-ins.
 
 describe("codepiler/core", () => {
+    it("finds relative Dart dependencies through the public API", () => {
+        const files = [
+            {
+                path: "lib/main.dart",
+                content: "import 'widget.dart'; import 'package:other/other.dart';"
+            },
+            { path: "lib/widget.dart", content: "part 'widget.g.dart';" },
+            { path: "lib/widget.g.dart", content: "part of 'widget.dart';" }
+        ];
+        expect(
+            core.findDependencies(files, ["lib/main.dart"], { depth: 2, direction: "imports" })
+        ).toEqual(["lib/widget.dart", "lib/widget.g.dart"]);
+    });
     it("builds a prompt from files in memory", () => {
         const { prompt, tokens, files } = core.pileFiles(
             [

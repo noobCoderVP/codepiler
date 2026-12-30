@@ -3,6 +3,48 @@ import { blankComments, expandUse, scanImports } from "./scan";
 
 const specs = (path: string, code: string) => scanImports(path, code).map((i) => i.spec);
 
+describe("Dart directives", () => {
+    it("reads imports, exports and parts including conditional URIs", () => {
+        expect(
+            specs(
+                "main.dart",
+                [
+                    "import 'widgets/button.dart' as buttons;",
+                    'export "api.dart" show Widget;',
+                    "part r'model.g.dart';",
+                    "import 'stub.dart' if (dart.library.io == 'true') 'io.dart';",
+                    "import 'dart:async';",
+                    "import 'package:other/other.dart';"
+                ].join("\n")
+            )
+        ).toEqual([
+            "widgets/button.dart",
+            "api.dart",
+            "model.g.dart",
+            "stub.dart",
+            "io.dart",
+            "dart:async",
+            "package:other/other.dart"
+        ]);
+    });
+
+    it("ignores comments, multiline strings and part-of declarations", () => {
+        expect(
+            specs(
+                "part.dart",
+                [
+                    "// import 'comment.dart';",
+                    "/* export 'comment2.dart'; */",
+                    "const text = '''\nimport 'string.dart';\n''';",
+                    "part of 'library.dart';",
+                    "import\n  'real.dart'\n  show Real;",
+                    "import 'real.dart';"
+                ].join("\n")
+            )
+        ).toEqual(["real.dart"]);
+    });
+});
+
 describe("CSS url imports", () => {
     it.each(["css", "scss", "less"])("reads quoted and unquoted URLs in %s", (ext) => {
         expect(

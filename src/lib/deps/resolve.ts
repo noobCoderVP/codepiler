@@ -306,6 +306,11 @@ export function resolveImport(project: Project, from: string, item: RawImport): 
             return one(resolvePhpOrRuby(project, from, item.spec, false));
         case "ruby":
             return one(resolvePhpOrRuby(project, from, item.spec, true));
+        case "dart": {
+            if (hasScheme(item.spec) || item.spec.startsWith("/")) return [];
+            const path = joinPath(dirOf(from), item.spec);
+            return one(path && project.paths.has(path) ? path : null);
+        }
         default:
             return [];
     }
