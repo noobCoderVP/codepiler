@@ -1,6 +1,9 @@
 export function formatTokenCount(n: number): string {
-    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-    if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+    if (n >= 1_000) {
+        const thousands = (n / 1_000).toFixed(1);
+        if (Number(thousands) >= 1_000) return `${(n / 1_000_000).toFixed(1)}M`;
+        return `${thousands}K`;
+    }
     return String(n);
 }
 
@@ -21,7 +24,10 @@ export function parseTokenAmount(value: string): number | null {
 }
 
 export function formatBytes(bytes: number): string {
-    if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`;
-    if (bytes >= 1_000) return `${(bytes / 1_000).toFixed(1)} KB`;
+    if (bytes >= 1_000) {
+        const thousands = (bytes / 1_000).toFixed(1);
+        if (Number(thousands) >= 1_000) return `${(bytes / 1_000_000).toFixed(1)} MB`;
+        return `${thousands} KB`;
+    }
     return `${bytes} B`;
 }
