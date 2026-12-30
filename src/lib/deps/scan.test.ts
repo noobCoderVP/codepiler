@@ -3,6 +3,35 @@ import { blankComments, expandUse, scanImports } from "./scan";
 
 const specs = (path: string, code: string) => scanImports(path, code).map((i) => i.spec);
 
+describe("CSS url imports", () => {
+    it.each(["css", "scss", "less"])("reads quoted and unquoted URLs in %s", (ext) => {
+        expect(
+            specs(
+                `main.${ext}`,
+                [
+                    "@import url(theme.css);",
+                    "@import URL( ./colors.css ) screen;",
+                    '@import url("quoted.css");',
+                    "@import url('single.css');",
+                    '@import "bare.css";',
+                    "@import url(https://example.com/external.css);",
+                    "@import url(//example.com/protocol.css);",
+                    "/* @import url(hidden.css); */",
+                    "// @import url(comment.css);"
+                ].join("\n")
+            )
+        ).toEqual([
+            "theme.css",
+            "./colors.css",
+            "quoted.css",
+            "single.css",
+            "bare.css",
+            "https://example.com/external.css",
+            "//example.com/protocol.css"
+        ]);
+    });
+});
+
 describe("blankComments", () => {
     it("blanks comments but keeps strings and line breaks", () => {
         const code = 'a // c\nb = "// s" /* x\ny */ c';

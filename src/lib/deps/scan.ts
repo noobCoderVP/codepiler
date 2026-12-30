@@ -15,6 +15,8 @@ type CommentStyle = {
     quotes: string;
     /** Python's """docstrings""", blanked like comments. */
     tripleQuotes?: boolean;
+    /** CSS url() may contain // without starting a comment. */
+    urls?: boolean;
 };
 
 const C_STYLE: CommentStyle = { line: ["//"], block: ["/*", "*/"], quotes: "\"'" };
@@ -25,7 +27,7 @@ const RUST_STYLE: CommentStyle = { ...C_STYLE, quotes: '"' };
 const PYTHON_STYLE: CommentStyle = { line: ["#"], quotes: "\"'", tripleQuotes: true };
 const RUBY_STYLE: CommentStyle = { line: ["#"], quotes: "\"'" };
 const PHP_STYLE: CommentStyle = { line: ["//", "#"], block: ["/*", "*/"], quotes: "\"'" };
-const CSS_STYLE: CommentStyle = { line: ["//"], block: ["/*", "*/"], quotes: "\"'" };
+const CSS_STYLE: CommentStyle = { line: ["//"], block: ["/*", "*/"], quotes: "\"'", urls: true };
 const HTML_STYLE: CommentStyle = { line: [], block: ["<!--", "-->"], quotes: "" };
 export const JSON_STYLE = C_STYLE;
 
@@ -38,6 +40,8 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
  */
 function tokenPattern(style: CommentStyle) {
     const parts: string[] = [];
+    if (style.urls)
+        parts.push(String.raw`[uU][rR][lL]\(\s*(?:"[^"\n]*"|'[^'\n]*'|[^\s()"']+)\s*\)`);
     if (style.tripleQuotes) parts.push(`"""[\\s\\S]*?(?:"""|$)`, `'''[\\s\\S]*?(?:'''|$)`);
     for (const quote of style.quotes) {
         const q = escape(quote);
@@ -69,7 +73,8 @@ export function blankComments(code: string, style: CommentStyle): string {
     return code.replace(pattern, (token) => {
         const isString =
             style.quotes.includes(token[0]) && !(style.tripleQuotes && /^("""|''')/.test(token));
-        return isString ? token : token.replace(/[^\n]/g, " ");
+        const isUrl = style.urls && /^[uU][rR][lL]\(/.test(token);
+        return isString || isUrl ? token : token.replace(/[^\n]/g, " ");
     });
 }
 
@@ -98,7 +103,9 @@ function scanJs(code: string, path: string): RawImport[] {
 function scanCss(code: string): RawImport[] {
     const clean = blankComments(code, CSS_STYLE);
     return each(clean, /@(?:import|use|forward)\s+([^;\n]+)/g).flatMap((m) =>
-        each(m[1], /["']([^"']+)["']/g).map((s) => ({ spec: s[1] }))
+        each(m[1], /url\(\s*(?:"([^"]+)"|'([^']+)'|([^\s()"']+))\s*\)|["']([^"']+)["']/gi).map(
+            (s) => ({ spec: s[1] ?? s[2] ?? s[3] ?? s[4] })
+        )
     );
 }
 
