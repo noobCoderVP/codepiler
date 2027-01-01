@@ -29,7 +29,7 @@ function textLanguage(matchers: PathMatcher[]): Monaco.languages.IMonarchLanguag
         tokenizer: {
             root: [
                 ...withPlain(matchers).map(({ id, pattern }): Rule => [
-                    new RegExp(`^===== FILE: ${pattern} =====$`),
+                    new RegExp(`^===== FILE: ${pattern}(?: \\(lines \\d+-\\d+\\))? =====$`),
                     { token: "keyword", next: "@code", nextEmbedded: id }
                 ]),
                 [/^===== .* =====$/, "keyword"],
@@ -54,7 +54,7 @@ function xmlLanguage(matchers: PathMatcher[]): Monaco.languages.IMonarchLanguage
         tokenizer: {
             root: [
                 ...withPlain(matchers).map(({ id, pattern }): Rule => [
-                    new RegExp(`^\\s*<file path="${pattern}">$`),
+                    new RegExp(`^\\s*<file path="${pattern}"(?: lines="\\d+-\\d+")?>$`),
                     { token: "tag", next: `@file.${id}` }
                 ]),
                 [/<\/?[\w-]+[^>]*>/, "tag"],
@@ -85,7 +85,7 @@ function markdownLanguage(matchers: PathMatcher[]): Monaco.languages.IMonarchLan
         tokenizer: {
             root: [
                 ...withPlain(matchers).map(({ id, pattern }): Rule => [
-                    new RegExp(`^## ${pattern}$`),
+                    new RegExp(`^## ${pattern}(?: \\(lines \\d+-\\d+\\))?$`),
                     { token: "keyword", next: `@file.${id}` }
                 ]),
                 [/^#+ .*$/, "keyword"],
