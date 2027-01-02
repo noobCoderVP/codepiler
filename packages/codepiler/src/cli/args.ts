@@ -50,7 +50,7 @@ const PILE: Options = {
 
 const CONFIG: Record<Command, Options> = {
     pile: PILE,
-    ls: { ...PILE, skipped: flag },
+    ls: { ...PILE, skipped: flag, sort: string },
     presets: { ...COMMON, system: flag, task: flag },
     models: COMMON
 };

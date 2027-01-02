@@ -6,7 +6,7 @@ import { CodepilerError } from "../../errors";
 import { pile } from "../../index";
 import { PiledFile, Skipped } from "../../options";
 import { bool, Parsed } from "../args";
-import { Io } from "../io";
+import { Io, UsageError } from "../io";
 import { fitText, styleFor } from "../output";
 import { toPileOptions } from "../values";
 
@@ -28,13 +28,25 @@ const sorted = (nodes: RepoNode[]) =>
     );
 
 /** The chosen files as a tree, with each folder's token total, as in the app's sidebar. */
-function tree(files: PiledFile[]) {
+function tree(files: PiledFile[], byTokens: boolean) {
     const tokens = Object.fromEntries(files.map((f) => [f.path, f.tokens]));
     const nodes = buildRepoTree(files.map((f) => f.path));
     const totals = folderTokenTotals(nodes, tokens);
     const lines: string[] = [];
     const walk = (children: RepoNode[], indent: string) => {
-        sorted(children).forEach((node, index, all) => {
+        const ordered = sorted(children);
+        if (byTokens) {
+            const count = (node: RepoNode) =>
+                (node.type === "folder" ? totals.get(node.path) : tokens[node.path]) ?? 0;
+            ordered.sort((a, b) =>
+                a.type !== b.type
+                    ? a.type === "folder"
+                        ? -1
+                        : 1
+                    : count(b) - count(a) || a.name.localeCompare(b.name)
+            );
+        }
+        ordered.forEach((node, index, all) => {
             const last = index === all.length - 1;
             const count = node.type === "folder" ? totals.get(node.path) : tokens[node.path];
             const name = node.type === "folder" ? `${node.name}/` : node.name;
@@ -65,6 +77,10 @@ function table(files: PiledFile[]) {
 /** `codepiler ls`: what the prompt would hold, without building it for output. */
 export async function lsCommand(parsed: Parsed, io: Io): Promise<number> {
     const { values } = parsed;
+    const order = values.sort ?? "path";
+    if (order !== "path" && order !== "tokens") {
+        throw new UsageError('--sort must be "path" or "tokens".');
+    }
     const style = styleFor(io.stdout, io, values);
     const { options, notes } = await toPileOptions(parsed, io);
     for (const note of notes) io.stderr.write(`${note}\n`);
@@ -82,6 +98,9 @@ export async function lsCommand(parsed: Parsed, io: Io): Promise<number> {
         throw error;
     }
 
+    if (order === "tokens") {
+        result.files.sort((a, b) => b.tokens - a.tokens || a.path.localeCompare(b.path));
+    }
     if (bool(values, "json")) {
         // JSON leaves out undefined values: everything but the prompt
         io.stdout.write(`${JSON.stringify({ ...result, prompt: undefined }, null, 2)}\n`);
@@ -94,7 +113,10 @@ export async function lsCommand(parsed: Parsed, io: Io): Promise<number> {
         return 0;
     }
 
-    const lines = [bool(values, "tree") ? tree(result.files) : table(result.files), ""];
+    const lines = [
+        bool(values, "tree") ? tree(result.files, order === "tokens") : table(result.files),
+        ""
+    ];
     const count = result.files.length;
     lines.push(
         `${count} ${count === 1 ? "file" : "files"} · ${formatTokenCount(result.tokens)} tokens in the prompt`

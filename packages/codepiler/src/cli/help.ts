@@ -77,6 +77,7 @@ prints each file with its tokens and why it's in (selected, dependency, dependen
 Options
   --tree         a tree with folder totals
   --skipped      the files left out, grouped by reason
+  --sort <order>  path (default) or tokens, largest first
   -m, --model, --budget   say whether the prompt fits
   --json         the result as JSON, without the prompt
 `;
