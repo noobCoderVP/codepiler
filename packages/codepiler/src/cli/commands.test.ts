@@ -39,6 +39,38 @@ describe("codepiler ls", () => {
         expect(none.stdout).toContain("filtered (");
     });
 
+    it("sorts files by descending tokens in JSON and the table", async () => {
+        const result = JSON.parse((await cli(["ls", "--sort", "tokens", "--json"])).stdout);
+        const files: { path: string; tokens: number }[] = result.files;
+        expect(files.length).toBeGreaterThan(1);
+        expect(files).toEqual(
+            [...files].sort((a, b) => b.tokens - a.tokens || a.path.localeCompare(b.path))
+        );
+        const table = await cli(["ls", "--sort", "tokens"]);
+        expect(table.code).toBe(0);
+        expect(files.map((file) => table.stdout.indexOf(file.path))).toEqual(
+            files.map((file) => table.stdout.indexOf(file.path)).sort((a, b) => a - b)
+        );
+    });
+
+    it("sorts tree siblings by their token totals and rejects unknown orders", async () => {
+        const tree = await cli(["ls", "src", "--tree", "--sort", "tokens"]);
+        expect(tree.code).toBe(0);
+        expect(tree.stdout).toContain("src/");
+        const files: { path: string; tokens: number }[] = JSON.parse(
+            (await cli(["ls", "src", "--sort", "tokens", "--json"])).stdout
+        ).files;
+        const siblings = files.filter((file) => /^src\/[^/]+$/.test(file.path));
+        expect(siblings.length).toBeGreaterThan(1);
+        const positions = siblings.map((file) => tree.stdout.indexOf(file.path.slice(4)));
+        expect(positions.every((position) => position >= 0)).toBe(true);
+        expect(positions).toEqual([...positions].sort((a, b) => a - b));
+        const invalid = await cli(["ls", "--sort", "size"]);
+        expect(invalid.code).toBe(1);
+        expect(invalid.stderr).toContain('--sort must be "path" or "tokens"');
+        expect((await cli(["ls", "--sort", "path"])).stdout).toBe((await cli(["ls"])).stdout);
+    });
+
     it("prints JSON without the prompt", async () => {
         const result = JSON.parse((await cli(["ls", "src/util.ts", "--json"])).stdout);
         expect(result.prompt).toBeUndefined();
